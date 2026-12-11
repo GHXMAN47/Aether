@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
-import app.absentmotion.editor.editSelected
 import app.absentmotion.editor.stepBack
 import app.absentmotion.model.AnimatorBasedOn
 import app.absentmotion.model.AnimatorPropId
