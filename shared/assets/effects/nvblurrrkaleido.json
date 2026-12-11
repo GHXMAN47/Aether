@@ -1,7 +1,7 @@
 {
  "id": "nvblurrrkaleido",
  "name": "Kaleidoscope Blur (Blurrr)",
- "category": "blur",
+ "category": "repeat",
  "description": "Mirrored slices around the center, with a soft blur on the seams.",
  "params": [
   {

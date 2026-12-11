@@ -1,7 +1,7 @@
 {
  "id": "blurrdragglitch",
  "name": "Drag Glitch (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Horizontal dragged blocks with RGB slit \u2014 soft datamosh.",
  "params": [
   {

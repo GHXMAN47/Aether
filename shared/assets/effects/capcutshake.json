@@ -1,7 +1,7 @@
 {
  "id": "capcutshake",
  "name": "Shake (CapCut)",
- "category": "distort",
+ "category": "move",
  "description": "Rhythmic shake with RGB split on peaks.",
  "params": [
   {

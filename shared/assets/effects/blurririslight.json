@@ -1,7 +1,7 @@
 {
  "id": "blurririslight",
  "name": "Iris Light (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Light circle revealing the layer.",
  "params": [
   {

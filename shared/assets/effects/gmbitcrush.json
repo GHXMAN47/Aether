@@ -1,7 +1,7 @@
 {
  "id": "gmbitcrush",
  "name": "Bit Crush",
- "category": "other",
+ "category": "distort",
  "description": "Quantises each channel to N levels and optionally posterises the alpha. Digital degradation with control.",
  "params": [
   {

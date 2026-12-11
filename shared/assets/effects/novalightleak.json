@@ -1,7 +1,7 @@
 {
  "id": "novalightleak",
  "name": "Light Leak",
- "category": "distort",
+ "category": "procedural",
  "description": "Warm leak from a frame corner, animated and breathing.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "gmmirrorsplit",
  "name": "Mirror Split",
- "category": "distort",
+ "category": "repeat",
  "description": "Mirrors one half of the frame onto the other, horizontally, vertically or both.",
  "params": [
   {

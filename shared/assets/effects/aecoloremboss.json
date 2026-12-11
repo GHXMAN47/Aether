@@ -1,7 +1,7 @@
 {
  "id": "aecoloremboss",
  "name": "Color Emboss",
- "category": "distort",
+ "category": "drawing",
  "description": "AE's Color Emboss: emboss on luma while preserving source color. EXACT.",
  "params": [
   {

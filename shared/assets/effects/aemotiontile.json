@@ -1,7 +1,7 @@
 {
  "id": "aemotiontile",
  "name": "Motion Tile",
- "category": "distort",
+ "category": "repeat",
  "description": "AE's Motion Tile: layer tiles into a grid with optional mirrored edges. EXACT.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "blurrfragmentedflow",
  "name": "Fragmented Flow (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Angular shards flowing over time.",
  "params": [
   {

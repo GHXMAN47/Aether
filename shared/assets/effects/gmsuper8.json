@@ -1,7 +1,7 @@
 {
  "id": "gmsuper8",
  "name": "Super 8",
- "category": "distort",
+ "category": "color",
  "description": "Gate weave, grain, warm fade and a soft vignette. The full home-movie treatment.",
  "params": [],
  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmHash(float2 p){ return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float t = time * speed;\n  uv += float2(sin(t) * 0.5 + sin(t * 1.7) * 0.5, cos(t * 1.3)) * weave;\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  c *= mix(float3(1.0), float3(1.12, 0.98, 0.82), warmth);\n  float n = gmHash(floor(uv * size) + floor(time * 24.0)) - 0.5;\n  c += n * grain * 0.35;\n  float d = length((uv - 0.5) * float2(1.4, 1.0));\n  c *= 1.0 - vignette * smoothstep(0.25, 0.9, d);\n  return _premul(float4(clamp(c, 0.0, 1.0) * a, a));\n}"

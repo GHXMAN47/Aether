@@ -1,7 +1,7 @@
 {
  "id": "aenoisehls",
  "name": "Noise HLS",
- "category": "distort",
+ "category": "color",
  "description": "AE's Noise HLS: independent noise in hue, lightness and saturation. EXACT.",
  "params": [
   {

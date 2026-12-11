@@ -1,7 +1,7 @@
 {
  "id": "unistipple",
  "name": "Stipple (Universe)",
- "category": "distort",
+ "category": "color",
  "description": "Jittered dots that grow in dark areas of the image.",
  "params": [
   {

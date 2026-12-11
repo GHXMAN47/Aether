@@ -1,7 +1,7 @@
 {
  "id": "blurrcolorkey",
  "name": "Color Key (Blurrr)",
- "category": "color",
+ "category": "key",
  "description": "Transparency by color similarity \u2014 simple chroma key.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "aemedian",
  "name": "Median",
- "category": "distort",
+ "category": "blur",
  "description": "AE's Median: each channel takes the neighborhood median \u2014 kills salt-and-pepper without blurring edges. EXACT.",
  "params": [
   {

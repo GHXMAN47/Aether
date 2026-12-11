@@ -1,7 +1,7 @@
 {
  "id": "novacamerashake",
  "name": "Camera Shake",
- "category": "distort",
+ "category": "move",
  "description": "Shakes the whole image in X, Y and rotation at chosen frequency.",
  "params": [
   {

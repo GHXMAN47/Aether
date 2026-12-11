@@ -1,7 +1,7 @@
 {
  "id": "gmstainedglass",
  "name": "Stained Glass",
- "category": "distort",
+ "category": "drawing",
  "description": "Voronoi cells with bright leading lines, filled with the average colour of each cell.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "crosspherebokeh",
  "name": "Bokeh (CROSSPHERE)",
- "category": "blur",
+ "category": "3d",
  "description": "CROSSPHERE's Bokeh: turns highlights into bokeh circles while the rest stays sharp. APPROXIMATE.",
  "params": [
   {

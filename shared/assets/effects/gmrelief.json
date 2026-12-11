@@ -1,7 +1,7 @@
 {
  "id": "gmrelief",
  "name": "Height Relief",
- "category": "distort",
+ "category": "drawing",
  "description": "Builds a normal from the luminance gradient and lights it. Real surface relief from a flat image.",
  "params": [
   {

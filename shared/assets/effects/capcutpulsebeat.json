@@ -1,7 +1,7 @@
 {
  "id": "capcutpulsebeat",
  "name": "Pulse Beat (CapCut)",
- "category": "distort",
+ "category": "move",
  "description": "BPM-synced zoom and brightness pulse.",
  "params": [
   {

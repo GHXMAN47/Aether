@@ -1,7 +1,7 @@
 {
  "id": "capcutcirclesoverlay",
  "name": "Circles Overlay (CapCut)",
- "category": "distort",
+ "category": "procedural",
  "description": "Floating colored circles.",
  "params": [
   {

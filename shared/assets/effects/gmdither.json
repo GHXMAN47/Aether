@@ -1,7 +1,7 @@
 {
  "id": "gmdither",
  "name": "Ordered Dither",
- "category": "distort",
+ "category": "color",
  "description": "Bayer-matrix dithering with a level control. Great for retro and print looks.",
  "params": [
   {

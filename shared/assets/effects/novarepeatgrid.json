@@ -1,7 +1,7 @@
 {
  "id": "novarepeatgrid",
  "name": "Repeat Grid",
- "category": "distort",
+ "category": "repeat",
  "description": "Duplicates the layer across an N\u00d7M grid with spacing and phase.",
  "params": [
   {

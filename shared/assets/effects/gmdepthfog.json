@@ -1,7 +1,7 @@
 {
  "id": "gmdepthfog",
  "name": "Depth Fog",
- "category": "distort",
+ "category": "procedural",
  "description": "Fades toward a fog colour based on luminance or a vertical gradient. Simulates atmospheric depth.",
  "params": [
   {

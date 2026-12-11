@@ -1,7 +1,7 @@
 {
  "id": "blurrbeads",
  "name": "Beads (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Rebuilds the image with shiny beads.",
  "params": [
   {

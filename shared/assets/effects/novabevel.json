@@ -1,7 +1,7 @@
 {
  "id": "novabevel",
  "name": "Bevel and Inner Shadow",
- "category": "distort",
+ "category": "drawing",
  "description": "Raised edge on the alpha, with an inner shadow. Buttons, plates, frames.",
  "params": [
   {

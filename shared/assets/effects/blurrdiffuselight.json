@@ -1,7 +1,7 @@
 {
  "id": "blurrdiffuselight",
  "name": "Diffuse Light (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Soft bloom spread over the image.",
  "params": [
   {

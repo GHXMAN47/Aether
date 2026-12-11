@@ -1,7 +1,7 @@
 {
  "id": "capcut3dshake",
  "name": "3D Shake (CapCut)",
- "category": "distort",
+ "category": "3d",
  "description": "Continuous wobble with 3D-style RGB separation.",
  "params": [
   {

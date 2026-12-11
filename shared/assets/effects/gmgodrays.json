@@ -1,7 +1,7 @@
 {
  "id": "gmgodrays",
  "name": "God Rays",
- "category": "distort",
+ "category": "procedural",
  "description": "Radial light streaks pulled from the bright areas toward a light position.",
  "params": [
   {

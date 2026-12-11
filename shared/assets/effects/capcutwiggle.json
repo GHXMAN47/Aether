@@ -1,7 +1,7 @@
 {
  "id": "capcutwiggle",
  "name": "Wiggle (CapCut)",
- "category": "distort",
+ "category": "move",
  "description": "Jello distortion on X and Y.",
  "params": [
   {

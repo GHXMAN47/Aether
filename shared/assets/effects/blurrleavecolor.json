@@ -1,7 +1,7 @@
 {
  "id": "blurrleavecolor",
  "name": "Leave Color (Blurrr)",
- "category": "color",
+ "category": "blur",
  "description": "Desaturates everything except the chosen hue.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "gmfadematte",
  "name": "Faded Matte",
- "category": "distort",
+ "category": "key",
  "description": "Raises the blacks and rolls off the whites for that soft, low-contrast matte finish. The modern film emulation base.",
  "params": [
   {

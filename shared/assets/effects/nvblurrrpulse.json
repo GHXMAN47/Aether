@@ -1,7 +1,7 @@
 {
  "id": "nvblurrrpulse",
  "name": "Pulse (Blurrr)",
- "category": "blur",
+ "category": "move",
  "description": "Zoom pulsing on the layer's time \u2014 steady beat.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "novahslrangeselection",
  "name": "HSL Range Selection",
- "category": "key",
+ "category": "distort",
  "description": "Selects by hue/saturation/lightness ranges instead of distance to one color.",
  "params": [
   {

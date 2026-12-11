@@ -1,7 +1,7 @@
 {
  "id": "bccfilmdamage",
  "name": "BCC Film Damage",
- "category": "distort",
+ "category": "color",
  "description": "BCC's Film Damage: scratches, dust and exposure flicker \u2014 old-film look. APPROXIMATE.",
  "params": [
   {

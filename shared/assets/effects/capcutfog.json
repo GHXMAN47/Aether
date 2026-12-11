@@ -1,7 +1,7 @@
 {
  "id": "capcutfog",
  "name": "Fog (CapCut)",
- "category": "distort",
+ "category": "procedural",
  "description": "Static grey fog overlay with vertical bias.",
  "params": [
   {

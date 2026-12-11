@@ -1,7 +1,7 @@
 {
  "id": "novafilmburn",
  "name": "Film Burn",
- "category": "distort",
+ "category": "color",
  "description": "Burn mark with a dark charred ring and a glowing core.",
  "params": [
   {

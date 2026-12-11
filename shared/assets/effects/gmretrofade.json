@@ -1,7 +1,7 @@
 {
  "id": "gmretrofade",
  "name": "Retro Fade",
- "category": "color",
+ "category": "opacity",
  "description": "A faded 70s film look: lifted blacks, reduced saturation, warm tint and a soft vignette.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "capcutslowpulse",
  "name": "Slow Pulse (CapCut)",
- "category": "distort",
+ "category": "opacity",
  "description": "Slow breathing zoom and saturation.",
  "params": [
   {

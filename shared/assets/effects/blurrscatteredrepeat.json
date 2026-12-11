@@ -1,7 +1,7 @@
 {
  "id": "blurrscatteredrepeat",
  "name": "Scattered Repeat (Blurrr)",
- "category": "distort",
+ "category": "repeat",
  "description": "Scattered copies of the layer with jitter and fade.",
  "params": [
   {

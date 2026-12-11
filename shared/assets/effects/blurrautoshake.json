@@ -1,7 +1,7 @@
 {
  "id": "blurrautoshake",
  "name": "Auto Shake (Blurrr)",
- "category": "distort",
+ "category": "move",
  "description": "Continuous pseudo-random shake without keyframes.",
  "params": [
   {

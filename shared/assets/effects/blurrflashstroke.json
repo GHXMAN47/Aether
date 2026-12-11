@@ -1,7 +1,7 @@
 {
  "id": "blurrflashstroke",
  "name": "Flash Stroke (Blurrr)",
- "category": "distort",
+ "category": "opacity",
  "description": "Flashing outline around the layer \u2014 electric energy.",
  "params": [
   {

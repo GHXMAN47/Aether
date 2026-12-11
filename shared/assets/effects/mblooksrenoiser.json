@@ -1,7 +1,7 @@
 {
  "id": "mblooksrenoiser",
  "name": "Renoiser (Magic Bullet)",
- "category": "distort",
+ "category": "color",
  "description": "Magic Bullet's Renoiser: re-adds cinematic grain with per-luminance-band amount. APPROXIMATE.",
  "params": [
   {

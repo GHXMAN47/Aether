@@ -1,7 +1,7 @@
 {
  "id": "capcutcoldfade",
  "name": "Cold Fade (CapCut)",
- "category": "color",
+ "category": "opacity",
  "description": "Cold fade with washed blacks.",
  "params": [
   {

@@ -70,9 +70,11 @@ import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.effects.EffectDefinition
 import app.absentmotion.effects.EffectPreset
 import app.absentmotion.effects.EffectRecommendationTarget
+import app.absentmotion.effects.EffectSuite
 import app.absentmotion.effects.EffectTargetKind
 import app.absentmotion.effects.PresetFavouriteStore
 import app.absentmotion.effects.recommendedEffects
+import app.absentmotion.effects.suite
 import app.absentmotion.ui.editor.rightClick
 import app.absentmotion.model.Layer
 import app.absentmotion.model.addEffect
@@ -192,6 +194,10 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     val audio = layer?.kind == "audio"
     val hasSound = audio || layer?.mediaFill?.video == true
     var category by remember { mutableStateOf<String?>(state.effectCategory ?: if (audio) "audio" else null) }
+    var activeSuite by remember { mutableStateOf(EffectSuite.All) }
+    var suiteCategory by remember { mutableStateOf<String?>(null) }
+    var activeCollection by remember { mutableStateOf<CreativeCollection?>(null) }
+    var favoritesOnly by remember { mutableStateOf(false) }
     var creator by remember { mutableStateOf<String?>(null) }
     var packCategory by remember { mutableStateOf<String?>(null) }
     var askPack by remember { mutableStateOf<app.absentmotion.library.CommunityItem?>(null) }
@@ -228,12 +234,18 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         }
     }
     val grids = remember { HashMap<String, androidx.compose.foundation.lazy.grid.LazyGridState>() }
+    val suiteCounts = remember(definitions) {
+        definitions.groupingBy { it.suite() }.eachCount()
+    }
     fun back() {
         when {
             detail != null -> if (state.effectDetail != null) close() else detail = null
             searching -> { hideKeyboard(); searching = false; query = ""; grids.keys.removeAll { it.startsWith("search:") } }
+            favoritesOnly -> favoritesOnly = false
+            activeCollection != null -> activeCollection = null
             packCategory != null -> packCategory = null
-            creator != null -> creator = null
+            creator != null -> { creator = null; activeSuite = EffectSuite.All }
+            activeSuite != EffectSuite.All -> { activeSuite = EffectSuite.All; suiteCategory = null; category = null }
             fromAudio -> { fromAudio = false; category = "audio" }
             category != null && !audio -> { category = null; grids.clear() }
             else -> close()
@@ -289,11 +301,14 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     val audioName = stringResource(R.string.effects_category_audio)
     val voiceName = stringResource(R.string.layer_tool_voice_filters)
     val addedName = stringResource(R.string.added_effect_category)
-    val stepping = (category != null && !audio) || detail != null || searching || fromAudio
+    val stepping = (category != null && !audio) || detail != null || searching || fromAudio || activeSuite != EffectSuite.All || activeCollection != null || favoritesOnly
     val categoryNames = catalog.categories.toMap()
     val heading = detail?.let { categoryNames[it.category] ?: it.name } ?: when {
+        favoritesOnly -> stringResource(R.string.effectbrowser_favorite)
+        activeCollection != null -> activeCollection!!.title
         creatorPage != null && packCategory != null -> categoryNames[packCategory] ?: creatorName(creators[creatorPage].orEmpty())
         creatorPage != null -> creatorName(creators[creatorPage].orEmpty())
+        activeSuite != EffectSuite.All -> activeSuite.label
         category == "audio" -> audioName
         category == "voice" -> voiceName
         category == AddedEffectCategory -> addedName
@@ -385,25 +400,64 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         helpPage?.let { page -> HelpScreen(page) { helpPage = null } }
         if (deskLayout) Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (stepping) DeskIcon(ChromeIcons.Back, stringResource(R.string.topbar_back), action = ::back)
-            Text(if (searching) stringResource(R.string.effectbrowser_title) else heading, Modifier.weight(1f).padding(start = if (stepping) 4.dp else 12.dp, end = 12.dp), color = Am.OnDark, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!audio) SearchField(query, {
-                query = it
-                if (it.isNotEmpty() && !searching) { state.effectDetail = null; detail = null; searching = true } else if (it.isEmpty() && searching) searching = false
-            }, Modifier.width(260.dp).height(36.dp).tutorialTarget("effect_search").tutorialGuard(), hint = stringResource(R.string.home_search), background = Am.Panel)
+            Column(Modifier.weight(1f).padding(start = if (stepping) 4.dp else 12.dp, end = 12.dp)) {
+                Text(if (searching) stringResource(R.string.effectbrowser_title) else heading, color = Am.OnDark, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!stepping && !audio) Text("${definitions.size} effects", color = Am.OnDarkDim, fontSize = 11.sp, maxLines = 1)
+            }
+            if (!audio) {
+                FavouriteStar(favoritesOnly, { favoritesOnly = !favoritesOnly; if (favoritesOnly) { searching = false } }, stringResource(R.string.effectbrowser_favorite), Modifier.size(36.dp))
+                SearchField(query, {
+                    query = it
+                    if (it.isNotEmpty() && !searching) { state.effectDetail = null; detail = null; searching = true } else if (it.isEmpty() && searching) searching = false
+                }, Modifier.width(240.dp).height(36.dp).tutorialTarget("effect_search").tutorialGuard(), hint = stringResource(R.string.home_search), background = Am.Panel)
+            }
             Box(Modifier.tutorialTarget("effect_browser_close")) {
                 DeskIcon(ChromeIcons.Close, deskShortcut(R.string.action_close, "Esc")) { close() }
             }
-        } else Row(Modifier.fillMaxWidth().height(44.dp).background(BrowserBg), verticalAlignment = Alignment.CenterVertically) {
+        } else Row(Modifier.fillMaxWidth().height(48.dp).background(BrowserBg), verticalAlignment = Alignment.CenterVertically) {
             BrowserButton(if (stepping) PanelIcons.Back else EffectIcons.Close, stringResource(if (stepping) R.string.topbar_back else R.string.action_close), ::back)
             if (searching) {
                 val focus = remember { FocusRequester() }
                 LaunchedEffect(Unit) { focus.requestFocus() }
                 BasicTextField(query, { query = it }, Modifier.weight(1f).padding(8.dp).focusRequester(focus), singleLine = true,
                     textStyle = TextStyle(color = Am.OnDark, fontSize = 17.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Content).withUiFont(), cursorBrush = SolidColor(Am.Accent))
+            } else {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(heading, color = Am.OnDark, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!stepping && !audio) Text("${definitions.size} effects", color = Am.OnDarkDim, fontSize = 10.5.sp, maxLines = 1)
+                }
             }
-            else Text(heading, Modifier.weight(1f), color = Am.OnDark, fontSize = 17.sp, textAlign = TextAlign.Center, maxLines = 1)
             if (audio) Spacer(Modifier.size(44.dp))
-            else BrowserButton(EffectIcons.Search, stringResource(R.string.home_search), { state.effectDetail = null; detail = null; searching = true })
+            else {
+                FavouriteStar(favoritesOnly, { favoritesOnly = !favoritesOnly; if (favoritesOnly) { searching = false } }, stringResource(R.string.effectbrowser_favorite), Modifier.size(40.dp))
+                BrowserButton(EffectIcons.Search, stringResource(R.string.home_search), { state.effectDetail = null; detail = null; searching = true })
+            }
+        }
+        if (!audio && detail == null && category != "voice") {
+            SuiteFilterBar(activeSuite, suiteCounts) { suite ->
+                favoritesOnly = false
+                activeCollection = null
+                suiteCategory = null
+                when (suite) {
+                    EffectSuite.All -> { activeSuite = EffectSuite.All; category = null; creator = null }
+                    EffectSuite.AI -> { activeSuite = EffectSuite.AI; category = "ai"; creator = null }
+                    EffectSuite.TojiMotion, EffectSuite.UltraMotion -> {
+                        val needle = if (suite == EffectSuite.TojiMotion) "toji" else "ultra"
+                        val matchSlug = creators.keys.firstOrNull { slug ->
+                            needle in slug.lowercase() || creators[slug].orEmpty().any { needle in it.addedAuthor.lowercase() || needle in it.name.lowercase() }
+                        }
+                        category = null
+                        if (matchSlug != null) {
+                            activeSuite = suite
+                            creator = matchSlug
+                        } else {
+                            creator = null
+                            activeSuite = suite
+                        }
+                    }
+                    else -> { activeSuite = suite; category = null; creator = null }
+                }
+            }
         }
         val detailPane: @Composable () -> Unit = {
         androidx.compose.animation.AnimatedVisibility(
@@ -463,51 +517,66 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                     itemsIndexed(VoicePresets) { i, preset -> AudioTile(stringResource(preset.name), i + 2, effects.any { it.kind == FxKind.Voice } || effects.fits(FxKind.Voice)) { applyVoice(preset) } }
                 }
             }
-        } else if (searching || category != null) {
+        } else if (searching || category != null || activeSuite != EffectSuite.All || activeCollection != null || favoritesOnly) {
             val (byName, byPreset) = remember(catalog, query, audio, searching) {
                 val found = if (audio || !searching) emptyList() else catalog.search(query)
                 found to if (audio || !searching || query.isBlank()) emptyList() else catalog.definitions.filter { d -> d.presets.any { matchesSearch(query, it.name) } && d !in found }
             }
-            val addedPage = !searching && category == AddedEffectCategory
+            val addedPage = !searching && category == AddedEffectCategory && activeSuite == EffectSuite.All && activeCollection == null && !favoritesOnly
+            val suiteBase = remember(definitions, activeSuite) {
+                if (activeSuite == EffectSuite.All) emptyList() else definitions.filter { it.suite() == activeSuite }.sortedBy { it.name.lowercase() }
+            }
             val results = when {
+                favoritesOnly -> definitions.filter { it.id in favourites }.sortedBy { it.name.lowercase() }
+                activeCollection != null -> definitions.filter(activeCollection!!.match).sortedBy { it.name.lowercase() }
                 !searching && creatorPage != null && folderCategories != null -> packCategory?.let { folderCategories[it] }.orEmpty()
                 !searching && creatorPage != null -> creators[creatorPage].orEmpty()
+                !searching && activeSuite != EffectSuite.All && activeSuite != EffectSuite.AI ->
+                    suiteBase.filter { suiteCategory == null || it.category == suiteCategory }
                 addedPage || audio -> emptyList()
                 searching -> byName + byPreset
                 else -> catalog.listed(category).sortedWith(compareBy({ it.isAdded }, { it.name.lowercase() }))
             }
+            val showSuiteBadge = searching || favoritesOnly || activeCollection != null || category != null
             val actions = if (app.absentmotion.platform.PlatformFeatures.ai && (searching || category == "ai")) AiAction.entries.filter { it.offered && (!audio || it == AiAction.Noise) && matchesSearch(query, stringResource(it.title)) } else emptyList()
-            val resultGrid = grids.getOrPut(if (searching) "search:$query" else creatorPage?.let { CreatorCategoryPrefix + it } ?: category.orEmpty()) { androidx.compose.foundation.lazy.grid.LazyGridState() }
-            LazyVerticalGrid(if (deskLayout || twoPane) GridCells.Adaptive(120.dp) else GridCells.Fixed(3), Modifier.fillMaxSize().then(slide).deskScrollbar(resultGrid), resultGrid, contentPadding = PaddingValues(if (deskLayout) 16.dp else 10.dp)) {
-                if (app.absentmotion.platform.PlatformFeatures.ai && hasSound && (category == "ai" || searching && matchesSearch(query, context.getString(R.string.auto_captions)))) {
-                    item(key = "ai-captions") { AudioTile(stringResource(R.string.auto_captions), 5, true) { state.playing = false; captionClip = layer.id } }
+            val resultGrid = grids.getOrPut(if (searching) "search:$query" else activeCollection?.id ?: if (favoritesOnly) "favs" else creatorPage?.let { CreatorCategoryPrefix + it } ?: if (activeSuite != EffectSuite.All) "suite:${activeSuite.id}:$suiteCategory" else category.orEmpty()) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+            Column(Modifier.fillMaxSize().then(slide)) {
+                if (!searching && !favoritesOnly && activeCollection == null && creatorPage == null && activeSuite != EffectSuite.All && activeSuite != EffectSuite.AI) {
+                    SuiteSubcategoryBar(catalog, suiteBase, suiteCategory) { suiteCategory = it }
                 }
-                if (!searching && folderCategories != null && packCategory == null) {
-                    val names = catalog.categories.toMap()
-                    items(folderCategories.entries.sortedBy { (key, _) -> catalog.categories.indexOfFirst { it.first == key }.let { if (it < 0) Int.MAX_VALUE else it } }.toList(), key = { "folder-${it.key}" }) { (key, effects) ->
-                        FolderCategoryTile(catalog, names[key] ?: key, effects.size, effects.firstNotNullOfOrNull { it.addedPicture }, 100f) { packCategory = key }
+                LazyVerticalGrid(if (deskLayout || twoPane) GridCells.Adaptive(120.dp) else GridCells.Fixed(3), Modifier.fillMaxSize().deskScrollbar(resultGrid), resultGrid, contentPadding = PaddingValues(if (deskLayout) 16.dp else 10.dp)) {
+                    if (app.absentmotion.platform.PlatformFeatures.ai && hasSound && (category == "ai" || searching && matchesSearch(query, context.getString(R.string.auto_captions)))) {
+                        item(key = "ai-captions") { AudioTile(stringResource(R.string.auto_captions), 5, true) { state.playing = false; captionClip = layer.id } }
                     }
-                }
-                if (addedPage && creator == null) {
-                    items(officialPacks, key = { "pack-${it.name}" }) { pack ->
-                        OfficialPackTile(pack, 100f) { if (app.absentmotion.ui.home.sessionAllowed) openPack = pack else askPack = pack }
+                    if (!searching && folderCategories != null && packCategory == null) {
+                        val names = catalog.categories.toMap()
+                        items(folderCategories.entries.sortedBy { (key, _) -> catalog.categories.indexOfFirst { it.first == key }.let { if (it < 0) Int.MAX_VALUE else it } }.toList(), key = { "folder-${it.key}" }) { (key, effects) ->
+                            FolderCategoryTile(catalog, names[key] ?: key, effects.size, effects.firstNotNullOfOrNull { it.addedPicture }, 100f) { packCategory = key }
+                        }
                     }
-                    item(key = "add-effect") { AddEffectTile(100f, pickFile) }
-                    items(creatorTiles, key = { "creator-${it.key}" }) { (slug, effects) ->
-                        AddedCreatorTile(catalog, slug, creatorName(effects), creatorPicture(effects, packCovers()), 100f) { creator = slug }
+                    if (addedPage && creator == null) {
+                        items(officialPacks, key = { "pack-${it.name}" }) { pack ->
+                            OfficialPackTile(pack, 100f) { if (app.absentmotion.ui.home.sessionAllowed) openPack = pack else askPack = pack }
+                        }
+                        item(key = "add-effect") { AddEffectTile(100f, pickFile) }
+                        items(creatorTiles, key = { "creator-${it.key}" }) { (slug, effects) ->
+                            AddedCreatorTile(catalog, slug, creatorName(effects), creatorPicture(effects, packCovers()), 100f) { creator = slug }
+                        }
+                        if (creators.isEmpty()) item(key = "added-empty", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { AddedEffectsEmpty() }
                     }
-                    if (creators.isEmpty()) item(key = "added-empty", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { AddedEffectsEmpty() }
-                }
-                items(actions, key = { "ai-${it.name}" }) { action -> AiTile(action, layer, ai) }
-                items(results, key = { it.shortcut ?: it.id }) { effect ->
-                    EffectTile(catalog, effect, 100f, { if (effect in byPreset) detail = effect else pick(effect) }, { detail = effect }, effect.id in favourites,
-                        target = "effect_choice".takeIf { deskLayout && searching && effect.key == "vignette" && effect !in byPreset })
+                    items(actions, key = { "ai-${it.name}" }) { action -> AiTile(action, layer, ai) }
+                    items(results, key = { it.shortcut ?: it.id }) { effect ->
+                        EffectTile(catalog, effect, 100f, { if (effect in byPreset) detail = effect else pick(effect) }, { detail = effect }, effect.id in favourites,
+                            target = "effect_choice".takeIf { deskLayout && searching && effect.key == "vignette" && effect !in byPreset }, showSuiteBadge = showSuiteBadge)
+                    }
                 }
             }
         } else if (deskLayout) {
             DeskEffectsHome(homeScroll, catalog, recommended, recent, favourites, presetFavourites, favPage, { favPage = it }, listed, creators, ::pick, { effect, preset -> if (effect.usable(blocked)) add(effect, preset) else detail = effect }, { detail = it }, { category = it })
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(homeScroll)) {
+                HighlightsSection(catalog, favourites, ::pick) { detail = it }
+                CreativeCollectionsSection(definitions) { activeCollection = it }
                 RecommendedEffects(catalog, recommended, favourites, ::pick) { detail = it }
                 Box(Modifier.fillMaxWidth().height(210.dp).then(if (twoPane) Modifier else Modifier.pageSwipe(favPage, rtl) { favPage = it })) {
                     Crossfade(favPage && !twoPane, Modifier.matchParentSize(), animationSpec = tween(Motion.FastMs), label = "pages") { fav ->
@@ -521,7 +590,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                                     Box(Modifier.height(100.dp)) {
                                         column.getOrNull(row)?.let { (effect, preset) ->
                                             EffectTile(catalog, effect, 62f, { if (preset == null) pick(effect) else if (effect.usable(blocked)) add(effect, preset) else detail = effect },
-                                                { detail = effect }, true, preset)
+                                                { detail = effect }, true, preset, showSuiteBadge = true)
                                         }
                                     }
                                 }
@@ -533,7 +602,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                                 repeat(5) { col ->
                                     Box(Modifier.weight(1f)) {
                                         shown.getOrNull(row * 5 + col)?.first?.let { effect ->
-                                            EffectTile(catalog, effect, 62f, { pick(effect) }, { detail = effect }, effect.id in favourites)
+                                            EffectTile(catalog, effect, 62f, { pick(effect) }, { detail = effect }, effect.id in favourites, showSuiteBadge = true)
                                         }
                                     }
                                 }
@@ -554,6 +623,13 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                         repeat((if (twoPane) 4 else 2) - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+                Text(
+                    "Long-press any effect to ★ favorite • ${definitions.size} effects",
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    color = Am.OnDarkDim,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
         }
@@ -706,11 +782,14 @@ private fun EffectsCategoryTile(
             else -> Thumbnail(catalog, catalog.listed(key).firstOrNull { (!it.isAdded || key == AddedEffectCategory) && key !in it.alsoIn }?.thumbnail, Modifier.fillMaxSize(), ContentScale.Crop)
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
-        if (deskLayout) {
-            Text(name, Modifier.padding(horizontal = 8.dp), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
-        } else {
-            Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        val catCount = when {
+            slug != null -> creators[slug]?.size ?: 0
+            key == AddedEffectCategory -> catalog.definitions.count { it.isAdded }
+            key == "ai" -> app.absentmotion.ai.AiAction.entries.count { it.offered }
+            else -> catalog.listed(key).size
         }
+        val titleText = if (catCount > 0) "$name ($catCount)" else name
+        Text(titleText, Modifier.padding(horizontal = 8.dp), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (slug != null) {
             AddedThumbnailBadge()
             AddedCreatorMenu(slug, shown = true, expanded = menu) { menu = false }
@@ -726,7 +805,7 @@ private fun DeskTab(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EffectTile(catalog: EffectCatalog, effect: EffectDefinition, width: Float, onClick: () -> Unit, onLongClick: () -> Unit, favourite: Boolean, preset: EffectPreset? = null, recommended: Boolean = false, target: String? = null) {
+internal fun EffectTile(catalog: EffectCatalog, effect: EffectDefinition, width: Float, onClick: () -> Unit, onLongClick: () -> Unit, favourite: Boolean, preset: EffectPreset? = null, recommended: Boolean = false, target: String? = null, showSuiteBadge: Boolean = false) {
     val press = remember { MutableInteractionSource() }
     val importer = LocalAddedEffectImport.current
     val scope = rememberCoroutineScope()
@@ -757,6 +836,7 @@ private fun EffectTile(catalog: EffectCatalog, effect: EffectDefinition, width: 
                 }
             }
             if (favourite) Icon(PanelIcons.StarFilled, null, Modifier.align(Alignment.TopEnd).size(14.dp), tint = Am.Favorite)
+            if (showSuiteBadge && !effect.isAdded) SuiteBadgePill(effect, Modifier.align(Alignment.BottomStart))
             if (preset == null && catalog.isNew(effect)) Text(stringResource(R.string.t_new), Modifier.align(Alignment.TopStart).padding(3.dp).clip(RoundedCornerShape(3.dp)).background(Am.Accent)
                 .padding(horizontal = 3.dp), color = Am.OnAccent, fontSize = if (deskLayout) 12.sp else 7.sp, lineHeight = if (deskLayout) 14.sp else 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }

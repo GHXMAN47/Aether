@@ -1,7 +1,7 @@
 {
  "id": "blurrradiation",
  "name": "Radiation (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Radial zoom light accumulation \u2014 energy burst.",
  "params": [
   {

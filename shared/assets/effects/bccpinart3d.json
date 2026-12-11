@@ -1,7 +1,7 @@
 {
  "id": "bccpinart3d",
  "name": "BCC Pin Art 3D",
- "category": "distort",
+ "category": "3d",
  "description": "BCC's Pin Art 3D: image becomes a grid of pins whose height follows luminance. APPROXIMATE.",
  "params": [
   {

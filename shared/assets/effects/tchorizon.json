@@ -1,7 +1,7 @@
 {
  "id": "tchorizon",
  "name": "Horizon",
- "category": "distort",
+ "category": "procedural",
  "description": "Turns the layer into an endless floor in perspective, with sky, fog and scrolling. Inspired by Trapcode Horizon.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "nvblurrrsplitmirror",
  "name": "Split Mirror (Blurrr)",
- "category": "blur",
+ "category": "repeat",
  "description": "Image cut in half and mirrored, with a soft seam.",
  "params": [
   {

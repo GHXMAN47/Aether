@@ -12,6 +12,47 @@ import java.io.InputStream
 
 val EffectCategories: List<Pair<String, String>> = EffectCatalog.Categories.toList() + (if (app.absentmotion.platform.PlatformFeatures.ai) listOf("ai" to "AI") else emptyList())
 
+enum class EffectSuite(val id: String, val label: String, val badge: String, val dotColor: Long) {
+    All("all", "All", "", 0xFFFFFFFF),
+    AlightMotion("am", "Alight Motion", "AM", 0xFF38BDF8),
+    AfterEffects("ae", "After Effects", "AE", 0xFFA78BFA),
+    BorisFX("bcc", "Boris FX", "Boris", 0xFFF59E0B),
+    RedGiant("rg", "Red Giant", "Red Giant", 0xFFEF4444),
+    NodeVideo("nv", "Node Video", "Node", 0xFF10B981),
+    Blurr("blurr", "Blurr", "Blurr", 0xFFEC4899),
+    CapCut("capcut", "CapCut", "CapCut", 0xFF22D3EE),
+    GoldMotion("gm", "Gold Motion", "Gold", 0xFFFACC15),
+    Nova("nova", "Nova", "Nova", 0xFF60A5FA),
+    TojiMotion("toji", "Toji Motion", "Toji", 0xFFF97316),
+    UltraMotion("ultra", "Ultra Motion", "Ultra", 0xFF818CF8),
+    AI("ai", "AI", "AI", 0xFF34D399),
+}
+
+private val NovaExplicitKeys = setOf("crosspherebokeh", "dragoytracery", "vccolorvibrance", "vegasblackandwhite", "vegasbrightnesscontrast")
+
+fun EffectDefinition.suite(): EffectSuite {
+    if (isAdded) {
+        val tag = "$addedCreator $addedAuthor $key $name".lowercase()
+        return when {
+            "toji" in tag -> EffectSuite.TojiMotion
+            "ultra" in tag -> EffectSuite.UltraMotion
+            else -> EffectSuite.AlightMotion
+        }
+    }
+    return when {
+        category == "ai" -> EffectSuite.AI
+        key.startsWith("ae") || key.startsWith("cc") -> EffectSuite.AfterEffects
+        key.startsWith("bcc") || key.startsWith("sapphire") -> EffectSuite.BorisFX
+        key.startsWith("mblooks") || key.startsWith("tc") || key.startsWith("uni") -> EffectSuite.RedGiant
+        key.startsWith("nv") -> EffectSuite.NodeVideo
+        key.startsWith("blurr") -> EffectSuite.Blurr
+        key.startsWith("capcut") -> EffectSuite.CapCut
+        key.startsWith("gm") -> EffectSuite.GoldMotion
+        key.startsWith("nova") || key in NovaExplicitKeys -> EffectSuite.Nova
+        else -> EffectSuite.AlightMotion
+    }
+}
+
 data class EffectCatalog(
     val definitions: List<EffectDefinition> = emptyList(),
     val message: String? = null,

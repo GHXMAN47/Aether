@@ -1,7 +1,7 @@
 {
  "id": "aeiriswipe",
  "name": "Iris Wipe",
- "category": "distort",
+ "category": "key",
  "description": "AE's Iris Wipe: regular N-gon iris opening from center. EXACT.",
  "params": [
   {

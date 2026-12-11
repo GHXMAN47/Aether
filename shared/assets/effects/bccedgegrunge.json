@@ -1,7 +1,7 @@
 {
  "id": "bccedgegrunge",
  "name": "BCC Edge Grunge",
- "category": "distort",
+ "category": "drawing",
  "description": "BCC's Edge Grunge: rips and dirties the frame edges with noise. APPROXIMATE.",
  "params": [
   {

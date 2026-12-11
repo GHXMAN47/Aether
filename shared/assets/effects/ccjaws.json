@@ -1,7 +1,7 @@
 {
  "id": "ccjaws",
  "name": "CC Jaws",
- "category": "distort",
+ "category": "key",
  "description": "Opens the layer like a jaw with spikes, robot teeth, blocks or waves, in any direction.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "capcutshaking",
  "name": "Shaking (CapCut)",
- "category": "distort",
+ "category": "move",
  "description": "Handheld camera shake, continuous low wobble.",
  "params": [
   {

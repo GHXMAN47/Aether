@@ -1,7 +1,7 @@
 {
  "id": "blurrshred",
  "name": "Shred (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Vertical slices offset \u2014 shredded paper.",
  "params": [
   {

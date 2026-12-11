@@ -1,7 +1,7 @@
 {
  "id": "capcutfireoverlay",
  "name": "Fire Overlay (CapCut)",
- "category": "distort",
+ "category": "procedural",
  "description": "Flames rising from the bottom.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "universetextecto",
  "name": "Text Ecto (Universe)",
- "category": "procedural",
+ "category": "text",
  "description": "Universe's Text Ecto: ectoplasmic glow around text with animated flow. APPROXIMATE.",
  "params": [
   {

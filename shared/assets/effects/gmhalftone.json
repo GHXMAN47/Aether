@@ -1,7 +1,7 @@
 {
  "id": "gmhalftone",
  "name": "Halftone",
- "category": "distort",
+ "category": "color",
  "description": "Classic print halftone. Dot size follows luminance; angle and scale are controllable.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "gmanamorphic",
  "name": "Anamorphic Streak",
- "category": "other",
+ "category": "blur",
  "description": "A wide horizontal flare with a colour tint. The signature anamorphic lens look.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "novaoldfilm",
  "name": "Old Film",
- "category": "distort",
+ "category": "color",
  "description": "Sepia, grain, flicker and scratches in a single pass.",
  "params": [
   {

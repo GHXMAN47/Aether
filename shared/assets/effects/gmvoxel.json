@@ -1,7 +1,7 @@
 {
  "id": "gmvoxel",
  "name": "Voxel Look",
- "category": "distort",
+ "category": "3d",
  "description": "Quantises the frame into blocks and lights each block from its own height. Reads as a voxel render.",
  "params": [],
  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float ar = size.x / max(size.y, 1.0);\n  float2 grid = float2(blocks * ar, blocks) / max(ar, 1.0);\n  float2 cell = floor(uv * grid) / grid + 0.5 / grid;\n  float4 src = _sample( cell);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float l = gmLum(c);\n  float n = max(levels, 2.0) - 1.0;\n  float h = floor(l * n + 0.5) / n;\n  float lx = gmLum(_sample( cell + float2(1.0 / grid.x, 0.0)).rgb) - l;\n  float ly = gmLum(_sample( cell + float2(0.0, 1.0 / grid.y)).rgb) - l;\n  float rad = radians(lightAngle);\n  float lam = clamp((lx * cos(rad) + ly * sin(rad)) * 6.0 + ambient + h * 0.5, 0.0, 1.4);\n  float3 col = c * lam;\n  col = mix(c, col, mixAmt);\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"

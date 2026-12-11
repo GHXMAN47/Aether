@@ -1,7 +1,7 @@
 {
  "id": "blurrlego",
  "name": "Lego (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Turns the image into toy studs \u2014 3D pixel art.",
  "params": [
   {

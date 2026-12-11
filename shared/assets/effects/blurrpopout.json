@@ -1,7 +1,7 @@
 {
  "id": "blurrpopout",
  "name": "Pop Out (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Solid outline around content \u2014 pops out of the frame.",
  "params": [
   {

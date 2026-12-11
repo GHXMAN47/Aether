@@ -1,7 +1,7 @@
 {
  "id": "capcutrainbow",
  "name": "Rainbow (CapCut)",
- "category": "distort",
+ "category": "procedural",
  "description": "Diagonal rainbow spectrum band overlay.",
  "params": [
   {

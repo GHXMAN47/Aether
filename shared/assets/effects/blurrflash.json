@@ -1,7 +1,7 @@
 {
  "id": "blurrflash",
  "name": "Flash (Blurrr)",
- "category": "distort",
+ "category": "opacity",
  "description": "White light burst over the layer.",
  "params": [
   {

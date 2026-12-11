@@ -1,7 +1,7 @@
 {
  "id": "capcuttemperature",
  "name": "Temperature (CapCut)",
- "category": "distort",
+ "category": "color",
  "description": "Warms or cools the color balance.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "nvblurrrmovement",
  "name": "Movement (Blurrr)",
- "category": "blur",
+ "category": "move",
  "description": "Linear trail at an angle \u2014 smears everything one way.",
  "params": [
   {

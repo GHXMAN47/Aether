@@ -1,7 +1,7 @@
 {
  "id": "capcutcinemabars",
  "name": "Cinema Bars (CapCut)",
- "category": "distort",
+ "category": "opacity",
  "description": "Cinematic letterbox black bars.",
  "params": [
   {

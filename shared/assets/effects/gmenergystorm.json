@@ -1,7 +1,7 @@
 {
  "id": "gmenergystorm",
  "name": "Energy Storm Pro",
- "category": "distort",
+ "category": "procedural",
  "description": "Animated electric plasma with bright vein structures, pulsing bands and a violent two-colour screen blend.",
  "params": [
   {

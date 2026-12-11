@@ -1,7 +1,7 @@
 {
  "id": "tcechospace",
  "name": "Echospace",
- "category": "distort",
+ "category": "repeat",
  "description": "Copies of the layer with growing offset, rotation, scale and fade. Inspired by Trapcode Echospace.",
  "params": [
   {

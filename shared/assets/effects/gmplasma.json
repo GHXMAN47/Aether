@@ -1,7 +1,7 @@
 {
  "id": "gmplasma",
  "name": "Plasma Field",
- "category": "distort",
+ "category": "procedural",
  "description": "Classic animated plasma blended over the layer. Speed and scale are live.",
  "params": [
   {

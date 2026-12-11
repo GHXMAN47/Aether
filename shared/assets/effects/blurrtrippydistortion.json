@@ -1,7 +1,7 @@
 {
  "id": "blurrtrippydistortion",
  "name": "Trippy Distortion (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Cross sine waves with temporal drift \u2014 psychedelic vibe.",
  "params": [
   {

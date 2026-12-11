@@ -1,7 +1,7 @@
 {
  "id": "gmlightsweep",
  "name": "Light Sweep (Gold Motion)",
- "category": "distort",
+ "category": "procedural",
  "description": "A moving diagonal band of light. Animate the position for a scan or reveal.",
  "params": [
   {

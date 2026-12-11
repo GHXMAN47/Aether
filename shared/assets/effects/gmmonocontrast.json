@@ -1,7 +1,7 @@
 {
  "id": "gmmonocontrast",
  "name": "Mono Contrast",
- "category": "distort",
+ "category": "color",
  "description": "Black and white with independent contrast, gamma and an optional warm/cool tint. The workhorse mono converter.",
  "params": [
   {

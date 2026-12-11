@@ -1,7 +1,7 @@
 {
  "id": "gmfilmgrain",
  "name": "Film Grain (Gold Motion)",
- "category": "color",
+ "category": "procedural",
  "description": "Animated monochrome grain with size and shadow/highlight response. The finishing touch on any grade.",
  "params": [
   {

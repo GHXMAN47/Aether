@@ -1,7 +1,7 @@
 {
  "id": "gmanaglyph",
  "name": "Anaglyph 3D",
- "category": "other",
+ "category": "3d",
  "description": "Red and cyan channel offsets for classic red-cyan glasses. Depth from luminance.",
  "params": [
   {

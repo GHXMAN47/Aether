@@ -1,7 +1,7 @@
 {
  "id": "nvblurrrshake",
  "name": "Shake Blur (Blurrr)",
- "category": "blur",
+ "category": "move",
  "description": "Animated shake with motion blur trail \u2014 hits on the beat.",
  "params": [
   {

@@ -1,7 +1,7 @@
 {
  "id": "capcutstrobe",
  "name": "Strobe (CapCut)",
- "category": "distort",
+ "category": "opacity",
  "description": "Black-and-image strobe.",
  "params": [
   {

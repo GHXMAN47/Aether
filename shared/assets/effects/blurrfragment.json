@@ -1,7 +1,7 @@
 {
  "id": "blurrfragment",
  "name": "Fragment (Blurrr)",
- "category": "distort",
+ "category": "blur",
  "description": "Splits the layer into offset copies like a compound lens.",
  "params": [
   {

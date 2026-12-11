@@ -1,7 +1,7 @@
 {
  "id": "gmhalation",
  "name": "Halation",
- "category": "blur",
+ "category": "color",
  "description": "A warm red halo around the brightest areas, exactly how film halates. Subtler and more organic than bloom.",
  "params": [
   {
