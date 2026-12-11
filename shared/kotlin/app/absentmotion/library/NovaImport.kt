@@ -122,19 +122,7 @@ internal fun resolveNovaEffectName(rawId: String, explicitLabel: String? = null)
         .removePrefix("absent.")
         .replace(Regex("[^a-z0-9]"), "")
     NovaEffectDisplayNames[norm]?.let { return it }
-    val cleaned = rawId.trim()
-        .removePrefix("nova.effect.")
-        .removePrefix("nv.effect.")
-        .removePrefix("nodevideo-assetstore-")
-        .removePrefix("absent.")
-        .replace('_', ' ')
-        .replace('-', ' ')
-        .replace('.', ' ')
-        .trim()
-    if (cleaned.isEmpty()) return rawId
-    return cleaned.split(Regex("\\s+")).joinToString(" ") { word ->
-        word.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
-    }
+    return app.absentmotion.effects.NovaEffectNameResolver.resolve(rawId)
 }
 
 private val NovaParamRenameMap = mapOf(

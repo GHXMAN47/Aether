@@ -241,6 +241,17 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
             copyText(report, R.string.effectbrowser_missing_thumbs_copied)
         }
     }
+    fun copyMissingNovaEffects() {
+        moreMenu = false
+        val report = app.absentmotion.library.ImportDiagnosticsStore.formatReport(state.projectId)
+        if (report.isEmpty()) {
+            clipboard.setText(androidx.compose.ui.text.AnnotatedString("No missing .nova effects in this project"))
+            app.absentmotion.platform.Toast.makeText(context, "No missing .nova effects in this project", app.absentmotion.platform.Toast.LENGTH_SHORT).show()
+        } else {
+            clipboard.setText(androidx.compose.ui.text.AnnotatedString(report))
+            app.absentmotion.platform.Toast.makeText(context, "Missing .nova effects copied", app.absentmotion.platform.Toast.LENGTH_SHORT).show()
+        }
+    }
     fun copyNonRenderingEffects() {
         moreMenu = false
         scope.launch {
@@ -465,6 +476,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                         MenuPopup(DropOrRise, { moreMenu = false }, TransformOrigin(1f, 0f), fit = true) {
                             MenuRow(copyAuditLabel) { copyShaderAudit() }
                             MenuRow(copyMissingThumbsLabel) { copyMissingThumbnails() }
+                            MenuRow("Copy Missing .nova Effects") { copyMissingNovaEffects() }
                             MenuRow(copyNonRenderingLabel) { copyNonRenderingEffects() }
                         }
                     }
@@ -509,6 +521,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                         MenuPopup(DropOrRise, { moreMenu = false }, TransformOrigin(1f, 0f), fit = true) {
                             MenuRow(copyAuditLabel) { copyShaderAudit() }
                             MenuRow(copyMissingThumbsLabel) { copyMissingThumbnails() }
+                            MenuRow("Copy Missing .nova Effects") { copyMissingNovaEffects() }
                             MenuRow(copyNonRenderingLabel) { copyNonRenderingEffects() }
                         }
                     }

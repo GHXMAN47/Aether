@@ -413,7 +413,7 @@ class Importer(
             val missing = scene.node.mediaUris().filterNot { access.allows(it) && exists(it) }
             for (uri in missing) scene = scene.withMedia(MediaDeclaration(XmlNode("media", mapOf("uri" to uri))))
             scene = Scene(scene.node.copy(children = scene.node.children.map { if (it.name == "media" && it["uri"] in missing) it.with("missing", "true") else it }))
-            val result = ImportReport(id, scene.title, scene.node["type"] == "element", sections + report(scene, missing, migrated))
+            val result = ImportReport(id, scene.title, scene.node["type"] == "element", sections + report(id, scene, missing, migrated))
             store.save(id, scene)
             return result
         } catch (t: Throwable) {
@@ -422,7 +422,7 @@ class Importer(
         }
     }
 
-    private fun report(scene: Scene, missing: List<String>, migrated: EffectMigration.Result?): List<Pair<UiText, List<UiText>>> {
+    private fun report(projectId: String, scene: Scene, missing: List<String>, migrated: EffectMigration.Result?): List<Pair<UiText, List<UiText>>> {
         val layers = allLayers(scene.node).toList()
         val unknown = sortedSetOf<String>()
         scene.node.children.filter { it.name !in Scene.LAYER_TAGS && it.name != "media" && it.name != "bookmark" }.forEach { unknown += "<${it.name}>" }
@@ -438,12 +438,20 @@ class Importer(
                 }
             }
         }
-        val effects = effectsById.map { (id, layerNames) ->
+        val diagnosticEntries = effectsById.map { (id, layerNames) ->
             val distinctLayers = layerNames.distinct()
-            val preview = distinctLayers.take(3).joinToString(", ") + if (distinctLayers.size > 3) ", ..." else ""
-            val shortId = id.substringAfterLast('.')
-            val readable = resolveNovaEffectName(id)
-            reportText("$readable [$shortId] — ${distinctLayers.size} layer${if (distinctLayers.size == 1) "" else "s"} ($preview)")
+            ImportDiagnosticsStore.MissingEffectEntry(
+                rawId = id,
+                shortId = id.substringAfterLast('.'),
+                readableName = resolveNovaEffectName(id),
+                layerNames = distinctLayers,
+            )
+        }
+        ImportDiagnosticsStore.record(projectId, diagnosticEntries)
+        val effects = diagnosticEntries.map { entry ->
+            val count = entry.layerNames.size
+            val preview = entry.layerNames.take(3).joinToString(", ") + if (count > 3) ", ..." else ""
+            reportText("${entry.readableName} [${entry.shortId}] — $count layer${if (count == 1) "" else "s"} ($preview)")
         }
         val fonts = layers.filter { it.name == "text" }.mapNotNull { it["font"] }.filter { it.startsWith("imported") && !hasFont(it) }
             .map { FontName.parse(it).family }.distinct()
