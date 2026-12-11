@@ -1,0 +1,15 @@
+{
+ "id": "gmgridlines",
+ "name": "Grid Lines",
+ "category": "distort",
+ "description": "A clean technical grid with independent line counts, thickness and colour. Add a scroll for a HUD.",
+ "params": [
+  {
+   "id": "lineColor",
+   "label": "Line Colour",
+   "type": "color",
+   "default": "#FF35E0C0"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 lineColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float2 p = uv * float2(cols, rows) + float2(0.0, time * scroll);\n  float2 g = abs(fract(p) - 0.5);\n  float2 l = smoothstep(0.5 - thickness, 0.5, g);\n  float line = max(l.x, l.y);\n  float3 col = mix(c, float3(lineColor.rgb), line * mixAmt);\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"
+}
