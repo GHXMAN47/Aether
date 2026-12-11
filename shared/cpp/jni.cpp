@@ -122,6 +122,10 @@ JNIEXPORT jstring JNICALL JNI_FN(nativeLoadEffect)(JNIEnv* env, jclass, jlong en
     return env->NewStringUTF(engineOf(engine)->loadEffect(text).c_str());
 }
 
+JNIEXPORT jstring JNICALL JNI_FN(nativeAuditShaders)(JNIEnv* env, jclass, jlong engine) {
+    return env->NewStringUTF(engineOf(engine)->auditShaders().c_str());
+}
+
 JNIEXPORT void JNICALL JNI_FN(nativeForgetHeld)(JNIEnv*, jclass, jlong engine) {
     engineOf(engine)->forgetHeld();
 }

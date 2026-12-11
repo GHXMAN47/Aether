@@ -26,6 +26,7 @@ using Upload = std::function<sk_sp<SkImage>(const sk_sp<SkImage>&)>;
 class EffectRuntime {
 public:
     std::string load(const std::string& xml);
+    std::string auditShaders() const;
     bool active(const Layer& layer) const;
     bool lifted(const Layer& layer) const;
     bool spills(const Layer& layer, double timeMs) const;
@@ -89,7 +90,12 @@ private:
     bool reaches(const Layer& layer) const;
     sk_sp<SkImage> held(SkCanvas* canvas, const Scene& scene, const Layer& layer, double timeMs, const SkRect& bounds, SkIRect* taken,
                         SkIRect* subset, SkMatrix* fromDevice) const;
+    struct ShaderAudit {
+        bool ok = false;
+        std::string error;
+    };
     std::map<std::string, Definition> fDefinitions;
+    std::map<std::string, ShaderAudit> fAudit;
     mutable std::mutex fHeldLock;
     mutable std::map<std::tuple<int64_t, int, int>, Held> fHeld;
 };

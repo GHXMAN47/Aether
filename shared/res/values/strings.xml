@@ -3384,4 +3384,9 @@
     <string name="import_nova_preset_none">No matching effects found in preset</string>
     <string name="import_nova_preset_failed">Could not read .nova preset file</string>
     <string name="import_nova_preset_no_layer">Select a layer first</string>
+    <string name="effectbrowser_more_options">More options</string>
+    <string name="effectbrowser_copy_shader_audit">Copy Shader Audit</string>
+    <string name="effectbrowser_copy_missing_thumbs">Copy Missing Thumbnails List</string>
+    <string name="effectbrowser_shader_audit_copied">Copied shader &amp; thumbnail audit</string>
+    <string name="effectbrowser_missing_thumbs_copied">Copied missing thumbnails list</string>
 </resources>

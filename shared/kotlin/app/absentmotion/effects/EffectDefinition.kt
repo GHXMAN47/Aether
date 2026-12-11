@@ -128,10 +128,16 @@ data class EffectDefinition(
     val images: Map<String, String> = emptyMap(),
     val repeat: String? = null,
     val condition: Pair<String, Float>? = null,
+    val customThumbnail: String? = null,
 ) {
-    val available: Boolean get() = status == "ok"
+    val available: Boolean get() = status.substringBefore('\n') == "ok"
     val isAdded: Boolean get() = id.startsWith(AddedEffectPrefix)
-    val thumbnail: String get() = if (isAdded) addedPicture ?: "added/$key.webp" else "thumb/${shortcut ?: key}.webp"
+    val thumbnail: String get() = when {
+        isAdded -> addedPicture ?: "added/$key.webp"
+        shortcut != null -> "thumb/$shortcut.webp"
+        customThumbnail != null -> if (customThumbnail.startsWith("thumb/")) customThumbnail else "thumb/$customThumbnail"
+        else -> "thumb/$key.webp"
+    }
     val hero: String get() = if (isAdded) addedHero ?: thumbnail else "thumb/${shortcut ?: key}.hero.avif"
 
     fun shortcutTiles(): List<EffectDefinition> = shortcuts.map { s ->
@@ -219,12 +225,14 @@ data class EffectDefinition(
             val presets = json.optJSONArray("presets") ?: JSONArray()
             val shortcuts = json.optJSONArray("shortcuts") ?: JSONArray()
             val aliases = json.optJSONArray("aliases") ?: JSONArray()
+            val customThumbnail = json.optString("thumb").ifBlank { json.optString("icon") }.ifBlank { json.optString("thumbnail") }.takeIf { it.isNotBlank() }
             return EffectDefinition("absent.$key", key, json.optString("name", key), category, json.optString("description"),
                 parsed, if (native) null else sksl, native, since = json.optString("since").takeIf { it.isNotBlank() },
                 presets = List(presets.length()) { preset(key, parsed, presets.getJSONObject(it)) },
                 page = json.optString("name", key).lowercase(Locale.US).replace(Regex("[^a-z0-9]"), ""),
                 aliases = List(aliases.length()) { aliases.optString(it) }.filter { it.isNotBlank() },
                 passes = stages.passes, images = stages.images, repeat = stages.repeat, condition = stages.condition,
+                customThumbnail = customThumbnail,
                 alsoIn = (json.optJSONArray("also") ?: JSONArray()).let { a -> List(a.length()) { a.getString(it) } }.onEach { require(it in EffectCatalog.Categories && it != category) { "$key: unknown also category $it" } },
                 shortcuts = List(shortcuts.length()) { i ->
                     shortcuts.getJSONObject(i).let { s ->

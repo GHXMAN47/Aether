@@ -211,6 +211,7 @@ public:
         return ParseScene(source, &fScene, error);
     }
     std::string loadEffect(const std::string& xml) override { return fEffects.load(xml); }
+    std::string auditShaders() const override { return fEffects.auditShaders(); }
     void forgetHeld() override { fEffects.forgetHeld(); }
     int maxPictureSize() const override { return fGraphite ? fGraphite->maxTextureSize() : fGanesh->maxTextureSize(); }
     bool setPicture(const std::string& uri, int64_t layerId, AHardwareBuffer* buffer,

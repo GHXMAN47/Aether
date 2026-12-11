@@ -28,6 +28,7 @@
 #include "src/core/SkSpecialImage.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <array>
 #include <cctype>
 #include <climits>
@@ -1188,16 +1189,21 @@ std::string EffectRuntime::load(const std::string& xml) {
         if (c->attr("value")) d.texts[c->attr("name")] = c->attr("value");
     }
     const std::string id = root->attr("id");
+    const auto fail = [&](const std::string& message) {
+        fAudit[id] = {false, message};
+        return message;
+    };
     const bool added = id.compare(0, 5, "user.") == 0;
     const char* remove = root->attr("remove");
     if (added && remove && std::string(remove) == "true") {
         fDefinitions.erase(id);
+        fAudit.erase(id);
         NoteOrientedEffect(id, false);
         return "ok";
     }
     const char* sksl = root->attr("sksl");
     if (!sksl || !*sksl) {
-        if (!BuiltIn(id) && !pieces3d::IsEffect(id) && !MotionEffect(id) && !RepeatEffect(id) && !TextEffect(id) && !DrawingEffect(id) && !ParticleEffect(id)) return "shader error: no shader and no built-in called " + id;
+        if (!BuiltIn(id) && !pieces3d::IsEffect(id) && !MotionEffect(id) && !RepeatEffect(id) && !TextEffect(id) && !DrawingEffect(id) && !ParticleEffect(id)) return fail("shader error: no shader and no built-in called " + id);
         d.backdrop = id == "absent.glow";
         if (pieces3d::IsEffect(id)) NoteOrientedEffect(id);
     } else {
@@ -1224,15 +1230,15 @@ std::string EffectRuntime::load(const std::string& xml) {
             if (c->name != "image") continue;
             const char* name = c->attr("name");
             const char* png = c->attr("png");
-            if (!fresh(name) || !png || d.images.size() >= 8) return "shader error: bad image";
+            if (!fresh(name) || !png || d.images.size() >= 8) return fail("shader error: bad image");
             size_t size = 0;
-            if (SkBase64::Decode(png, std::strlen(png), nullptr, &size) != SkBase64::kNoError) return "shader error: bad image " + std::string(name);
+            if (SkBase64::Decode(png, std::strlen(png), nullptr, &size) != SkBase64::kNoError) return fail("shader error: bad image " + std::string(name));
             sk_sp<SkData> data = SkData::MakeUninitialized(size);
-            if (SkBase64::Decode(png, std::strlen(png), data->writable_data(), &size) != SkBase64::kNoError) return "shader error: bad image " + std::string(name);
+            if (SkBase64::Decode(png, std::strlen(png), data->writable_data(), &size) != SkBase64::kNoError) return fail("shader error: bad image " + std::string(name));
             sk_sp<SkImage> image = SkImages::DeferredFromEncodedData(SkData::MakeSubset(data.get(), 0, size));
-            if (!image || image->width() > 1024 || image->height() > 1024) return "shader error: bad image " + std::string(name);
+            if (!image || image->width() > 1024 || image->height() > 1024) return fail("shader error: bad image " + std::string(name));
             image = image->makeRasterImage();
-            if (!image) return "shader error: bad image " + std::string(name);
+            if (!image) return fail("shader error: bad image " + std::string(name));
             d.images[name] = std::move(image);
         }
         if (added) {
@@ -1240,14 +1246,14 @@ std::string EffectRuntime::load(const std::string& xml) {
                 if (c->name != "pass") continue;
                 Pass p;
                 const char* target = c->attr("target");
-                if (!fresh(target) || d.passes.size() >= 8) return "shader error: bad pass";
+                if (!fresh(target) || d.passes.size() >= 8) return fail("shader error: bad pass");
                 p.target = target;
                 if (const char* blur = c->attr("blur")) p.blur = blur;
                 else if (const char* text = c->attr("sksl")) {
                     const std::string error = compile(text, &p.shader);
-                    if (!p.shader) return error;
-                    if (!reads(*p.shader)) return "shader error: pass " + p.target + " reads an unknown input";
-                } else return "shader error: pass " + p.target + " has no shader";
+                    if (!p.shader) return fail(error);
+                    if (!reads(*p.shader)) return fail("shader error: pass " + p.target + " reads an unknown input");
+                } else return fail("shader error: pass " + p.target + " has no shader");
                 if (const char* down = c->attr("downsample")) p.downsample = std::clamp(std::atoi(down), 1, 8);
                 if (const char* when = c->attr("when")) p.when = when;
                 if (const char* above = c->attr("above")) p.above = std::strtof(above, nullptr);
@@ -1260,9 +1266,9 @@ std::string EffectRuntime::load(const std::string& xml) {
         }
         sk_sp<SkRuntimeEffect> shader;
         const std::string error = compile(sksl, &shader);
-        if (!shader) return error;
-        if (!shader->findChild("image")) return "shader error: no 'uniform shader image'";
-        if ((added || !d.images.empty()) && !reads(*shader)) return "shader error: unknown shader input";
+        if (!shader) return fail(error);
+        if (!shader->findChild("image")) return fail("shader error: no 'uniform shader image'");
+        if ((added || !d.images.empty()) && !reads(*shader)) return fail("shader error: unknown shader input");
         d.brightPass = shader->findChild("bright") != nullptr;
         d.plainBlur = shader->findChild("blurred") != nullptr;
         d.wide = shader->findChild("wide") != nullptr && shader->findChild("wider") != nullptr;
@@ -1286,7 +1292,57 @@ std::string EffectRuntime::load(const std::string& xml) {
         d.shader = std::move(shader);
     }
     fDefinitions[id] = std::move(d);
+    fAudit[id] = {true, ""};
     return "ok";
+}
+
+std::string EffectRuntime::auditShaders() const {
+    size_t total = fAudit.size(), ok = 0, failed = 0, blank = 0;
+    for (const auto& [id, entry] : fAudit) {
+        if (entry.ok) {
+            ok++;
+            auto def = fDefinitions.find(id);
+            if (def != fDefinitions.end() && !def->second.shader && !BuiltIn(id) && !pieces3d::IsEffect(id) &&
+                !MotionEffect(id) && !RepeatEffect(id) && !TextEffect(id) && !DrawingEffect(id) && !ParticleEffect(id)) {
+                blank++;
+            }
+        } else {
+            failed++;
+        }
+    }
+    const auto escapeJson = [](const std::string& s) {
+        std::string out;
+        out.reserve(s.size() + 8);
+        for (unsigned char c : s) {
+            if (c == '"') out += "\\\"";
+            else if (c == '\\') out += "\\\\";
+            else if (c == '\n') out += "\\n";
+            else if (c == '\r') out += "\\r";
+            else if (c == '\t') out += "\\t";
+            else if (c < 0x20) {
+                char buf[7];
+                std::snprintf(buf, sizeof(buf), "\\u%04x", (unsigned int)c);
+                out += buf;
+            } else {
+                out += (char)c;
+            }
+        }
+        return out;
+    };
+    std::string out = "{\"total\":" + std::to_string(total) +
+                      ",\"ok\":" + std::to_string(ok) +
+                      ",\"failed\":" + std::to_string(failed) +
+                      ",\"blank\":" + std::to_string(blank) +
+                      ",\"failures\":[";
+    bool first = true;
+    for (const auto& [id, entry] : fAudit) {
+        if (entry.ok) continue;
+        if (!first) out += ",";
+        first = false;
+        out += "{\"id\":\"" + escapeJson(id) + "\",\"error\":\"" + escapeJson(entry.error) + "\"}";
+    }
+    out += "]}";
+    return out;
 }
 
 const EffectRuntime::Definition* EffectRuntime::find(const std::string& id) const {

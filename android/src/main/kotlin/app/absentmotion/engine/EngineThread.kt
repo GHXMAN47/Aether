@@ -90,6 +90,13 @@ class EngineThread(private val background: Int, context: Context? = null, privat
 
     internal suspend fun awaitEffects() { effectJob?.join() }
 
+    internal suspend fun auditShaders(): String {
+        awaitEffects()
+        return withContext(dispatcher) {
+            if (closed) "{}" else runCatching { engine().auditShaders() }.getOrDefault("{}")
+        }
+    }
+
     internal suspend fun previewAddedEffects(context: Context, added: List<AddedEffect>, pictured: Set<String> = emptySet()): List<AddedEffectPreview> {
         if (added.isEmpty()) return emptyList()
         val sample = withContext(Dispatchers.IO) { runCatching { addedEffectSample(context) }.getOrNull() }

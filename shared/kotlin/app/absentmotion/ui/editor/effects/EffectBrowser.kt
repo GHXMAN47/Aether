@@ -215,6 +215,34 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     fun close() { hideKeyboard(); state.effectBrowserOpen = false }
     var fromAudio by remember { mutableStateOf(false) }
     val homeScroll = rememberScrollState()
+    var moreMenu by remember { mutableStateOf(false) }
+    @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val copyAuditLabel = stringResource(R.string.effectbrowser_copy_shader_audit)
+    val copyMissingThumbsLabel = stringResource(R.string.effectbrowser_copy_missing_thumbs)
+    val moreOptionsLabel = stringResource(R.string.effectbrowser_more_options)
+    fun copyText(text: String, toastRes: Int) {
+        clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
+        app.absentmotion.platform.Toast.makeText(context, context.getString(toastRes), app.absentmotion.platform.Toast.LENGTH_SHORT).show()
+    }
+    fun copyShaderAudit() {
+        moreMenu = false
+        scope.launch {
+            val raw = state.engine.auditShaders()
+            val report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                buildShaderAuditReport(catalog, raw)
+            }
+            copyText(report, R.string.effectbrowser_shader_audit_copied)
+        }
+    }
+    fun copyMissingThumbnails() {
+        moreMenu = false
+        scope.launch {
+            val report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                buildMissingThumbnailsReport(catalog)
+            }
+            copyText(report, R.string.effectbrowser_missing_thumbs_copied)
+        }
+    }
     val definitions = catalog.definitions
     val creators = remember(definitions) {
         definitions.filter { it.isAdded }.groupBy { it.addedCreator }.mapValues { (_, effects) ->
@@ -410,6 +438,15 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                     query = it
                     if (it.isNotEmpty() && !searching) { state.effectDetail = null; detail = null; searching = true } else if (it.isEmpty() && searching) searching = false
                 }, Modifier.width(240.dp).height(36.dp).tutorialTarget("effect_search").tutorialGuard(), hint = stringResource(R.string.home_search), background = Am.Panel)
+                Box {
+                    DeskIcon(EffectIcons.MoreVert, moreOptionsLabel) { moreMenu = true }
+                    Presence(moreMenu) {
+                        MenuPopup(DropOrRise, { moreMenu = false }, TransformOrigin(1f, 0f), fit = true) {
+                            MenuRow(copyAuditLabel) { copyShaderAudit() }
+                            MenuRow(copyMissingThumbsLabel) { copyMissingThumbnails() }
+                        }
+                    }
+                }
             }
             Box(Modifier.tutorialTarget("effect_browser_close")) {
                 DeskIcon(ChromeIcons.Close, deskShortcut(R.string.action_close, "Esc")) { close() }
@@ -431,6 +468,15 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
             else {
                 FavouriteStar(favoritesOnly, { favoritesOnly = !favoritesOnly; if (favoritesOnly) { searching = false } }, stringResource(R.string.effectbrowser_favorite), Modifier.size(40.dp))
                 BrowserButton(EffectIcons.Search, stringResource(R.string.home_search), { state.effectDetail = null; detail = null; searching = true })
+                Box {
+                    BrowserButton(EffectIcons.MoreVert, moreOptionsLabel) { moreMenu = true }
+                    Presence(moreMenu) {
+                        MenuPopup(DropOrRise, { moreMenu = false }, TransformOrigin(1f, 0f), fit = true) {
+                            MenuRow(copyAuditLabel) { copyShaderAudit() }
+                            MenuRow(copyMissingThumbsLabel) { copyMissingThumbnails() }
+                        }
+                    }
+                }
             }
         }
         if (!audio && detail == null && category != "voice") {
@@ -991,6 +1037,74 @@ private fun EffectHero(catalog: EffectCatalog, effect: EffectDefinition) {
 @Composable
 internal fun Thumbnail(catalog: EffectCatalog, path: String?, modifier: Modifier, scale: ContentScale = ContentScale.Fit) {
     Box(modifier.background(RecommendedBg)) { app.absentmotion.platform.EffectPicture(catalog, path, scale) }
+}
+
+private fun buildShaderAuditReport(catalog: EffectCatalog, rawJson: String): String {
+    val json = runCatching { org.json.JSONObject(rawJson) }.getOrElse { org.json.JSONObject() }
+    val byId = catalog.definitions.associateBy { it.id }
+    val failuresById = linkedMapOf<String, String>()
+    val jsonFailures = json.optJSONArray("failures")
+    if (jsonFailures != null) {
+        for (i in 0 until jsonFailures.length()) {
+            val item = jsonFailures.optJSONObject(i) ?: continue
+            val id = item.optString("id")
+            if (id.isNotEmpty()) failuresById[id] = item.optString("error")
+        }
+    }
+    for (effect in catalog.definitions) {
+        if (!effect.available && effect.id !in failuresById) {
+            failuresById[effect.id] = effect.status
+        }
+    }
+    val missingThumbs = catalog.definitions.filter { !catalog.hasThumbnail(it.thumbnail) }
+    val total = json.optInt("total", catalog.definitions.size)
+    val ok = json.optInt("ok", catalog.definitions.count { it.available })
+    val failed = maxOf(json.optInt("failed", failuresById.size), failuresById.size)
+    val blank = json.optInt("blank", 0)
+    return buildString {
+        appendLine("=== AETHER SHADER & THUMBNAIL AUDIT ===")
+        appendLine("Total loaded effects: $total")
+        appendLine("Compiled OK: $ok")
+        appendLine("Failed compile: $failed")
+        appendLine("Blank/no-shader: $blank")
+        appendLine("Missing/0-byte .webp thumbnails: ${missingThumbs.size}")
+        appendLine()
+        appendLine("--- Failed Shaders (${failuresById.size}) ---")
+        if (failuresById.isEmpty()) {
+            appendLine("None")
+        } else {
+            for ((id, error) in failuresById) {
+                val effect = byId[id]
+                val name = effect?.name ?: id
+                val suite = effect?.suite()?.label ?: "Unknown"
+                appendLine("[$suite] $name ($id)")
+                appendLine(error.ifBlank { "Unknown shader error" })
+                appendLine()
+            }
+        }
+        appendLine("--- Missing/0-byte Thumbnails (${missingThumbs.size}) ---")
+        if (missingThumbs.isEmpty()) {
+            appendLine("None")
+        } else {
+            for (effect in missingThumbs) {
+                appendLine("[${effect.suite().label}] ${effect.name} (${effect.id}) -> ${effect.thumbnail}")
+            }
+        }
+    }
+}
+
+private fun buildMissingThumbnailsReport(catalog: EffectCatalog): String {
+    val missing = catalog.definitions.filter { !catalog.hasThumbnail(it.thumbnail) }
+    return buildString {
+        appendLine("=== MISSING / 0-BYTE EFFECT THUMBNAILS (${missing.size}) ===")
+        if (missing.isEmpty()) {
+            appendLine("None")
+        } else {
+            for (effect in missing) {
+                appendLine("[${effect.suite().label}] ${effect.name} (${effect.id}) -> ${effect.thumbnail}")
+            }
+        }
+    }
 }
 
 internal object EffectSwipe {

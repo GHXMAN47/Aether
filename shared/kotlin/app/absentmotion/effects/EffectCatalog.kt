@@ -128,6 +128,8 @@ data class EffectCatalog(
 
     fun bytes(path: String?): ByteArray? = path?.let { p -> runCatching { (addedPictures[p]?.inputStream() ?: open?.invoke(p))?.use { it.readBytes() } }.getOrNull() }
 
+    fun hasThumbnail(path: String?): Boolean = (bytes(path)?.size ?: 0) > 0
+
     fun drawable(path: String?): Drawable? = bytes(path)?.let { bytes ->
         runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeDrawable(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)))
@@ -136,7 +138,7 @@ data class EffectCatalog(
     }
 
     fun loadInto(load: (String) -> String): EffectCatalog {
-        val status = definitions.associate { it.id to load(it.runtimeXml()).substringBefore('\n') }
+        val status = definitions.associate { it.id to load(it.runtimeXml()) }
         return copy(definitions = definitions.map { it.copy(status = status.getValue(it.id)) })
     }
 

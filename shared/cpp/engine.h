@@ -80,6 +80,7 @@ public:
     virtual bool setScene(std::istream& source, std::string* error, bool keepHeld = false) = 0;
 
     virtual std::string loadEffect(const std::string& xml) = 0;
+    virtual std::string auditShaders() const = 0;
 
     virtual void forgetHeld() = 0;
 
