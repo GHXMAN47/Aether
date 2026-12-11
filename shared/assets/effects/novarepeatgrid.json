@@ -1,0 +1,63 @@
+{
+ "id": "novarepeatgrid",
+ "name": "Repeat Grid",
+ "category": "distort",
+ "description": "Duplicates the layer across an N\u00d7M grid with spacing and phase.",
+ "params": [
+  {
+   "id": "columns",
+   "label": "Colunas",
+   "type": "float",
+   "default": 3.0,
+   "min": 1.0,
+   "max": 12.0,
+   "step": 1.0
+  },
+  {
+   "id": "rows",
+   "label": "Linhas",
+   "type": "float",
+   "default": 3.0,
+   "min": 1.0,
+   "max": 12.0,
+   "step": 1.0
+  },
+  {
+   "id": "cellScale",
+   "label": "Tamanho dentro da c\u00e9lula",
+   "type": "float",
+   "default": 0.9,
+   "min": 0.1,
+   "max": 1.2,
+   "step": 0.01
+  },
+  {
+   "id": "gap",
+   "label": "Espa\u00e7o entre",
+   "type": "float",
+   "default": 0.0,
+   "min": -0.5,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "fade",
+   "label": "Esmaecer pelo canto",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "phase",
+   "label": "Defasagem no tempo (s)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float columns;\nuniform float rows;\nuniform float cellScale;\nuniform float gap;\nuniform float fade;\nuniform float phase;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float colsF = max(float(int(columns + 0.5)), 1.0);\n    float rowsF = max(float(int(rows + 0.5)), 1.0);\n    float2 grade = float2(colsF, rowsF);\n\n    // O pixel vira \"coordenada de c\u00e9lula + fra\u00e7\u00e3o dentro dela\".\n    float2 escalado = (coord / max(size, float2(1.0))) * grade;\n    float2 celula = floor(escalado);\n    float2 dentro = fract(escalado);\n\n    // O `gap` encolhe o UV \u00fatil da c\u00e9lula; o resto vira transparente (margem).\n    float margem = clamp(gap * 0.5, -0.4, 0.4);\n    float2 util = (dentro - margem) / max(1.0 - 2.0 * margem, 1e-4);\n    if (any(lessThan(util, float2(0.0))) || any(greaterThan(util, float2(1.0)))) {\n        return _premul(float4(0.0));\n        return;\n    }\n\n    // Reescala em volta do meio da c\u00e9lula para `cellScale`.\n    float2 uvNaCamada = (util - 0.5) / max(cellScale, 1e-4) + 0.5;\n    if (any(lessThan(uvNaCamada, float2(0.0))) || any(greaterThan(uvNaCamada, float2(1.0)))) {\n        return _premul(float4(0.0));\n        return;\n    }\n\n    // Defasagem: cada c\u00e9lula puxa um instante diferente do conte\u00fado (preview est\u00e1tico\n    // ignora `time`, mas na timeline isso d\u00e1 a onda cl\u00e1ssica de grade animada).\n    // Aqui s\u00f3 altera a opacidade pelo tempo, j\u00e1 que o conte\u00fado \u00e9 UMA textura.\n    float d = (celula.x + celula.y * colsF) / max(colsF * rowsF, 1.0);\n    float fasador = 0.5 + 0.5 * cos(6.2831853 * (time / max(phase, 1e-3) - d));\n    float opacidadeDaFase = phase > 1e-3 ? mix(0.4, 1.0, fasador) : 1.0;\n\n    // Esmaecer do centro para o canto: \u00edndice normalizado da c\u00e9lula.\n    float2 centroCelula = (celula + 0.5) / grade - 0.5;\n    float distanciaAoCentro = length(centroCelula) / 0.7071;\n    float opacidadeDoFade = mix(1.0, 1.0 - clamp(distanciaAoCentro, 0.0, 1.0), fade);\n\n    float4 c = _sample( uvNaCamada);\n    c *= opacidadeDaFase * opacidadeDoFade;\n\n    return _premul(c);\n}"
+}

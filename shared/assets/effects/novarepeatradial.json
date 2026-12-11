@@ -1,0 +1,122 @@
+{
+ "id": "novarepeatradial",
+ "name": "Repeat Radial",
+ "category": "repeat",
+ "description": "Copies around a centre, in a line, or scattered.",
+ "params": [
+  {
+   "id": "copies",
+   "label": "C\u00f3pias",
+   "type": "float",
+   "default": 6.0,
+   "min": 1.0,
+   "max": 16.0,
+   "step": 1.0
+  },
+  {
+   "id": "mode",
+   "label": "Arranjo",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Em c\u00edrculo",
+    "Em linha",
+    "Espalhadas"
+   ]
+  },
+  {
+   "id": "radius",
+   "label": "Dist\u00e2ncia do centro",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "center",
+   "label": "Centro",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "startAngle",
+   "label": "\u00c2ngulo inicial",
+   "type": "angle",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "arc",
+   "label": "Abertura do arco",
+   "type": "angle",
+   "default": 360.0,
+   "min": 10.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "lineAngle",
+   "label": "Dire\u00e7\u00e3o (em linha)",
+   "type": "angle",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "seed",
+   "label": "Semente (espalhadas)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 99.0,
+   "step": 1.0
+  },
+  {
+   "id": "spin",
+   "label": "Girar a c\u00f3pia",
+   "type": "angle",
+   "default": 0.0,
+   "min": -360.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "faceCenter",
+   "label": "Apontar para o centro",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "shrink",
+   "label": "Encolher a cada c\u00f3pia",
+   "type": "float",
+   "default": 0.0,
+   "min": -0.5,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "fade",
+   "label": "Apagar a cada c\u00f3pia",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "keepOriginal",
+   "label": "Manter a camada original",
+   "type": "switch",
+   "default": true
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float copies;\nuniform float mode;\nuniform float radius;\nuniform float2 center;\nuniform float startAngle;\nuniform float arc;\nuniform float lineAngle;\nuniform float seed;\nuniform float spin;\nuniform float faceCenter;\nuniform float shrink;\nuniform float fade;\nuniform float keepOriginal;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float PI = 3.14159265;\n\nfloat hash(float x) {\n    return fract(sin(x * 127.1 + seed * 37.13) * 43758.5453);\n}\n\nfloat2 girar(float2 v, float rad) {\n    float c = cos(rad);\n    float s = sin(rad);\n    return float2(v.x * c - v.y * s, v.x * s + v.y * c);\n}\n\nfloat4 sobre(float4 baixo, float4 cima) {\n    float a = cima.a + baixo.a * (1.0 - cima.a);\n    if (a <= 0.0) return float4(0.0);\n    return float4((cima.rgb * cima.a + baixo.rgb * baixo.a * (1.0 - cima.a)) / a, a);\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    int quantas = clamp(int(copies + 0.5), 1, 16);\n    float2 meio = float2(center.x * (size.x / max(size.y, 1.0)), center.y);\n    float2 p = float2((coord / max(size, float2(1.0))).x * (size.x / max(size.y, 1.0)), (coord / max(size, float2(1.0))).y);\n\n    float4 montado = float4(0.0);\n    float abertura = arc * PI / 180.0;\n    float inicio = startAngle * PI / 180.0;\n\n    // De tr\u00e1s para frente: a c\u00f3pia 1 acaba por cima, que \u00e9 a que se l\u00ea como \"a\n    // original\" quando elas se cruzam.\n    for (int i = 16; i >= 1; i--) {\n        if (i > quantas) continue;\n        float indice = float(i - 1);\n\n        // Onde esta c\u00f3pia est\u00e1.\n        float2 desloca;\n        float giro = spin * PI / 180.0 * indice;\n\n        if (mode == 0) {\n            // O arco fechado (360\u00b0) divide por N; o arco aberto divide por N-1,\n            // sen\u00e3o a primeira e a \u00faltima c\u00f3pia caem em cima uma da outra.\n            float divisor = abertura >= 6.2 ? float(quantas) : max(float(quantas - 1), 1.0);\n            float ang = inicio + abertura * indice / divisor;\n            desloca = float2(cos(ang), sin(ang)) * radius;\n            if (faceCenter) giro += ang + PI * 0.5;\n        } else if (mode == 1) {\n            float ang = lineAngle * PI / 180.0;\n            desloca = float2(cos(ang), sin(ang)) * radius * indice;\n        } else {\n            desloca = float2(hash(indice * 3.7) - 0.5, hash(indice * 7.1) - 0.5) * radius * 2.0;\n            giro += (hash(indice * 11.3) - 0.5) * 2.0 * PI * 0.15;\n        }\n\n        float escala = 1.0 + shrink * indice;\n        if (abs(escala) < 0.02) continue;\n\n        // A volta: tira o deslocamento, desfaz o giro, desfaz a escala.\n        float2 local = girar(p - meio - desloca, -giro) / escala + meio;\n        float2 uv = float2(local.x / max((size.x / max(size.y, 1.0)), 1e-4), local.y);\n\n        // Fora do quadro n\u00e3o h\u00e1 camada \u2014 e sem este corte, o CLAMP_TO_EDGE\n        // esticaria a borda da imagem por toda a tela.\n        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;\n\n        float4 copia = _sample( uv);\n        copia.a *= max(1.0 - fade * indice, 0.0);\n        montado = sobre(montado, copia);\n    }\n\n    return _premul(keepOriginal ? sobre(montado, original) : montado);\n}"
+}

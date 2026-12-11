@@ -1,0 +1,69 @@
+{
+ "id": "novashockwave",
+ "name": "Shock Wave",
+ "category": "distort",
+ "description": "Expanding ring that pushes pixels around: impact, explosion.",
+ "params": [
+  {
+   "id": "centerAt",
+   "label": "Centro",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.05,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "period",
+   "label": "Intervalo entre pulsos (s)",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.2,
+   "max": 6.0,
+   "step": 0.1
+  },
+  {
+   "id": "ringWidth",
+   "label": "Largura do anel",
+   "type": "float",
+   "default": 0.08,
+   "min": 0.01,
+   "max": 0.4,
+   "step": 0.005
+  },
+  {
+   "id": "strength",
+   "label": "For\u00e7a da distor\u00e7\u00e3o",
+   "type": "float",
+   "default": 0.03,
+   "min": 0.0,
+   "max": 0.2,
+   "step": 0.002
+  },
+  {
+   "id": "ringColor",
+   "label": "Cor do anel",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "ringGlow",
+   "label": "Halo do anel",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 centerAt;\nuniform float speed;\nuniform float period;\nuniform float ringWidth;\nuniform float strength;\nlayout(color) uniform half4 ringColor;\nuniform float ringGlow;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    // Idade do anel dentro do ciclo atual (0 = acabou de nascer, period = acabou).\n    float idade = fract(time / max(period, 1e-4)) * period;\n    float raio = idade * speed;\n\n    // For\u00e7a decai linear com a idade: nasce forte, some no fim.\n    float forcaDoPulso = 1.0 - clamp(idade / max(period, 1e-4), 0.0, 1.0);\n\n    float2 p = float2((coord / max(size, float2(1.0))).x * (size.x / max(size.y, 1.0)), (coord / max(size, float2(1.0))).y);\n    float2 centro = float2(centerAt.x * (size.x / max(size.y, 1.0)), centerAt.y);\n    float2 delta = p - centro;\n    float d = length(delta);\n    float2 direcao = d > 1e-4 ? delta / d : float2(0.0);\n\n    // Pulso: proximidade da dist\u00e2ncia ao raio. Gaussiano no desvio.\n    float proximidade = exp(-pow((d - raio) / max(ringWidth, 1e-4), 2.0));\n    float empurrar = proximidade * strength * forcaDoPulso;\n\n    float2 uvAfastado = (coord / max(size, float2(1.0))) + direcao * empurrar;\n    float4 cor = _sample( uvAfastado);\n\n    // Pinta o anel vis\u00edvel por cima (opcional via float(ringColor.a)).\n    float desenhoDoAnel = exp(-pow((d - raio) / max(ringWidth * 0.5, 1e-4), 2.0)) * forcaDoPulso;\n    float3 halo = float3(ringColor.rgb) * desenhoDoAnel * ringGlow * float(ringColor.a);\n    cor.rgb = 1.0 - (1.0 - cor.rgb) * (1.0 - halo);\n\n    return _premul(cor);\n}"
+}

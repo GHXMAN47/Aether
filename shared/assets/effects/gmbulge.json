@@ -1,0 +1,8 @@
+{
+ "id": "gmbulge",
+ "name": "Bulge and Pinch",
+ "category": "distort",
+ "description": "A lens-style spherical magnification. Positive bulges outward, negative pinches inward.",
+ "params": [],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float ar = size.x / max(size.y, 1.0);\n  float2 p = (uv - float2(centerX, centerY)) * float2(ar, 1.0);\n  float r = length(p);\n  float t = clamp(r / max(radius, 1e-4), 0.0, 1.0);\n  float f = 1.0 - amount * (1.0 - t * t) * mixAmt;\n  float2 q = p * f;\n  uv = q / float2(ar, 1.0) + float2(centerX, centerY);\n  return _premul(_sample( uv));\n}"
+}

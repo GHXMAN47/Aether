@@ -1,0 +1,27 @@
+{
+ "id": "novashadowhighlight",
+ "name": "Shadow and Highlight",
+ "category": "color",
+ "description": "Opens the shadows and recovers the highlights.",
+ "params": [
+  {
+   "id": "shadows",
+   "label": "Sombras",
+   "type": "float",
+   "default": 0.3,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "highlights",
+   "label": "Realces",
+   "type": "float",
+   "default": 0.3,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float shadows;\nuniform float highlights;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float FIM_DA_SOMBRA = 0.4;\nconst float COMECO_DA_LUZ = 0.6;\n\nhalf4 main(float2 coord) {\n    float4 color = _sample( (coord / max(size, float2(1.0))));\n    float luma = dot(color.rgb, float3(0.299, 0.587, 0.114));\n\n    // Duas m\u00e1scaras suaves, uma para cada ponta. `smoothstep` em vez de corte\n    // seco: um limite duro deixaria uma linha vis\u00edvel atravessando o degrad\u00ea da\n    // imagem, exatamente onde a m\u00e1scara termina.\n    float shadowMask = 1.0 - smoothstep(0.0, FIM_DA_SOMBRA, luma);\n    float highlightMask = smoothstep(COMECO_DA_LUZ, 1.0, luma);\n\n    float3 result = color.rgb;\n    // Levantar sombra puxando para o branco na propor\u00e7\u00e3o que falta: assim o\n    // ajuste n\u00e3o pode estourar, porque ele nunca passa de 1.\n    result += shadows * shadowMask * (1.0 - result) * 0.9;\n    result -= highlights * highlightMask * result * 0.6;\n\n    return _premul(float4(clamp(result, 0.0, 1.0), color.a));\n}"
+}

@@ -1,0 +1,69 @@
+{
+ "id": "novasnow",
+ "name": "Snow",
+ "category": "procedural",
+ "description": "Snowflakes falling across the screen, with depth layers.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 40.0,
+   "min": 5.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.01,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "cellSize",
+   "label": "Tamanho do floco",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.05,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "wind",
+   "label": "Vento",
+   "type": "float",
+   "default": 0.1,
+   "min": -0.5,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "layers",
+   "label": "Camadas de profundidade",
+   "type": "float",
+   "default": 3.0,
+   "min": 1.0,
+   "max": 5.0,
+   "step": 1.0
+  },
+  {
+   "id": "flakeColor",
+   "label": "Cor do floco",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "seed",
+   "label": "Semente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 99.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\nuniform float speed;\nuniform float cellSize;\nuniform float wind;\nuniform float layers;\nlayout(color) uniform half4 flakeColor;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\nfloat hash2(float2 c) {\n    c += float2(float(seed) * 13.7);\n    return fract(sin(dot(c, float2(127.1, 311.7))) * 43758.5453);\n}\n\n/**\n * O brilho do floco numa camada: 1 passe pelo grid dessa camada.\n * Cada c\u00e9lula tem UM floco, cujo lugar na c\u00e9lula \u00e9 fixo (hash) e cujo Y\n * cai com o tempo, voltando ao topo ao sair.\n */\nfloat neveDaCamada(float2 uv, float t, float densidadeDaCamada, float velocidadeDaCamada, float tamanhoDaCamada) {\n    float2 grade = float2(densidadeDaCamada, densidadeDaCamada);\n    float2 escalado = uv * grade;\n    float2 i = floor(escalado);\n    float2 f = fract(escalado);\n\n    float xDoFloco = hash2(i + 0.1);\n    float yFase = hash2(i + 0.3);\n    float tamDoFloco = mix(0.25, 1.0, hash2(i + 0.7));\n\n    // Y cai no tempo, come\u00e7a em uma fase diferente para cada c\u00e9lula; vento desloca x.\n    float y = fract(yFase + t * velocidadeDaCamada);\n    float x = fract(xDoFloco + t * wind);\n\n    float2 pontoDoFloco = float2(x, 1.0 - y);\n    float2 dentroDaCelula = (f - pontoDoFloco);\n    float d = length(dentroDaCelula);\n\n    float raio = tamanhoDaCamada * tamDoFloco * 0.3;\n    float floco = 1.0 - smoothstep(0.0, raio, d);\n    return floco;\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    int n = clamp(int(layers + 0.5), 1, 5);\n    float acumulado = 0.0;\n\n    for (int k = 0; k < 5; k++) {\n        if (k >= n) break;\n        float profundidade = (float(k) + 1.0) / float(n);           // 1/n a 1: 1 = frente\n        float dens = density * (0.5 + 0.5 * profundidade);\n        float vel = speed * (0.6 + profundidade);\n        float tam = cellSize * profundidade;\n        acumulado = max(acumulado, neveDaCamada((coord / max(size, float2(1.0))), time, dens, vel, tam) * profundidade);\n    }\n\n    float alfaFloco = clamp(acumulado, 0.0, 1.0) * float(flakeColor.a);\n\n    float3 cor = mix(original.rgb, float3(flakeColor.rgb), alfaFloco);\n    float alfa = max(original.a, alfaFloco);\n\n    return _premul(float4(cor, alfa));\n}"
+}

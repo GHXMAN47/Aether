@@ -1,0 +1,63 @@
+{
+ "id": "novaoldfilm",
+ "name": "Old Film",
+ "category": "distort",
+ "description": "Sepia, grain, flicker and scratches in a single pass.",
+ "params": [
+  {
+   "id": "sepiaMix",
+   "label": "S\u00e9pia",
+   "type": "float",
+   "default": 0.85,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "grainStrength",
+   "label": "Gr\u00e3o",
+   "type": "float",
+   "default": 0.25,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "flickerStrength",
+   "label": "Cintila\u00e7\u00e3o",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.0,
+   "max": 0.6,
+   "step": 0.01
+  },
+  {
+   "id": "scratchCount",
+   "label": "Arranh\u00f5es",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.0,
+   "max": 12.0,
+   "step": 1.0
+  },
+  {
+   "id": "scratchFreq",
+   "label": "Troca de arranh\u00e3o (Hz)",
+   "type": "float",
+   "default": 8.0,
+   "min": 1.0,
+   "max": 30.0,
+   "step": 0.5
+  },
+  {
+   "id": "seed",
+   "label": "Semente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 99.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float sepiaMix;\nuniform float grainStrength;\nuniform float flickerStrength;\nuniform float scratchCount;\nuniform float scratchFreq;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\nfloat hash1(float x) {\n    return fract(sin(x * 127.1 + float(seed) * 13.7) * 43758.5453);\n}\n\nfloat hash2(float2 c) {\n    return fract(sin(dot(c, float2(127.1, 311.7)) + float(seed) * 13.7) * 43758.5453);\n}\n\n/** A matriz cl\u00e1ssica de s\u00e9pia (Microsoft Office / IE \"sepia\" filter). */\nfloat3 sepia(float3 c) {\n    float r = dot(c, float3(0.393, 0.769, 0.189));\n    float g = dot(c, float3(0.349, 0.686, 0.168));\n    float b = dot(c, float3(0.272, 0.534, 0.131));\n    return float3(r, g, b);\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    // 1. S\u00e9pia\n    float3 cor = mix(original.rgb, sepia(original.rgb), sepiaMix);\n\n    // 2. Gr\u00e3o: hash do pixel + tempo (o tempo faz o gr\u00e3o dan\u00e7ar).\n    float grao = hash2((coord / max(size, float2(1.0))) * 1000.0 + float2(time * 60.0)) - 0.5;\n    cor += float3(grao) * grainStrength;\n\n    // 3. Cintila\u00e7\u00e3o: brilho global oscila devagar.\n    float bruxuleio = 1.0 + (hash1(floor(time * 12.0)) - 0.5) * flickerStrength * 2.0;\n    cor *= bruxuleio;\n\n    // 4. Arranh\u00f5es verticais: cada \"quadro do projetor\" (time arredondado por scratchFreq)\n    //    sorteia N posi\u00e7\u00f5es; se o pixel est\u00e1 perto de alguma delas, risca.\n    int n = clamp(int(scratchCount + 0.5), 0, 12);\n    float quadro = floor(time * scratchFreq);\n    float traco = 0.0;\n    for (int k = 0; k < 12; k++) {\n        if (k >= n) break;\n        float x = hash1(quadro * 97.0 + float(k) * 13.1);\n        float largura = 0.0005 + 0.0015 * hash1(quadro * 7.0 + float(k) * 3.3);\n        float distancia = abs((coord / max(size, float2(1.0))).x - x);\n        traco = max(traco, 1.0 - smoothstep(0.0, largura, distancia));\n    }\n    cor = mix(cor, float3(1.0), traco * 0.7);\n\n    cor = clamp(cor, 0.0, 1.0);\n    return _premul(float4(cor, original.a));\n}"
+}

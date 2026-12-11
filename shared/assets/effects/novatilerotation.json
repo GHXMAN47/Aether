@@ -1,0 +1,63 @@
+{
+ "id": "novatilerotation",
+ "name": "Tile Rotation",
+ "category": "repeat",
+ "description": "Splits the image into a grid where each cell rotates and shifts on its own.",
+ "params": [
+  {
+   "id": "countX",
+   "label": "Colunas",
+   "type": "float",
+   "default": 6.0,
+   "min": 1.0,
+   "max": 24.0,
+   "step": 1.0
+  },
+  {
+   "id": "countY",
+   "label": "Linhas",
+   "type": "float",
+   "default": 6.0,
+   "min": 1.0,
+   "max": 24.0,
+   "step": 1.0
+  },
+  {
+   "id": "rotationAmount",
+   "label": "Rota\u00e7\u00e3o aleat\u00f3ria",
+   "type": "angle",
+   "default": 25.0,
+   "min": 0.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "offsetAmount",
+   "label": "Deslocamento aleat\u00f3rio",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "scaleAmount",
+   "label": "Varia\u00e7\u00e3o de escala",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "seed",
+   "label": "Semente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 999.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float countX;\nuniform float countY;\nuniform float rotationAmount;\nuniform float offsetAmount;\nuniform float scaleAmount;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p, float semente) {\n    return fract(sin(dot(p, float2(127.1, 311.7)) + semente * 43.71) * 43758.5453);\n}\n\nhalf4 main(float2 coord) {\n    float2 counts = float2(max(countX, 1.0), max(countY, 1.0));\n    float2 grid = (coord / max(size, float2(1.0))) * counts;\n    float2 cell = floor(grid);\n    float2 local = fract(grid) - 0.5; // -0.5..0.5, centralizado na pr\u00f3pria c\u00e9lula\n\n    float anguloAleatorio = (hash(cell, seed) - 0.5) * 2.0 * radians(rotationAmount);\n    float2 deslocAleatorio = float2(\n        hash(cell + float2(17.0, 0.0), seed) - 0.5,\n        hash(cell + float2(0.0, 29.0), seed) - 0.5\n    ) * offsetAmount;\n    float escalaAleatoria = 1.0 + (hash(cell + float2(41.0, 5.0), seed) - 0.5) * 2.0 * scaleAmount;\n\n    // A volta: desfaz o giro e a escala DESTA c\u00e9lula, pra achar de onde a\n    // amostra deveria vir na imagem original.\n    float c = cos(-anguloAleatorio);\n    float s = sin(-anguloAleatorio);\n    float2 local2 = float2x2(c, -s, s, c) * (local / max(escalaAleatoria, 0.05)) - deslocAleatorio;\n\n    float2 uv = (cell + local2 + 0.5) / counts;\n\n    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {\n        return _premul(float4(0.0));\n        return;\n    }\n\n    return _premul(_sample( uv));\n}"
+}

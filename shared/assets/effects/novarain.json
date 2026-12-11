@@ -1,0 +1,78 @@
+{
+ "id": "novarain",
+ "name": "Rain",
+ "category": "procedural",
+ "description": "Diagonal rain streaks falling, with wind and intensity.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 80.0,
+   "min": 10.0,
+   "max": 300.0,
+   "step": 2.0
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.1,
+   "max": 5.0,
+   "step": 0.05
+  },
+  {
+   "id": "streakLength",
+   "label": "Comprimento do tra\u00e7o",
+   "type": "float",
+   "default": 0.08,
+   "min": 0.01,
+   "max": 0.4,
+   "step": 0.005
+  },
+  {
+   "id": "wind",
+   "label": "Vento (\u00b0)",
+   "type": "float",
+   "default": 15.0,
+   "min": -45.0,
+   "max": 45.0,
+   "step": 1.0
+  },
+  {
+   "id": "thickness",
+   "label": "Espessura",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.1,
+   "max": 2.0,
+   "step": 0.05
+  },
+  {
+   "id": "rainColor",
+   "label": "Cor",
+   "type": "color",
+   "default": "#CCDDE8FF"
+  },
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.05
+  },
+  {
+   "id": "seed",
+   "label": "Semente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 99.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\nuniform float speed;\nuniform float streakLength;\nuniform float wind;\nuniform float thickness;\nlayout(color) uniform half4 rainColor;\nuniform float intensity;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash2(float2 c) {\n    c += float2(float(seed) * 13.7);\n    return fract(sin(dot(c, float2(127.1, 311.7))) * 43758.5453);\n}\n\n/** A dist\u00e2ncia de um ponto p ao segmento `a \u2192 b` (SDF 2D can\u00f4nico). */\nfloat distanciaAoSegmento(float2 p, float2 a, float2 b) {\n    float2 pa = p - a;\n    float2 ba = b - a;\n    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0);\n    return length(pa - ba * h);\n}\n\n/** O tra\u00e7o de uma gota dentro de uma c\u00e9lula. Retorna a intensidade em `uvDaTela`. */\nfloat gotaDaCelula(float2 celula, float2 uvDaTela, float t) {\n    // Posi\u00e7\u00e3o x da gota dentro da c\u00e9lula (hash est\u00e1vel).\n    float xDaGota = hash2(celula + 0.1);\n    float yFase = hash2(celula + 0.3);\n    float tamanho = mix(0.5, 1.2, hash2(celula + 0.7));\n\n    // Y cai no tempo, recome\u00e7a ao sair.\n    float y = fract(yFase + t);\n    float2 topoDaGota = float2(xDaGota, 1.0 - y);\n    float2 baseDaGota = topoDaGota - float2(0.0, streakLength);\n\n    // Vento inclina o segmento: gira em volta do topo.\n    float a = radians(wind);\n    float2 d = baseDaGota - topoDaGota;\n    d = float2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));\n    baseDaGota = topoDaGota + d;\n\n    float dist = distanciaAoSegmento(uvDaTela, topoDaGota, baseDaGota);\n    float largura = 0.0015 * thickness * tamanho;\n    return (1.0 - smoothstep(0.0, largura, dist)) * tamanho;\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float2 grade = float2(density * 0.1, density * 0.3);\n    float2 escalado = (coord / max(size, float2(1.0))) * grade;\n    float2 i = floor(escalado);\n    float2 f = fract(escalado);\n    float t = time * speed;\n\n    // Olha a c\u00e9lula atual + algumas vizinhas acima (o tra\u00e7o pode atravessar).\n    float melhor = 0.0;\n    for (int dy = 0; dy <= 2; dy++) {\n        float2 celula = i + float2(0.0, float(dy));\n        melhor = max(melhor, gotaDaCelula(celula, f - float2(0.0, float(dy)), t));\n    }\n\n    float alfa = clamp(melhor * intensity, 0.0, 1.0) * float(rainColor.a);\n\n    float3 cor = mix(original.rgb, float3(rainColor.rgb), alfa);\n    float alfaFinal = max(original.a, alfa);\n\n    return _premul(float4(cor, alfaFinal));\n}"
+}
