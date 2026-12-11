@@ -27,6 +27,7 @@ class EffectRuntime {
 public:
     std::string load(const std::string& xml);
     std::string auditShaders() const;
+    std::vector<std::string> getNoOpEffects() const;
     bool active(const Layer& layer) const;
     bool lifted(const Layer& layer) const;
     bool spills(const Layer& layer, double timeMs) const;

@@ -245,8 +245,9 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         moreMenu = false
         scope.launch {
             val raw = state.engine.auditShaders()
+            val noOpRaw = state.engine.getNoOpEffects()
             val report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                buildNonRenderingEffectsReport(state.project.node, catalog, raw)
+                buildNonRenderingEffectsReport(state.project.node, catalog, raw, noOpRaw)
             }
             copyText(report, R.string.effectbrowser_non_rendering_copied)
         }
@@ -1167,9 +1168,14 @@ private fun buildShaderAuditReport(catalog: EffectCatalog, rawJson: String): Str
     }
 }
 
-private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode, catalog: EffectCatalog, rawJson: String): String {
+private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode, catalog: EffectCatalog, rawJson: String, noOpRaw: List<String> = emptyList()): String {
     val json = runCatching { org.json.JSONObject(rawJson) }.getOrElse { org.json.JSONObject() }
     val failuresById = linkedMapOf<String, String>()
+    val noOpById = linkedMapOf<String, String>()
+    for (entry in noOpRaw) {
+        val sep = entry.indexOf('|')
+        if (sep > 0) noOpById[entry.substring(0, sep)] = entry.substring(sep + 1)
+    }
     val jsonFailures = json.optJSONArray("failures")
     if (jsonFailures != null) {
         for (i in 0 until jsonFailures.length()) {
@@ -1185,6 +1191,7 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
     }
     val byId = catalog.definitions.associateBy { it.id }
     val layerIssues = mutableListOf<String>()
+    val noOpLayerIssues = mutableListOf<String>()
     fun walkLayers(node: app.absentmotion.model.XmlNode) {
         val layerName = node["name"]?.ifBlank { node.name } ?: node.name
         for (child in node.children) {
@@ -1195,6 +1202,8 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
                 if (def == null || !def.available || err != null) {
                     val reason = err ?: def?.status?.ifBlank { "Shader compile failed" } ?: "Effect unavailable"
                     layerIssues += "${def?.name ?: id} ($id) | Layer: $layerName | Reason: $reason"
+                } else if (id in noOpById && child["hidden"] != "true") {
+                    noOpLayerIssues += "${def.name} ($id) | Layer: $layerName | Reason: ${noOpById[id]}"
                 }
             } else {
                 walkLayers(child)
@@ -1204,6 +1213,9 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
     walkLayers(root)
     return buildString {
         appendLine("=== NON-RENDERING EFFECTS REPORT ===")
+        appendLine("--- Active Layer Effects Producing No Visual Change (${noOpLayerIssues.size}) ---")
+        if (noOpLayerIssues.isEmpty()) appendLine("None") else noOpLayerIssues.forEach(::appendLine)
+        appendLine()
         appendLine("--- Open Project Layers (${layerIssues.size}) ---")
         if (layerIssues.isEmpty()) appendLine("None") else layerIssues.forEach(::appendLine)
         appendLine()

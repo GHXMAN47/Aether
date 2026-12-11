@@ -27,6 +27,7 @@ class NativeEngine(backend: Backend = Backend.GANESH, processor: Boolean = false
 
     fun loadEffect(xml: String): String = DesktopNative.loadEffect(handle, xml)
     fun auditShaders(): String = DesktopNative.auditShaders(handle)
+    fun getNoOpEffects(): Array<String> = DesktopNative.getNoOpEffects(handle)
 
     fun setPicture(uri: String, bitmap: Bitmap?, layerId: Long = 0): Boolean {
         if (bitmap == null) { DesktopNative.dropPicture(handle, uri); return true }

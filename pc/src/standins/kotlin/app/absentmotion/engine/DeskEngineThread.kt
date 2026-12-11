@@ -164,6 +164,13 @@ class EngineThread(private val background: Int, private val context: Context? = 
         }
     }
 
+    internal suspend fun getNoOpEffects(): List<String> {
+        awaitEffects()
+        return withContext(dispatcher) {
+            if (closed) emptyList() else runCatching { engine().getNoOpEffects().toList() }.getOrDefault(emptyList())
+        }
+    }
+
     internal suspend fun previewAddedEffects(context: Context, added: List<AddedEffect>, pictured: Set<String> = emptySet()): List<AddedEffectPreview> {
         if (added.isEmpty()) return emptyList()
         val sample = withContext(Dispatchers.IO) { runCatching { addedEffectSample(context) }.getOrNull() }

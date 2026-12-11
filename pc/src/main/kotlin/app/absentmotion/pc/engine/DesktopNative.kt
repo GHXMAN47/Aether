@@ -55,6 +55,7 @@ object DesktopNative {
     external fun destroy(handle: Long)
     external fun loadEffect(handle: Long, xml: String): String
     external fun auditShaders(handle: Long): String
+    external fun getNoOpEffects(handle: Long): Array<String>
     external fun setScene(handle: Long, xml: String, keepHeld: Boolean = false): String?
     external fun setSceneFile(handle: Long, path: String, keepHeld: Boolean): String?
     external fun setPicture(handle: Long, uri: String, path: String, raw: Boolean): Boolean

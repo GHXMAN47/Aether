@@ -126,6 +126,18 @@ JNIEXPORT jstring JNICALL JNI_FN(nativeAuditShaders)(JNIEnv* env, jclass, jlong 
     return env->NewStringUTF(engineOf(engine)->auditShaders().c_str());
 }
 
+JNIEXPORT jobjectArray JNICALL JNI_FN(nativeGetNoOpEffects)(JNIEnv* env, jclass, jlong engine) {
+    const std::vector<std::string> items = engineOf(engine)->getNoOpEffects();
+    jclass strClass = env->FindClass("java/lang/String");
+    jobjectArray arr = env->NewObjectArray((jsize)items.size(), strClass, nullptr);
+    for (jsize i = 0; i < (jsize)items.size(); ++i) {
+        jstring s = env->NewStringUTF(items[(size_t)i].c_str());
+        env->SetObjectArrayElement(arr, i, s);
+        env->DeleteLocalRef(s);
+    }
+    return arr;
+}
+
 JNIEXPORT void JNICALL JNI_FN(nativeForgetHeld)(JNIEnv*, jclass, jlong engine) {
     engineOf(engine)->forgetHeld();
 }

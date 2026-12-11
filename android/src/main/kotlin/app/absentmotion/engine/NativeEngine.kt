@@ -35,6 +35,8 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
 
     fun auditShaders(): String = nativeAuditShaders(handle)
 
+    fun getNoOpEffects(): Array<String> = nativeGetNoOpEffects(handle)
+
     fun forgetHeld() = nativeForgetHeld(handle)
 
     val maxPictureSize: Int get() = nativeMaxPictureSize(handle)
@@ -165,6 +167,7 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
         @JvmStatic private external fun nativeSetSceneFile(engine: Long, path: ByteArray, keepHeld: Boolean): String?
         @JvmStatic private external fun nativeLoadEffect(engine: Long, xml: ByteArray): String
         @JvmStatic private external fun nativeAuditShaders(engine: Long): String
+        @JvmStatic private external fun nativeGetNoOpEffects(engine: Long): Array<String>
         @JvmStatic private external fun nativeForgetHeld(engine: Long)
         @JvmStatic private external fun nativeMaxPictureSize(engine: Long): Int
         @JvmStatic private external fun nativeSetPicture(engine: Long, uri: ByteArray, layerId: Long,

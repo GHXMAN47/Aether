@@ -36,7 +36,7 @@
       "step": 0.01
     },
     {
-      "id": "distance",
+      "id": "explosionDistance",
       "label": "Distance",
       "type": "float",
       "default": 240,
@@ -230,7 +230,7 @@
           ]
         ],
         "speed": 1,
-        "distance": 240,
+        "explosionDistance": 240,
         "originX": 0,
         "originY": 0,
         "spread": 360,
@@ -262,7 +262,7 @@
           ]
         ],
         "speed": 1,
-        "distance": 240,
+        "explosionDistance": 240,
         "originX": 0,
         "originY": 0,
         "spread": 360,
@@ -298,7 +298,7 @@
           ]
         ],
         "speed": 2.4,
-        "distance": 680,
+        "explosionDistance": 680,
         "originX": 0,
         "originY": 0,
         "spread": 360,
@@ -330,7 +330,7 @@
           ]
         ],
         "speed": 1.3,
-        "distance": 320,
+        "explosionDistance": 320,
         "originX": 0,
         "originY": 0,
         "spread": 360,
@@ -362,7 +362,7 @@
           ]
         ],
         "speed": 1.8,
-        "distance": 420,
+        "explosionDistance": 420,
         "originX": 0,
         "originY": 0,
         "spread": 90,
@@ -398,7 +398,7 @@
           ]
         ],
         "speed": 2.8,
-        "distance": 760,
+        "explosionDistance": 760,
         "originX": 0,
         "originY": 0,
         "spread": 360,
@@ -416,5 +416,5 @@
       }
     }
   ],
-  "sksl": "uniform float2 size;\nuniform float mode;\nuniform float progress;\nuniform float speed;\nuniform float distance;\nuniform float originX;\nuniform float originY;\nuniform float spread;\nuniform float direction;\nuniform float depth;\nuniform float seed;\nuniform float drag;\nuniform float gravity;\nuniform float spin;\nuniform float turbulence;\nuniform float scaleDecay;\nuniform float fadeStart;\nuniform float flicker;\nuniform float flickerStart;\nuniform float flickerSpeed;\nuniform float flickerIntensity;\nuniform float flickerRandomness;\nuniform float echo;\n\nfloat hash12(float2 p) {\n    float3 p3 = fract(float3(p.xyx) * 0.1031);\n    p3 += dot(p3, p3.yzx + 33.33);\n    return fract((p3.x + p3.y) * p3.z);\n}\n\nhalf4 main(float2 coord) {\n    float t = clamp(progress * speed, 0.0, 1.0);\n    if (t <= 0.0001) return _sample(coord);\n    float cell = mode > 0.5 ? 64.0 : 28.0;\n    float2 id = floor(coord / cell);\n    float2 center = (id + 0.5) * cell;\n    float h1 = hash12(id + seed * 13.7);\n    float h2 = hash12(id * 1.7 + seed * 29.3);\n    float h3 = hash12(id * 2.3 + seed * 47.1);\n    float ang = radians(direction) + (h1 - 0.5) * radians(spread);\n    float2 dir = float2(cos(ang), sin(ang));\n    float dragFactor = 1.0 - exp(-max(drag, 0.01) * t);\n    float disp = distance * (0.4 + 0.8 * h2) * dragFactor;\n    float2 turb = float2(h2 - 0.5, h3 - 0.5) * turbulence * t;\n    float2 offset = dir * disp + float2(0.0, gravity * t * t * 0.5) + turb;\n    float2 rel = coord - (center + offset);\n    float zScale = max(0.2, 1.0 + (depth * 0.001) * (h2 - 0.5) * t);\n    float sc = max(0.05, (1.0 + scaleDecay * t) * zScale);\n    rel /= sc;\n    float rot = radians(spin) * (h3 - 0.5) * 2.0 * t;\n    float c = cos(rot);\n    float s = sin(rot);\n    float2 rrel = float2(c * rel.x + s * rel.y, -s * rel.x + c * rel.y);\n    float2 src = center + rrel;\n    if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) return half4(0.0);\n    half4 col = _sample(src);\n    if (echo > 0.5) {\n        float2 esrc = clamp(src - dir * disp * 0.15, float2(0.0), size);\n        col = max(col, _sample(esrc) * half(0.45));\n    }\n    float fade = 1.0 - smoothstep(clamp(fadeStart, 0.0, 0.99), 1.0, t);\n    if (flicker > 0.5 && t >= flickerStart) {\n        float flk = 0.5 + 0.5 * sin(t * flickerSpeed + h1 * 6.2831 * flickerRandomness);\n        fade *= mix(1.0, flk, clamp(flickerIntensity, 0.0, 1.0));\n    }\n    return _premul(half4(col.rgb, col.a * half(fade)));\n}"
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float mode;\nuniform float progress;\nuniform float speed;\nuniform float explosionDistance;\nuniform float originX;\nuniform float originY;\nuniform float spread;\nuniform float direction;\nuniform float depth;\nuniform float seed;\nuniform float drag;\nuniform float gravity;\nuniform float spin;\nuniform float turbulence;\nuniform float scaleDecay;\nuniform float fadeStart;\nuniform float flicker;\nuniform float flickerStart;\nuniform float flickerSpeed;\nuniform float flickerIntensity;\nuniform float flickerRandomness;\nuniform float echo;\n\nfloat hash12(float2 p) {\n    float3 p3 = fract(float3(p.xyx) * 0.1031);\n    p3 += dot(p3, p3.yzx + 33.33);\n    return fract((p3.x + p3.y) * p3.z);\n}\n\nhalf4 main(float2 coord) {\n    float t = clamp(progress * speed, 0.0, 1.0);\n    if (t <= 0.0001) return image.eval(clamp(coord, float2(0.0), size));\n    float cell = mode > 0.5 ? 64.0 : 28.0;\n    float2 id = floor(coord / cell);\n    float2 center = (id + 0.5) * cell;\n    float h1 = hash12(id + seed * 13.7);\n    float h2 = hash12(id * 1.7 + seed * 29.3);\n    float h3 = hash12(id * 2.3 + seed * 47.1);\n    float ang = radians(direction) + (h1 - 0.5) * radians(spread);\n    float2 dir = float2(cos(ang), sin(ang));\n    float dragFactor = 1.0 - exp(-max(drag, 0.01) * t);\n    float disp = explosionDistance * (0.4 + 0.8 * h2) * dragFactor;\n    float2 turb = float2(h2 - 0.5, h3 - 0.5) * turbulence * t;\n    float2 offset = dir * disp + float2(0.0, gravity * t * t * 0.5) + turb;\n    float2 rel = coord - (center + offset);\n    float zScale = max(0.2, 1.0 + (depth * 0.001) * (h2 - 0.5) * t);\n    float sc = max(0.05, (1.0 + scaleDecay * t) * zScale);\n    rel /= sc;\n    float rot = radians(spin) * (h3 - 0.5) * 2.0 * t;\n    float c = cos(rot);\n    float s = sin(rot);\n    float2 rrel = float2(c * rel.x + s * rel.y, -s * rel.x + c * rel.y);\n    float2 src = center + rrel;\n    if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) return half4(0.0);\n    half4 col = image.eval(clamp(src, float2(0.0), size));\n    if (echo > 0.5) {\n        float2 esrc = clamp(src - dir * disp * 0.15, float2(0.0), size);\n        col = max(col, image.eval(esrc) * half(0.45));\n    }\n    float fade = 1.0 - smoothstep(clamp(fadeStart, 0.0, 0.99), 1.0, t);\n    if (flicker > 0.5 && t >= flickerStart) {\n        float flk = 0.5 + 0.5 * sin(t * flickerSpeed + h1 * 6.2831 * flickerRandomness);\n        fade *= mix(1.0, flk, clamp(flickerIntensity, 0.0, 1.0));\n    }\n    half aOut = col.a * half(fade);\n    return half4(col.rgb * aOut, aOut);\n}"
 }

@@ -28,6 +28,8 @@
 #include "src/core/SkSpecialImage.h"
 
 #include <algorithm>
+#include <mutex>
+#include <unordered_map>
 #include <cstdio>
 #include <array>
 #include <cctype>
@@ -1297,6 +1299,71 @@ std::string EffectRuntime::load(const std::string& xml) {
     return "ok";
 }
 
+namespace {
+
+std::mutex g_noOpMutex;
+std::unordered_map<std::string, std::string> g_noOpEffects;
+
+void RecordNoOpEffect(const std::string& id, const std::string& reason) {
+    std::lock_guard<std::mutex> lock(g_noOpMutex);
+    g_noOpEffects[id] = reason;
+}
+
+void ClearNoOpEffect(const std::string& id) {
+    std::lock_guard<std::mutex> lock(g_noOpMutex);
+    g_noOpEffects.erase(id);
+}
+
+bool FilterProducesVisibleChange(const sk_sp<SkImageFilter>& filter) {
+    if (!filter) return false;
+    constexpr int kSize = 16;
+    const SkImageInfo info = SkImageInfo::MakeN32Premul(kSize, kSize);
+    sk_sp<SkSurface> beforeSurf = SkSurfaces::Raster(info);
+    sk_sp<SkSurface> afterSurf = SkSurfaces::Raster(info);
+    if (!beforeSurf || !afterSurf) return true;
+
+    auto drawPattern = [](SkCanvas* c) {
+        SkPaint p;
+        for (int y = 0; y < kSize; ++y) {
+            for (int x = 0; x < kSize; ++x) {
+                p.setColor(SkColorSetARGB(255, (x * 17) & 0xFF, (y * 17) & 0xFF, ((x + y) * 9) & 0xFF));
+                c->drawRect(SkRect::MakeXYWH((float)x, (float)y, 1.0f, 1.0f), p);
+            }
+        }
+    };
+
+    drawPattern(beforeSurf->getCanvas());
+    SkPaint filterPaint;
+    filterPaint.setImageFilter(filter);
+    afterSurf->getCanvas()->saveLayer(nullptr, &filterPaint);
+    drawPattern(afterSurf->getCanvas());
+    afterSurf->getCanvas()->restore();
+
+    SkPixmap beforePix, afterPix;
+    if (!beforeSurf->peekPixels(&beforePix) || !afterSurf->peekPixels(&afterPix)) return true;
+    const uint8_t* pBefore = static_cast<const uint8_t*>(beforePix.addr());
+    const uint8_t* pAfter = static_cast<const uint8_t*>(afterPix.addr());
+    int maxDiff = 0;
+    for (int i = 0; i < kSize * kSize * 4; ++i) {
+        const int diff = std::abs((int)pBefore[i] - (int)pAfter[i]);
+        if (diff > maxDiff) maxDiff = diff;
+        if (maxDiff >= 2) return true;
+    }
+    return false;
+}
+
+} // namespace
+
+std::vector<std::string> EffectRuntime::getNoOpEffects() const {
+    std::lock_guard<std::mutex> lock(g_noOpMutex);
+    std::vector<std::string> out;
+    out.reserve(g_noOpEffects.size());
+    for (const auto& [id, reason] : g_noOpEffects) {
+        out.push_back(id + "|" + reason);
+    }
+    return out;
+}
+
 std::string EffectRuntime::auditShaders() const {
     size_t total = fAudit.size(), ok = 0, failed = 0, blank = 0;
     for (const auto& [id, entry] : fAudit) {
@@ -1768,7 +1835,12 @@ sk_sp<SkImageFilter> EffectRuntime::chain(const Scene& scene, const Layer& layer
             };
             if (!d->passes.empty() || !d->images.empty() || !d->repeat.empty() || !d->when.empty()) {
                 f = staged(*d, e, t, f, (int)k <= lastWrap ? wrapReach : reach, bounds, fill);
-                f = SkImageFilters::Crop(kept(k), f);
+                if (!FilterProducesVisibleChange(f)) {
+            RecordNoOpEffect(e.id, "No visual change on layer (output identical to input)");
+        } else {
+            ClearNoOpEffect(e.id);
+        }
+        f = SkImageFilters::Crop(kept(k), f);
                 any = true;
                 continue;
             }
@@ -1923,6 +1995,11 @@ sk_sp<SkImageFilter> EffectRuntime::chain(const Scene& scene, const Layer& layer
             if (e.id == "absent.tiles" && InsideGroup() && !layer.projected) f = SkImageFilters::Crop(SkRect::MakeXYWH(-area.left(), -area.top(), (float)scene.width, (float)scene.height), f);
         } else {
             continue;
+        }
+        if (!FilterProducesVisibleChange(f)) {
+            RecordNoOpEffect(e.id, "No visual change on layer (output identical to input)");
+        } else {
+            ClearNoOpEffect(e.id);
         }
         f = SkImageFilters::Crop(kept(k), f);
         any = true;

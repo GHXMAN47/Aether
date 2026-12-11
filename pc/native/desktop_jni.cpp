@@ -295,6 +295,17 @@ JNIEXPORT jstring JNICALL JNI(loadEffect)(JNIEnv* e, jobject, jlong h, jstring x
 JNIEXPORT jstring JNICALL JNI(auditShaders)(JNIEnv* e, jobject, jlong h) {
     return e->NewStringUTF(ptr(h)->runtime.auditShaders().c_str());
 }
+JNIEXPORT jobjectArray JNICALL JNI(getNoOpEffects)(JNIEnv* e, jobject, jlong h) {
+    const std::vector<std::string> items = ptr(h)->runtime.getNoOpEffects();
+    jclass strClass = e->FindClass("java/lang/String");
+    jobjectArray arr = e->NewObjectArray((jsize)items.size(), strClass, nullptr);
+    for (jsize i = 0; i < (jsize)items.size(); ++i) {
+        jstring s = e->NewStringUTF(items[(size_t)i].c_str());
+        e->SetObjectArrayElement(arr, i, s);
+        e->DeleteLocalRef(s);
+    }
+    return arr;
+}
 JNIEXPORT jstring JNICALL JNI(setScene)(JNIEnv* e, jobject, jlong h, jstring xml, jboolean keepHeld) {
     am::Scene next;
     std::string error;

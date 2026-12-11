@@ -97,6 +97,9 @@ import app.absentmotion.ui.home.DialogPill
 internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
     val layer = state.selected ?: return
     val catalog by state.engine.effects.collectAsState()
+    val noOpIds by produceState(emptySet<String>(), layer.id, layer.effects.size) {
+        value = state.engine.getNoOpEffects().mapNotNull { it.substringBefore('|').takeIf(String::isNotEmpty) }.toSet()
+    }
     val index = state.effectIndex
     val instance = layer.effects.getOrNull(index)
     val definition = instance?.let { catalog.find(it["id"] ?: "") }
@@ -180,7 +183,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                 for (mark in marks) Box(Modifier.cardAway(cards, -1)) { AiMarkRow(state, mark) }
                 key(reorder.generation) {
                     effects.forEachIndexed { i, effect ->
-                        EffectListRow(state, reorder, i, effects.size, effect, catalog.find(effect["id"] ?: ""), cards) { from, to ->
+                        EffectListRow(state, reorder, i, effects.size, effect, catalog.find(effect["id"] ?: ""), cards, noOpIds) { from, to ->
                             state.edit { it.update(id, state.sampleMs) { l -> l.moveEffect(from, to) } }
                         }
                     }
@@ -202,7 +205,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
             if (shown != null) {
                 val shownDefinition = if (current) definition else catalog.find(shown["id"] ?: "")
                 Column(Modifier.fillMaxSize().padding(6.5.dp).cardBounds(cards, cardKey(at, shown)).clip(RowShape).background(Am.Field)) {
-                    EffectHeader(state, at, shown, shownDefinition)
+                    EffectHeader(state, at, shown, shownDefinition, noOpIds)
                     val settingsScroll = androidx.compose.foundation.rememberScrollState()
                     Column(Modifier.weight(1f).fillMaxWidth().tutorialTarget("effect_adjust".takeIf { deskLayout && current }).tutorialGuard(any = true).deskVerticalScroll(settingsScroll)) {
                         if (shownDefinition != null) EffectSettings(state, layer, shown, shownDefinition, if (current) active else null, { active = it; pin = null }, settingsScroll)
@@ -246,7 +249,7 @@ private fun CopyEffectsDialog(names: List<String>, onDismiss: () -> Unit, onCopy
 }
 
 @Composable
-private fun EffectHeader(state: EditorState, index: Int, effect: XmlNode, definition: EffectDefinition?) {
+private fun EffectHeader(state: EditorState, index: Int, effect: XmlNode, definition: EffectDefinition?, noOpIds: Set<String> = emptySet()) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
     var presets by remember { mutableStateOf(false) }
@@ -254,12 +257,16 @@ private fun EffectHeader(state: EditorState, index: Int, effect: XmlNode, defini
         Icon(EffectIcons.Expanded, null, Modifier.padding(start = 8.dp).size(18.dp).alpha(0.9f), tint = Am.OnDark)
         if (effect["id"]?.startsWith(AddedEffectPrefix) == true) AddedEffectBadge(Modifier.padding(start = 6.dp))
         Text(definition?.name ?: effect["id"]?.substringAfterLast('.') ?: "", Modifier.weight(1f).padding(start = 6.dp, end = 4.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        if (effect["hidden"] != "true" && effect["id"] in noOpIds) NoOpWarningBadge()
         if (definition != null && definition.presets.isNotEmpty()) Box {
             Text(stringResource(R.string.presets), Modifier.widthIn(max = 104.dp).clip(RowShape).background(Color(0x33000000)).clickable { presets = true }.padding(horizontal = 9.dp, vertical = 5.dp),
                 color = Am.OnDark, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 13.sp, 0.5.sp))
             Presence(presets) {
                 MenuPopup(DropOrRise, { presets = false }) {
                     val catalog by state.engine.effects.collectAsState()
+    val noOpIds by produceState(emptySet<String>(), layer.id, layer.effects.size) {
+        value = state.engine.getNoOpEffects().mapNotNull { it.substringBefore('|').takeIf(String::isNotEmpty) }.toSet()
+    }
                     val context = LocalContext.current
                     val presetFavourites = remember { PresetFavouriteStore.get(context) }
                     Column(Modifier.heightIn(max = 360.dp).deskVerticalScroll()) {
@@ -315,7 +322,7 @@ private fun EffectHeader(state: EditorState, index: Int, effect: XmlNode, defini
 }
 
 @Composable
-private fun EffectListRow(state: EditorState, reorder: Reorder, index: Int, count: Int, effect: XmlNode, definition: EffectDefinition?, cards: CardScope, move: (Int, Int) -> Unit) {
+private fun EffectListRow(state: EditorState, reorder: Reorder, index: Int, count: Int, effect: XmlNode, definition: EffectDefinition?, cards: CardScope, noOpIds: Set<String> = emptySet(), move: (Int, Int) -> Unit) {
     val visible = effect["hidden"] != "true"
     val scope = rememberCoroutineScope()
     val tick = rememberHaptic(state)
@@ -371,6 +378,7 @@ private fun EffectListRow(state: EditorState, reorder: Reorder, index: Int, coun
                 Icon(EffectIcons.Expand, null, Modifier.size(18.dp).alpha(0.3f), tint = Am.OnDark)
                 if (effect["id"]?.startsWith(AddedEffectPrefix) == true) AddedEffectBadge(Modifier.padding(start = 6.dp))
                 Text(definition?.name ?: effect["id"]?.substringAfterLast('.') ?: "", Modifier.padding(start = 6.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
+                if (effect["hidden"] != "true" && effect["id"] in noOpIds) NoOpWarningBadge()
                 if (definition?.available != true) {
                     val statusLabel = stringResource(if (definition != null) R.string.effect_status_compile_failed else R.string.effect_status_unavailable)
                     Row(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x33FF5252)).padding(horizontal = 5.dp, vertical = 1.dp),
@@ -407,6 +415,17 @@ private fun Modifier.deleteWhenHovered(remove: () -> Unit): Modifier {
         onDispose { if (DeskDrop.removeHovered === hook) DeskDrop.removeHovered = null }
     }
     return hoverable(source)
+}
+
+@Composable
+private fun NoOpWarningBadge() {
+    Text(
+        "!",
+        Modifier.padding(start = 6.dp).clip(RowShape).background(Color(0xFFD97706)).padding(horizontal = 5.dp, vertical = 1.dp),
+        color = Color.White,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+    )
 }
 
 @Composable
