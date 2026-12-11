@@ -1,0 +1,66 @@
+{
+ "id": "sapphiretexturecells",
+ "name": "S_TextureCells",
+ "category": "procedural",
+ "description": "Sapphire's Texture Cells: cellular (Voronoi) noise for giraffe skin, concrete, cell membranes. APPROXIMATE: not yet measured against After Effects.",
+ "params": [
+  {
+   "id": "scale",
+   "label": "Scale",
+   "type": "float",
+   "default": 0.12,
+   "min": 0.01,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "edgeWidth",
+   "label": "Edge Width",
+   "type": "float",
+   "default": 0.25,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "edgeFeather",
+   "label": "Edge Feather",
+   "type": "float",
+   "default": 0.08,
+   "min": 0.0,
+   "max": 0.3,
+   "step": 0.005
+  },
+  {
+   "id": "colorCell",
+   "label": "Cell Color",
+   "type": "color",
+   "default": "#F0E5D0"
+  },
+  {
+   "id": "colorEdge",
+   "label": "Edge Color",
+   "type": "color",
+   "default": "#2B1F10"
+  },
+  {
+   "id": "seed",
+   "label": "Seed",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "opacity",
+   "label": "Opacity",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float scale;\nuniform float edgeWidth;\nuniform float edgeFeather;\nlayout(color) uniform half4 colorCell;\nlayout(color) uniform half4 colorEdge;\nuniform float seed;\nuniform float opacity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat2 hash22(float2 p, float s) {\n    p = fract(p * float2(123.34 + s, 456.21 - s));\n    p += dot(p, p + 45.32);\n    return fract(p * float2(23.14, 14.73));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float a = src.a;\n    float3 reta = a > 0.0 ? src.rgb / a : float3(0.0);\n\n    // Coord corrigida pelo aspecto para as celulas nao achatarem.\n    float2 uv = (coord / max(size, float2(1.0))) * float2((size.x / max(size.y, 1.0)), 1.0) / max(scale, 0.0005);\n    float2 iuv = floor(uv);\n    float2 fuv = fract(uv);\n\n    float f1 = 10.0, f2 = 10.0;\n    for (int j = -1; j <= 1; j++) {\n        for (int i = -1; i <= 1; i++) {\n            float2 offset = float2(float(i), float(j));\n            float2 ponto = offset + hash22(iuv + offset, seed);\n            float d = length(ponto - fuv);\n            if (d < f1) { f2 = f1; f1 = d; }\n            else if (d < f2) { f2 = d; }\n        }\n    }\n\n    float edge = f2 - f1;\n    float t = smoothstep(edgeWidth - edgeFeather, edgeWidth + 0.001, edge);\n    float3 textura = mix(float3(colorEdge.rgb), float3(colorCell.rgb), t);\n\n    float3 saida = mix(reta, textura, clamp(opacity, 0.0, 1.0));\n    return _premul(float4(saida * a, a));\n}"
+}

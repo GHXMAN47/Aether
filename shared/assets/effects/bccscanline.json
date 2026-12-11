@@ -1,0 +1,51 @@
+{
+ "id": "bccscanline",
+ "name": "BCC Scanline",
+ "category": "distort",
+ "description": "BCC's Scanline: dark horizontal bands between image lines, with animatable phase. APPROXIMATE.",
+ "params": [
+  {
+   "id": "frequency",
+   "label": "Frequency",
+   "type": "float",
+   "default": 300.0,
+   "min": 20.0,
+   "max": 1200.0,
+   "step": 1.0
+  },
+  {
+   "id": "amplitude",
+   "label": "Amplitude",
+   "type": "float",
+   "default": 0.45,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "phase",
+   "label": "Phase",
+   "type": "angle",
+   "default": 0.0,
+   "min": -360.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 0.0,
+   "min": -5.0,
+   "max": 5.0,
+   "step": 0.05
+  },
+  {
+   "id": "lineColor",
+   "label": "Line Color",
+   "type": "color",
+   "default": "#000000"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float frequency;\nuniform float amplitude;\nuniform float phase;\nuniform float speed;\nlayout(color) uniform half4 lineColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float fase = radians(phase) + time * speed * 2.0;\n    float onda = 0.5 + 0.5 * sin((coord / max(size, float2(1.0))).y * frequency + fase);\n    float3 saida = mix(float3(lineColor.rgb), src.rgb, mix(1.0, onda, clamp(amplitude, 0.0, 1.0)));\n    return _premul(float4(saida, src.a));\n}"
+}

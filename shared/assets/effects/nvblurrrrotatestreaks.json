@@ -1,0 +1,36 @@
+{
+ "id": "nvblurrrrotatestreaks",
+ "name": "Rotate Streaks (Blurrr)",
+ "category": "blur",
+ "description": "Samples along a small rotation \u2014 streak along an arc.",
+ "params": [
+  {
+   "id": "angle",
+   "label": "\u00c2ngulo",
+   "type": "float",
+   "default": 20.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 0.01
+  },
+  {
+   "id": "samples",
+   "label": "Amostras",
+   "type": "float",
+   "default": 20.0,
+   "min": 4.0,
+   "max": 48.0,
+   "step": 1.0
+  },
+  {
+   "id": "center",
+   "label": "Centro",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float angle;\nuniform float samples;\nuniform float2 center;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    if (abs(angle) < 0.01) { return _premul(_sample( (coord / max(size, float2(1.0))))); return; }\n    int n = clamp(int(samples), 4, 48);\n    float rad = radians(angle);\n\n    float2 p = (coord / max(size, float2(1.0))) - center;\n    p.x *= (size.x / max(size.y, 1.0));\n\n    float4 soma = float4(0.0);\n    for (int i = 0; i <= 48; i++) {\n        if (i > n) break;\n        float t = (float(i) / float(n) - 0.5) * rad;\n        float c = cos(t), s = sin(t);\n        float2 q = float2(p.x * c - p.y * s, p.x * s + p.y * c);\n        q.x /= (size.x / max(size.y, 1.0));\n        soma += _sample( q + center);\n    }\n    return _premul(soma / float(n + 1));\n}"
+}

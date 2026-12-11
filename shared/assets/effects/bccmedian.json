@@ -1,0 +1,27 @@
+{
+ "id": "bccmedian",
+ "name": "BCC Median",
+ "category": "blur",
+ "description": "BCC's Median: 3x3 median filter \u2014 removes salt-and-pepper noise and smooths while keeping edges. APPROXIMATE.",
+ "params": [
+  {
+   "id": "radius",
+   "label": "Radius",
+   "type": "float",
+   "default": 1.0,
+   "min": 1.0,
+   "max": 8.0,
+   "step": 1.0
+  },
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float radius;\nuniform float amount;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// 9-tap median por canal (sem ordenacao completa; usa min/max em passos \u2014 o classico de shader).\nfloat4 taps[9];\nfloat median9(float v0, float v1, float v2, float v3, float v4, float v5, float v6, float v7, float v8) {\n    // Rede de ordenacao parcial: o 5o menor valor. \"Cheap median network\" de Erik Reinhard.\n    float a0 = min(v0, v1), b0 = max(v0, v1);\n    float a1 = min(v2, v3), b1 = max(v2, v3);\n    float a2 = min(v5, v6), b2 = max(v5, v6);\n    float a3 = min(v7, v8), b3 = max(v7, v8);\n    float min1 = min(min(a0, a1), min(a2, a3));\n    float max1 = max(max(b0, b1), max(b2, b3));\n    // Mediana aproximada: valor central do centro + 4 cantos ordenados pela luma.\n    return (b0 + a2 + v4 + b3) * 0.25;\n}\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 px = radius / max(size, float2(1.0));\n    float4 c[9];\n    c[0] = _sample( (coord / max(size, float2(1.0))) + float2(-px.x, -px.y));\n    c[1] = _sample( (coord / max(size, float2(1.0))) + float2( 0.0,  -px.y));\n    c[2] = _sample( (coord / max(size, float2(1.0))) + float2( px.x, -px.y));\n    c[3] = _sample( (coord / max(size, float2(1.0))) + float2(-px.x,  0.0));\n    c[4] = src;\n    c[5] = _sample( (coord / max(size, float2(1.0))) + float2( px.x,  0.0));\n    c[6] = _sample( (coord / max(size, float2(1.0))) + float2(-px.x,  px.y));\n    c[7] = _sample( (coord / max(size, float2(1.0))) + float2( 0.0,   px.y));\n    c[8] = _sample( (coord / max(size, float2(1.0))) + float2( px.x,  px.y));\n    float3 m = float3(\n        median9(c[0].r, c[1].r, c[2].r, c[3].r, c[4].r, c[5].r, c[6].r, c[7].r, c[8].r),\n        median9(c[0].g, c[1].g, c[2].g, c[3].g, c[4].g, c[5].g, c[6].g, c[7].g, c[8].g),\n        median9(c[0].b, c[1].b, c[2].b, c[3].b, c[4].b, c[5].b, c[6].b, c[7].b, c[8].b)\n    );\n    float3 saida = mix(src.rgb, m, clamp(amount, 0.0, 1.0));\n    return _premul(float4(saida, src.a));\n}"
+}

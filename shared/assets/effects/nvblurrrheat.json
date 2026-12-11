@@ -1,0 +1,45 @@
+{
+ "id": "nvblurrrheat",
+ "name": "Heat Haze (Blurrr)",
+ "category": "blur",
+ "description": "Animated distortion wave + soft blur \u2014 heat haze.",
+ "params": [
+  {
+   "id": "amp",
+   "label": "Amplitude",
+   "type": "float",
+   "default": 0.008,
+   "min": 0.0,
+   "max": 0.05,
+   "step": 0.0005
+  },
+  {
+   "id": "freq",
+   "label": "Frequ\u00eancia",
+   "type": "float",
+   "default": 20.0,
+   "min": 1.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.05
+  },
+  {
+   "id": "blur",
+   "label": "Desfoque",
+   "type": "float",
+   "default": 0.003,
+   "min": 0.0,
+   "max": 0.02,
+   "step": 0.0005
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amp;\nuniform float freq;\nuniform float speed;\nuniform float blur;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }\nfloat noise(float2 p) {\n    float2 i = floor(p); float2 f = fract(p);\n    float a = hash(i);\n    float b = hash(i + float2(1.0, 0.0));\n    float c = hash(i + float2(0.0, 1.0));\n    float d = hash(i + float2(1.0, 1.0));\n    float2 u = f*f*(3.0-2.0*f);\n    return mix(mix(a,b,u.x), mix(c,d,u.x), u.y);\n}\n\nhalf4 main(float2 coord) {\n    float t = time * speed;\n    float2 off = float2(\n        noise((coord / max(size, float2(1.0))) * freq + float2(t, 0.0)) - 0.5,\n        noise((coord / max(size, float2(1.0))) * freq + float2(0.0, t * 1.3)) - 0.5\n    ) * 2.0 * amp;\n\n    float2 uv = (coord / max(size, float2(1.0))) + off;\n    float4 s = float4(0.0);\n    for (int i = -2; i <= 2; i++)\n        s += _sample( uv + float2(float(i), 0.0) * blur * 0.5);\n    for (int i = -2; i <= 2; i++)\n        s += _sample( uv + float2(0.0, float(i)) * blur * 0.5);\n    return _premul(s / 10.0);\n}"
+}

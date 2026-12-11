@@ -1,0 +1,63 @@
+{
+ "id": "novaglitchbands",
+ "name": "Glitch Bands",
+ "category": "distort",
+ "description": "Horizontal bands jumping sideways with RGB channel splitting.",
+ "params": [
+  {
+   "id": "bandCount",
+   "label": "N\u00famero de faixas",
+   "type": "float",
+   "default": 40.0,
+   "min": 4.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "jumpAmount",
+   "label": "Tamanho do pulo",
+   "type": "float",
+   "default": 0.03,
+   "min": 0.0,
+   "max": 0.3,
+   "step": 0.005
+  },
+  {
+   "id": "chance",
+   "label": "Chance de glitch (0-1)",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "rgbSplit",
+   "label": "Separa\u00e7\u00e3o RGB",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.02
+  },
+  {
+   "id": "rate",
+   "label": "Taxa (Hz)",
+   "type": "float",
+   "default": 15.0,
+   "min": 1.0,
+   "max": 60.0,
+   "step": 0.5
+  },
+  {
+   "id": "seed",
+   "label": "Semente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 99.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float bandCount;\nuniform float jumpAmount;\nuniform float chance;\nuniform float rgbSplit;\nuniform float rate;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash2(float2 c) {\n    c += float2(float(seed) * 13.7);\n    return fract(sin(dot(c, float2(127.1, 311.7))) * 43758.5453);\n}\n\nhalf4 main(float2 coord) {\n    // Quadro r\u00edtmico: congela o glitch por 1/rate segundos; muda s\u00f3 nas trocas.\n    float quadro = floor(time * rate);\n\n    // \u00cdndice da faixa deste pixel.\n    float n = max(float(int(bandCount + 0.5)), 1.0);\n    float faixa = floor((coord / max(size, float2(1.0))).y * n);\n\n    // Essa faixa, nesse quadro, est\u00e1 glitchando?\n    float sorteia = hash2(float2(faixa, quadro));\n    float deslocamento = 0.0;\n    if (sorteia < chance) {\n        // Sim: pula; a dire\u00e7\u00e3o e a for\u00e7a v\u00eam de outro hash.\n        float quanto = (hash2(float2(faixa, quadro + 7.0)) * 2.0 - 1.0) * jumpAmount;\n        deslocamento = quanto;\n    }\n\n    float2 uv = (coord / max(size, float2(1.0))) + float2(deslocamento, 0.0);\n\n    // Separa\u00e7\u00e3o RGB: cada canal l\u00ea em UV ligeiramente diferente.\n    float sep = rgbSplit * 0.003 * abs(deslocamento) * 20.0;  // split maior onde o glitch \u00e9 maior\n    float r = _sample( uv + float2(sep, 0.0)).r;\n    float g = _sample( uv).g;\n    float b = _sample( uv - float2(sep, 0.0)).b;\n    float a = _sample( uv).a;\n\n    return _premul(float4(r, g, b, a));\n}"
+}

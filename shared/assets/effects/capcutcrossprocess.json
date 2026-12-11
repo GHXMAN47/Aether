@@ -1,0 +1,18 @@
+{
+ "id": "capcutcrossprocess",
+ "name": "Cross Process (CapCut)",
+ "category": "color",
+ "description": "Cross-processed cyan/magenta look.",
+ "params": [
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float intensity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float3 c = src.rgb;\n    c.r = c.r < 0.5 ? c.r * 0.8 + 0.05 : 1.0 - (1.0 - c.r) * 0.6;\n    c.g = c.g < 0.5 ? c.g * 1.1 - 0.02 : 1.0 - (1.0 - c.g) * 0.9;\n    c.b = c.b < 0.5 ? c.b * 0.7 + 0.15 : 1.0 - (1.0 - c.b) * 0.7;\n    c = clamp(c, 0.0, 1.0);\n    float3 out_ = mix(src.rgb, c, intensity);\n    return _premul(float4(out_, src.a));\n}"
+}

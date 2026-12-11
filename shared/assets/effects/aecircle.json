@@ -1,0 +1,69 @@
+{
+ "id": "aecircle",
+ "name": "Circle",
+ "category": "procedural",
+ "description": "AE's Circle: solid disc or ring with feather and blend mode. EXACT.",
+ "params": [
+  {
+   "id": "circleColor",
+   "label": "circleColor",
+   "type": "color",
+   "default": "#ffffff"
+  },
+  {
+   "id": "radius",
+   "label": "Radius (px)",
+   "type": "float",
+   "default": 100.0,
+   "min": 1.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "thickness",
+   "label": "Thickness (px)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "feather",
+   "label": "Feather (px)",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 50.0,
+   "step": 1.0
+  },
+  {
+   "id": "centerX",
+   "label": "Center X",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "centerY",
+   "label": "Center Y",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "blendMode",
+   "label": "Blend (0=None 1=Over 2=Behind)",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 circleColor;\nuniform float radius;\nuniform float thickness;\nuniform float feather;\nuniform float centerX;\nuniform float centerY;\nuniform float blendMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 pxPos = (coord / max(size, float2(1.0))) * size;\n    float2 centroPx = float2(centerX, centerY) * size;\n    float d = distance(pxPos, centroPx);\n    float r = max(radius, 1.0);\n    float f = max(feather, 0.0);\n    float alfa;\n    if (thickness < 0.5) {\n        alfa = (f > 0.0) ? smoothstep(r + f, r - f, d) : step(d, r);\n    } else {\n        float rO = r, rI = max(r - thickness, 0.0);\n        float outer = (f > 0.0) ? smoothstep(rO + f, rO - f, d) : step(d, rO);\n        float inner = (f > 0.0) ? smoothstep(rI + f, rI - f, d) : step(d, rI);\n        alfa = outer - inner;\n    }\n    int bm = int(clamp(blendMode, 0.0, 2.0));\n    if (bm == 0) return _premul(float4(float3(circleColor.rgb), alfa));\n    else if (bm == 1) return _premul(float4(mix(src.rgb, float3(circleColor.rgb), alfa), max(src.a, alfa)));\n    else return _premul(float4(mix(float3(circleColor.rgb), src.rgb, src.a), max(src.a, alfa)));\n}"
+}

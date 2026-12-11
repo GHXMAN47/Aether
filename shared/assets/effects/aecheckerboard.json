@@ -1,0 +1,66 @@
+{
+ "id": "aecheckerboard",
+ "name": "Checkerboard",
+ "category": "procedural",
+ "description": "AE's Checkerboard: two-color checker pattern with size, anchor and feathering. EXACT.",
+ "params": [
+  {
+   "id": "anchor",
+   "label": "Anchor",
+   "type": "point",
+   "default": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "sizeX",
+   "label": "Width",
+   "type": "float",
+   "default": 50.0,
+   "min": 1.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "sizeY",
+   "label": "Height",
+   "type": "float",
+   "default": 50.0,
+   "min": 1.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "color1",
+   "label": "Color 1",
+   "type": "color",
+   "default": "#FFFFFF"
+  },
+  {
+   "id": "color2",
+   "label": "Color 2",
+   "type": "color",
+   "default": "#000000"
+  },
+  {
+   "id": "feather",
+   "label": "Feather",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "opacity",
+   "label": "Opacity",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 anchor;\nuniform float sizeX;\nuniform float sizeY;\nlayout(color) uniform half4 color1;\nlayout(color) uniform half4 color2;\nuniform float feather;\nuniform float opacity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 pxPos = (coord / max(size, float2(1.0))) * size - anchor * size;\n    float2 celula = floor(pxPos / float2(sizeX, sizeY));\n    float par = mod(celula.x + celula.y, 2.0);\n    // Bordas amaciadas: distancia ate a troca de celula em X/Y, em pixels.\n    float2 posDentro = fract(pxPos / float2(sizeX, sizeY));\n    float2 distBorda = min(posDentro, 1.0 - posDentro) * float2(sizeX, sizeY);\n    float d = min(distBorda.x, distBorda.y);\n    float mask = feather > 0.001 ? smoothstep(0.0, feather, d) : 1.0;\n    float3 xadrez = mix(float3(color2.rgb), float3(color1.rgb), par);\n    // Quando `mask < 1`, cruza para a cor oposta (meio-caminho visual do feather do AE).\n    float3 oposta = mix(float3(color1.rgb), float3(color2.rgb), par);\n    float3 cor = mix(oposta, xadrez, mask);\n    return _premul(mix(src, float4(cor, 1.0), clamp(opacity, 0.0, 1.0)));\n}"
+}

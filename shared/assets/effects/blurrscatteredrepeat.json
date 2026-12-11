@@ -1,0 +1,45 @@
+{
+ "id": "blurrscatteredrepeat",
+ "name": "Scattered Repeat (Blurrr)",
+ "category": "distort",
+ "description": "Scattered copies of the layer with jitter and fade.",
+ "params": [
+  {
+   "id": "count",
+   "label": "C\u00f3pias",
+   "type": "float",
+   "default": 8.0,
+   "min": 1.0,
+   "max": 24.0,
+   "step": 1.0
+  },
+  {
+   "id": "spread",
+   "label": "Dispers\u00e3o",
+   "type": "float",
+   "default": 0.25,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "jitter",
+   "label": "Jitter",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "fade",
+   "label": "Esmaecer",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float count;\nuniform float spread;\nuniform float jitter;\nuniform float fade;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat h11(float x) { return fract(sin(x * 91.3458) * 47453.5453); }\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 acc = _sample( uv);\n    int n = int(count);\n    for (int i = 1; i <= 32; i++) {\n        if (i > n) break;\n        float fi = float(i);\n        float ang = h11(fi) * 6.28318530718;\n        float dist = mix(0.1, 1.0, h11(fi + 11.0)) * spread;\n        float2 off = float2(cos(ang), sin(ang)) * dist;\n        off += (float2(h11(fi + 21.0), h11(fi + 31.0)) - 0.5) * jitter * 0.1;\n        float4 c = _sample( uv - off);\n        float w = pow(1.0 - fi / float(n), max(fade, 0.01)) * 0.6;\n        acc.rgb = mix(acc.rgb, acc.rgb + c.rgb * c.a * w, 0.5);\n        acc.a = max(acc.a, c.a * w);\n    }\n    return _premul(acc);\n}"
+}

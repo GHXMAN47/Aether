@@ -1,0 +1,83 @@
+{
+ "id": "novafisheye",
+ "name": "Fisheye",
+ "category": "distort",
+ "description": "A real ultra-wide lens with field of view in degrees \u2014 and the way back.",
+ "params": [
+  {
+   "id": "mode",
+   "label": "Modo",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Aplicar",
+    "Desfazer"
+   ]
+  },
+  {
+   "id": "fov",
+   "label": "Campo de vis\u00e3o",
+   "type": "angle",
+   "default": 120.0,
+   "min": 20.0,
+   "max": 179.0,
+   "step": 1.0
+  },
+  {
+   "id": "projection",
+   "label": "Proje\u00e7\u00e3o",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Equidistante",
+    "Estereogr\u00e1fica",
+    "Ortogr\u00e1fica"
+   ]
+  },
+  {
+   "id": "zoom",
+   "label": "Aproxima\u00e7\u00e3o",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.3,
+   "max": 3.0,
+   "step": 0.01
+  },
+  {
+   "id": "center",
+   "label": "Centro da lente",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "circular",
+   "label": "Recortar em c\u00edrculo",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "squeeze",
+   "label": "Achatar",
+   "type": "float",
+   "default": 0.0,
+   "min": -0.8,
+   "max": 0.8,
+   "step": 0.01
+  },
+  {
+   "id": "edge",
+   "label": "Fora da imagem",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Transparente",
+    "Esticar",
+    "Espelhar"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float mode;\nuniform float fov;\nuniform float projection;\nuniform float zoom;\nuniform float2 center;\nuniform float circular;\nuniform float squeeze;\nuniform float edge;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float PI = 3.14159265;\n\nhalf4 main(float2 coord) {\n    // Coordenada com a propor\u00e7\u00e3o corrigida: sem isso, o \"c\u00edrculo\" do olho de\n    // peixe sai oval em composi\u00e7\u00e3o que n\u00e3o \u00e9 quadrada, e o efeito inteiro fica\n    // errado num v\u00eddeo vertical \u2014 que \u00e9 a maioria aqui.\n    float2 p = ((coord / max(size, float2(1.0))) - center) * float2((size.x / max(size.y, 1.0)), 1.0) * 2.0 / max(zoom, 1e-3);\n\n    // Achatar: uma lente anam\u00f3rfica de pobre. Positivo estica na horizontal.\n    p.x *= 1.0 + squeeze;\n    p.y *= 1.0 - squeeze;\n\n    float raio = length(p);\n    float meioCampo = radians(fov) * 0.5;\n    float tanMeio = tan(min(meioCampo, radians(89.0)));\n\n    float fator;\n\n    if (mode == 1) {\n        // ------------------------------------------------------ desfazer\n        //\n        // O caminho de volta: a tela \u00e9 a imagem j\u00e1 entortada, e queremos onde\n        // aquele ponto estaria numa lente reta. \u00c9 a mesma conta ao contr\u00e1rio.\n        float theta;\n        if (projection == 1) {\n            theta = 2.0 * atan(raio * tan(meioCampo * 0.5));\n        } else if (projection == 2) {\n            theta = asin(clamp(raio * sin(meioCampo), -1.0, 1.0));\n        } else {\n            theta = raio * meioCampo;\n        }\n        fator = (raio > 1e-5) ? (tan(min(theta, radians(89.0))) / tanMeio) / raio : 1.0;\n    } else {\n        // ------------------------------------------------------- aplicar\n        //\n        // O \u00e2ngulo que este pixel representa, e onde a fonte reta seria lida.\n        float theta = atan(raio * tanMeio);\n\n        float rProjetado;\n        if (projection == 1) {\n            // Estereogr\u00e1fica: r = 2\u00b7tan(\u03b8/2), normalizada pelo campo.\n            rProjetado = 2.0 * tan(theta * 0.5) / (2.0 * tan(meioCampo * 0.5));\n        } else if (projection == 2) {\n            // Ortogr\u00e1fica: r = sin(\u03b8).\n            rProjetado = sin(theta) / sin(meioCampo);\n        } else {\n            // Equidistante: r = \u03b8.\n            rProjetado = theta / meioCampo;\n        }\n\n        // A raz\u00e3o entre \"onde deveria estar\" e \"onde est\u00e1\" \u00e9 o que estica ou\n        // encolhe cada anel da imagem.\n        fator = (rProjetado > 1e-5) ? (raio / rProjetado) : 1.0;\n    }\n\n    float2 fonte = center + (p * fator) / (2.0 * float2((size.x / max(size.y, 1.0)), 1.0));\n\n    // Fora da imagem: tr\u00eas respostas, e a diferen\u00e7a se v\u00ea nas quinas.\n    float4 cor;\n    bool fora = fonte.x < 0.0 || fonte.x > 1.0 || fonte.y < 0.0 || fonte.y > 1.0;\n\n    if (!fora) {\n        cor = _sample( fonte);\n    } else if (edge == 1) {\n        // Esticar: a textura j\u00e1 \u00e9 CLAMP_TO_EDGE, ent\u00e3o basta ler aparado.\n        cor = _sample( clamp(fonte, 0.0, 1.0));\n    } else if (edge == 2) {\n        // Espelhar: dobra a coordenada de volta para dentro.\n        float2 espelhada = abs(fract(fonte * 0.5) * 2.0 - 1.0);\n        cor = _sample( espelhada);\n    } else {\n        cor = float4(0.0);\n    }\n\n    // O recorte circular, com a borda macia de um pixel e meio \u2014 \u00e9 o que faz o\n    // resultado parecer uma lente, e n\u00e3o uma imagem entortada.\n    if (circular) {\n        float suave = 1.5 / max(size.y, 1.0) * 2.0;\n        float dentro = 1.0 - smoothstep(1.0 - suave, 1.0, raio);\n        cor *= dentro;\n    }\n\n    return _premul(cor);\n}"
+}

@@ -1,0 +1,75 @@
+{
+ "id": "bccclouds",
+ "name": "BCC Clouds",
+ "category": "procedural",
+ "description": "BCC's Clouds: cloud generator with color stops, evolution and wind. APPROXIMATE.",
+ "params": [
+  {
+   "id": "scale",
+   "label": "Scale",
+   "type": "float",
+   "default": 3.0,
+   "min": 0.5,
+   "max": 20.0,
+   "step": 0.1
+  },
+  {
+   "id": "density",
+   "label": "Density",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "evolution",
+   "label": "Evolution",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "windX",
+   "label": "Wind X",
+   "type": "float",
+   "default": 0.5,
+   "min": -4.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "windY",
+   "label": "Wind Y",
+   "type": "float",
+   "default": 0.0,
+   "min": -4.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "cloudColor",
+   "label": "Cloud Color",
+   "type": "color",
+   "default": "#FFFFFF"
+  },
+  {
+   "id": "skyColor",
+   "label": "Sky Color",
+   "type": "color",
+   "default": "#5EA0D8"
+  },
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float scale;\nuniform float density;\nuniform float evolution;\nuniform float windX;\nuniform float windY;\nlayout(color) uniform half4 cloudColor;\nlayout(color) uniform half4 skyColor;\nuniform float amount;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash21(float2 p) {\n    p = fract(p * float2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\nfloat valueNoise(float2 p) {\n    float2 i = floor(p), f = fract(p);\n    float2 u = f * f * (3.0 - 2.0 * f);\n    return mix(mix(hash21(i), hash21(i + float2(1, 0)), u.x),\n               mix(hash21(i + float2(0, 1)), hash21(i + float2(1, 1)), u.x), u.y);\n}\nfloat fbm(float2 p) {\n    return valueNoise(p) * 0.5\n         + valueNoise(p * 2.03 + 11.0) * 0.25\n         + valueNoise(p * 4.07 + 23.0) * 0.125\n         + valueNoise(p * 8.13 + 37.0) * 0.0625;\n}\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 p = (coord / max(size, float2(1.0))) * scale * float2((size.x / max(size.y, 1.0)), 1.0)\n           + float2(windX, windY) * (time + evolution);\n    float n = fbm(p);\n    float mask = smoothstep(1.0 - clamp(density, 0.0, 1.0), 1.0 - clamp(density, 0.0, 1.0) + 0.3, n);\n    float3 nuvem = mix(float3(skyColor.rgb), float3(cloudColor.rgb), mask);\n    float3 saida = mix(src.rgb, nuvem, clamp(amount, 0.0, 1.0));\n    return _premul(float4(saida, src.a));\n}"
+}
