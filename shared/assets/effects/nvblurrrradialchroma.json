@@ -1,45 +1,45 @@
 {
- "id": "nvblurrrradialchroma",
- "name": "Radial Chromatic Blur (Blurrr)",
- "category": "blur",
- "description": "Radial trail around the center, channels split.",
- "params": [
-  {
-   "id": "strength",
-   "label": "Intensidade",
-   "type": "float",
-   "default": 0.03,
-   "min": 0.0,
-   "max": 0.2,
-   "step": 0.001
-  },
-  {
-   "id": "chroma",
-   "label": "Separa\u00e7\u00e3o RGB",
-   "type": "float",
-   "default": 0.015,
-   "min": 0.0,
-   "max": 0.08,
-   "step": 0.0005
-  },
-  {
-   "id": "samples",
-   "label": "Amostras",
-   "type": "float",
-   "default": 24.0,
-   "min": 4.0,
-   "max": 48.0,
-   "step": 1.0
-  },
-  {
-   "id": "center",
-   "label": "Centro",
-   "type": "point",
-   "default": [
-    0.5,
-    0.5
-   ]
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strength;\nuniform float chroma;\nuniform float samples;\nuniform float2 center;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat canal(float2 uv, float2 c, float esc, int k, int n) {\n    float s = 0.0;\n    for (int i = 0; i <= 48; i++) {\n        if (i > n) break;\n        float t = (float(i)/float(n) - 0.5) * esc;\n        float2 dir = normalize(uv - c + float2(1e-5));\n        float2 perp = float2(-dir.y, dir.x);\n        s += pickChan(_sample(uv + perp * t), k);\n    }\n    return s / float(n + 1);\n}\n\nhalf4 main(float2 coord) {\n    float4 o = _sample( (coord / max(size, float2(1.0))));\n    if (strength <= 0.0) { return _premul(o); }\n    int n = int(clamp(samples, float(4), float(48)));\n    float r = canal((coord / max(size, float2(1.0))), center, strength * (1.0 + chroma), 0, n);\n    float g = canal((coord / max(size, float2(1.0))), center, strength,                    1, n);\n    float b = canal((coord / max(size, float2(1.0))), center, strength * (1.0 - chroma), 2, n);\n    return _premul(float4(r, g, b, o.a));\n}"
+  "id": "nvblurrrradialchroma",
+  "name": "Radial Chromatic Blur (Blurrr)",
+  "category": "blur",
+  "description": "Radial trail around the center, channels split.",
+  "params": [
+    {
+      "id": "strength",
+      "label": "Intensidade",
+      "type": "float",
+      "default": 0.03,
+      "min": 0.0,
+      "max": 0.2,
+      "step": 0.001
+    },
+    {
+      "id": "chroma",
+      "label": "Separação RGB",
+      "type": "float",
+      "default": 0.015,
+      "min": 0.0,
+      "max": 0.08,
+      "step": 0.0005
+    },
+    {
+      "id": "samples",
+      "label": "Amostras",
+      "type": "float",
+      "default": 24.0,
+      "min": 4.0,
+      "max": 48.0,
+      "step": 1.0
+    },
+    {
+      "id": "center",
+      "label": "Centro",
+      "type": "point",
+      "default": [
+        0.5,
+        0.5
+      ]
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strength;\nuniform float chroma;\nuniform float samples;\nuniform float2 center;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat canal(float2 uv, float2 c, float esc, int k, int n) {\n    float s = 0.0;\n    for (int i = 0; i <= 48; i++) {\n        if (i > n) break;\n        float t = (float(i)/float(n) - 0.5) * esc;\n        float2 dir = normalize(uv - c + float2(1e-5));\n        float2 perp = float2(-dir.y, dir.x);\n        s += pickChan(_sample(uv + perp * t), k);\n    }\n    return s / float(n + 1);\n}\n\nfloat pickChan(half4 c, int idx) {\n    return idx == 0 ? float(c.r) : (idx == 1 ? float(c.g) : (idx == 2 ? float(c.b) : float(c.a)));\n}\n\nhalf4 main(float2 coord) {\n    float4 o = _sample( (coord / max(size, float2(1.0))));\n    if (strength <= 0.0) { return _premul(o); }\n    int n = int(clamp(samples, float(4), float(48)));\n    float r = canal((coord / max(size, float2(1.0))), center, strength * (1.0 + chroma), 0, n);\n    float g = canal((coord / max(size, float2(1.0))), center, strength,                    1, n);\n    float b = canal((coord / max(size, float2(1.0))), center, strength * (1.0 - chroma), 2, n);\n    return _premul(float4(r, g, b, o.a));\n}"
 }

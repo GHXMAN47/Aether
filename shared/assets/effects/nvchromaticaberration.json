@@ -1,81 +1,81 @@
 {
- "id": "nvchromaticaberration",
- "name": "Chromatic Aberration (NV)",
- "category": "other",
- "description": "NodeVideo Asset Store effect 'chromatic_aberration', decompiled do bundle .unity3d.",
- "params": [
-  {
-   "id": "_use_inner_mask",
-   "label": "Use Inner Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_b_clip_mask",
-   "label": "B Clip Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_show_inner_mask",
-   "label": "Show Inner Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_separate",
-   "label": "Separate",
-   "type": "float",
-   "default": 0.3,
-   "min": -2.0,
-   "max": 2.0,
-   "step": 0.01
-  },
-  {
-   "id": "_direction",
-   "label": "Direction",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 360.0,
-   "step": 1.0
-  },
-  {
-   "id": "_scanline",
-   "label": "Scanline",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 10.0,
-   "step": 1.0
-  },
-  {
-   "id": "_vignette",
-   "label": "Vignette",
-   "type": "float",
-   "default": 1.0,
-   "min": 0.0,
-   "max": 10.0,
-   "step": 1.0
-  },
-  {
-   "id": "_black_white",
-   "label": "Black White",
-   "type": "float",
-   "default": 1.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 0.01
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float _separate;\nuniform float _direction;\nuniform float _scanline;\nuniform float _vignette;\nuniform float _black_white;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat2 u_xlat0;\nbvec2 u_xlatb0;\nfloat4 u_xlat1;\nbvec2 u_xlatb1;\nfloat4 u_xlat2;\nbvec2 u_xlatb2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat3 u_xlat6;\nfloat3 u_xlat8;\nfloat2 u_xlat13;\nbvec2 u_xlatb13;\nfloat2 u_xlat14;\nbvec2 u_xlatb14;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy + float2(-0.5, -0.5);\n    u_xlat0.x = dot(u_xlat0.xy, u_xlat0.xy);\n    u_xlat0.x = sqrt(u_xlat0.x);\n    u_xlat6.xy = float2(_separate, _direction) * float2(0.0500000007, 0.0174532942);\n    u_xlat1.x = sin(u_xlat6.y);\n    u_xlat2.x = cos(u_xlat6.y);\n    u_xlat2.x = u_xlat6.x * u_xlat2.x;\n    u_xlat2.y = u_xlat6.x * u_xlat1.x;\n    u_xlat6.xy = u_xlat2.xy + (coord / max(size, float2(1.0))).xy;\n    u_xlatb1.xy = lessThan(u_xlat6.xyxx, float4(0.0, 0.0, 0.0, 0.0)).xy;\n    u_xlatb13.xy = lessThan(float4(1.0, 1.0, 1.0, 1.0), u_xlat6.xyxy).xy;\n    u_xlat14.xy = fract(u_xlat6.xy);\n    u_xlat14.xy = (-u_xlat14.xy) + float2(1.0, 1.0);\n    u_xlat13.x = (u_xlatb13.x) ? u_xlat14.x : u_xlat6.x;\n    u_xlat13.y = (u_xlatb13.y) ? u_xlat14.y : u_xlat6.y;\n    {\n        float3 hlslcc_movcTemp = u_xlat6;\n        hlslcc_movcTemp.x = (u_xlatb1.x) ? (-u_xlat6.x) : u_xlat13.x;\n        hlslcc_movcTemp.y = (u_xlatb1.y) ? (-u_xlat6.y) : u_xlat13.y;\n        u_xlat6 = hlslcc_movcTemp;\n    }\n    u_xlat1 = _sample( u_xlat6.xy);\n    u_xlat3 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat6.xy = (-u_xlat2.xy) + (coord / max(size, float2(1.0))).xy;\n    u_xlatb2.xy = lessThan(u_xlat6.xyxx, float4(0.0, 0.0, 0.0, 0.0)).xy;\n    u_xlatb14.xy = lessThan(float4(1.0, 1.0, 1.0, 1.0), u_xlat6.xyxy).xy;\n    u_xlat4.xy = fract(u_xlat6.xy);\n    u_xlat4.xy = (-u_xlat4.xy) + float2(1.0, 1.0);\n    u_xlat14.x = (u_xlatb14.x) ? u_xlat4.x : u_xlat6.x;\n    u_xlat14.y = (u_xlatb14.y) ? u_xlat4.y : u_xlat6.y;\n    {\n        float3 hlslcc_movcTemp = u_xlat6;\n        hlslcc_movcTemp.x = (u_xlatb2.x) ? (-u_xlat6.x) : u_xlat14.x;\n        hlslcc_movcTemp.y = (u_xlatb2.y) ? (-u_xlat6.y) : u_xlat14.y;\n        u_xlat6 = hlslcc_movcTemp;\n    }\n    u_xlat2 = _sample( u_xlat6.xy);\n    u_xlat4.x = dot(u_xlat1.xyz, float3(0.300000012, 0.589999974, 0.109999999));\n    u_xlat4.y = dot(u_xlat3.xyz, float3(0.300000012, 0.589999974, 0.109999999));\n    u_xlat4.z = dot(u_xlat2.xyz, float3(0.300000012, 0.589999974, 0.109999999));\n    u_xlat2.x = u_xlat1.x;\n    u_xlat2.y = u_xlat3.y;\n    u_xlat6.xyz = (-u_xlat2.xyz) + u_xlat4.xyz;\n    u_xlat6.xyz = float3(float3(_black_white, _black_white, _black_white)) * u_xlat6.xyz + u_xlat2.xyz;\n    u_xlat1.x = max(u_xlat1.w, u_xlat3.w);\n    u_xlat1.w = max(u_xlat2.w, u_xlat1.x);\n    u_xlatb2.x = int(_scanline)==1;\n    u_xlat8.x = (coord / max(size, float2(1.0))).y * 800.0;\n    u_xlat8.x = sin(u_xlat8.x);\n    u_xlat8.xyz = (-u_xlat8.xxx) * float3(0.0399999991, 0.0399999991, 0.0399999991) + u_xlat6.xyz;\n    u_xlat8.xyz = u_xlat1.www * u_xlat8.xyz;\n    u_xlat6.xyz = (u_xlatb2.x) ? u_xlat8.xyz : u_xlat6.xyz;\n    u_xlatb2.x = int(_vignette)==1;\n    u_xlat0.x = (-u_xlat0.x) * 0.5 + 1.0;\n    u_xlat8.xyz = u_xlat0.xxx * u_xlat6.xyz;\n    u_xlat1.xyz = (u_xlatb2.x) ? u_xlat8.xyz : u_xlat6.xyz;\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb0.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat2 = (u_xlatb0.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat1;\n        u_xlat4 = float4(1.0))).xy);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat3 = u_xlat3 * u_xlat5;\n        u_xlat2 = u_xlat2 * u_xlat4 + u_xlat3;\n        u_xlat0.x = u_xlat4.x * u_xlat2.w;\n        _fragColor.w = (u_xlatb0.y) ? u_xlat0.x : u_xlat2.w;\n        _fragColor.xyz = u_xlat2.xyz;\n    } else {\n        _fragColor = u_xlat1;\n    }\n    return _premul(_fragColor);\n}"
+  "id": "nvchromaticaberration",
+  "name": "Chromatic Aberration (NV)",
+  "category": "other",
+  "description": "NodeVideo Asset Store effect 'chromatic_aberration', decompiled do bundle .unity3d.",
+  "params": [
+    {
+      "id": "_use_inner_mask",
+      "label": "Use Inner Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_b_clip_mask",
+      "label": "B Clip Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_show_inner_mask",
+      "label": "Show Inner Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_separate",
+      "label": "Separate",
+      "type": "float",
+      "default": 0.3,
+      "min": -2.0,
+      "max": 2.0,
+      "step": 0.01
+    },
+    {
+      "id": "_direction",
+      "label": "Direction",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 360.0,
+      "step": 1.0
+    },
+    {
+      "id": "_scanline",
+      "label": "Scanline",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+    },
+    {
+      "id": "_vignette",
+      "label": "Vignette",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+    },
+    {
+      "id": "_black_white",
+      "label": "Black White",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float _separate;\nuniform float _direction;\nuniform float _scanline;\nuniform float _vignette;\nuniform float _black_white;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat2 u_xlat0;\nbvec2 u_xlatb0;\nfloat4 u_xlat1;\nbvec2 u_xlatb1;\nfloat4 u_xlat2;\nbvec2 u_xlatb2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat3 u_xlat6;\nfloat3 u_xlat8;\nfloat2 u_xlat13;\nbvec2 u_xlatb13;\nfloat2 u_xlat14;\nbvec2 u_xlatb14;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy + float2(-0.5, -0.5);\n    u_xlat0.x = dot(u_xlat0.xy, u_xlat0.xy);\n    u_xlat0.x = sqrt(u_xlat0.x);\n    u_xlat6.xy = float2(_separate, _direction) * float2(0.0500000007, 0.0174532942);\n    u_xlat1.x = sin(u_xlat6.y);\n    u_xlat2.x = cos(u_xlat6.y);\n    u_xlat2.x = u_xlat6.x * u_xlat2.x;\n    u_xlat2.y = u_xlat6.x * u_xlat1.x;\n    u_xlat6.xy = u_xlat2.xy + (coord / max(size, float2(1.0))).xy;\n    u_xlatb1.xy = lessThan(u_xlat6.xyxx, float4(0.0, 0.0, 0.0, 0.0)).xy;\n    u_xlatb13.xy = lessThan(float4(1.0, 1.0, 1.0, 1.0), u_xlat6.xyxy).xy;\n    u_xlat14.xy = fract(u_xlat6.xy);\n    u_xlat14.xy = (-u_xlat14.xy) + float2(1.0, 1.0);\n    u_xlat13.x = (u_xlatb13.x) ? u_xlat14.x : u_xlat6.x;\n    u_xlat13.y = (u_xlatb13.y) ? u_xlat14.y : u_xlat6.y;\n    {\n        float3 hlslcc_movcTemp = u_xlat6;\n        hlslcc_movcTemp.x = (u_xlatb1.x) ? (-u_xlat6.x) : u_xlat13.x;\n        hlslcc_movcTemp.y = (u_xlatb1.y) ? (-u_xlat6.y) : u_xlat13.y;\n        u_xlat6 = hlslcc_movcTemp;\n    }\n    u_xlat1 = _sample( u_xlat6.xy);\n    u_xlat3 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat6.xy = (-u_xlat2.xy) + (coord / max(size, float2(1.0))).xy;\n    u_xlatb2.xy = lessThan(u_xlat6.xyxx, float4(0.0, 0.0, 0.0, 0.0)).xy;\n    u_xlatb14.xy = lessThan(float4(1.0, 1.0, 1.0, 1.0), u_xlat6.xyxy).xy;\n    u_xlat4.xy = fract(u_xlat6.xy);\n    u_xlat4.xy = (-u_xlat4.xy) + float2(1.0, 1.0);\n    u_xlat14.x = (u_xlatb14.x) ? u_xlat4.x : u_xlat6.x;\n    u_xlat14.y = (u_xlatb14.y) ? u_xlat4.y : u_xlat6.y;\n    {\n        float3 hlslcc_movcTemp = u_xlat6;\n        hlslcc_movcTemp.x = (u_xlatb2.x) ? (-u_xlat6.x) : u_xlat14.x;\n        hlslcc_movcTemp.y = (u_xlatb2.y) ? (-u_xlat6.y) : u_xlat14.y;\n        u_xlat6 = hlslcc_movcTemp;\n    }\n    u_xlat2 = _sample( u_xlat6.xy);\n    u_xlat4.x = dot(u_xlat1.xyz, float3(0.300000012, 0.589999974, 0.109999999));\n    u_xlat4.y = dot(u_xlat3.xyz, float3(0.300000012, 0.589999974, 0.109999999));\n    u_xlat4.z = dot(u_xlat2.xyz, float3(0.300000012, 0.589999974, 0.109999999));\n    u_xlat2.x = u_xlat1.x;\n    u_xlat2.y = u_xlat3.y;\n    u_xlat6.xyz = (-u_xlat2.xyz) + u_xlat4.xyz;\n    u_xlat6.xyz = float3(float3(_black_white, _black_white, _black_white)) * u_xlat6.xyz + u_xlat2.xyz;\n    u_xlat1.x = max(u_xlat1.w, u_xlat3.w);\n    u_xlat1.w = max(u_xlat2.w, u_xlat1.x);\n    u_xlatb2.x = int(_scanline)==1;\n    u_xlat8.x = (coord / max(size, float2(1.0))).y * 800.0;\n    u_xlat8.x = sin(u_xlat8.x);\n    u_xlat8.xyz = (-u_xlat8.xxx) * float3(0.0399999991, 0.0399999991, 0.0399999991) + u_xlat6.xyz;\n    u_xlat8.xyz = u_xlat1.www * u_xlat8.xyz;\n    u_xlat6.xyz = (u_xlatb2.x) ? u_xlat8.xyz : u_xlat6.xyz;\n    u_xlatb2.x = int(_vignette)==1;\n    u_xlat0.x = (-u_xlat0.x) * 0.5 + 1.0;\n    u_xlat8.xyz = u_xlat0.xxx * u_xlat6.xyz;\n    u_xlat1.xyz = (u_xlatb2.x) ? u_xlat8.xyz : u_xlat6.xyz;\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb0.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat2 = (u_xlatb0.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat1;\n        u_xlat4 = float4(1.0);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat3 = u_xlat3 * u_xlat5;\n        u_xlat2 = u_xlat2 * u_xlat4 + u_xlat3;\n        u_xlat0.x = u_xlat4.x * u_xlat2.w;\n        _fragColor.w = (u_xlatb0.y) ? u_xlat0.x : u_xlat2.w;\n        _fragColor.xyz = u_xlat2.xyz;\n    } else {\n        _fragColor = u_xlat1;\n    }\n    return _premul(_fragColor);\n}"
 }

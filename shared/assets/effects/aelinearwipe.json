@@ -1,0 +1,36 @@
+{
+ "id": "aelinearwipe",
+ "name": "Linear Wipe (AE)",
+ "category": "opacity",
+ "description": "Wipes the layer away along an angle with soft feathering.",
+ "params": [
+  {
+   "id": "completion",
+   "label": "Transition Completion",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "wipeAngle",
+   "label": "Wipe Angle",
+   "type": "angle",
+   "default": 45.0,
+   "min": -360.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "feather",
+   "label": "Feather",
+   "type": "float",
+   "default": 0.08,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float completion;\nuniform float wipeAngle;\nuniform float feather;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float4 src = _sample(uv);\n    float rad = radians(wipeAngle);\n    float2 dir = float2(cos(rad), sin(rad));\n    float p = dot(uv - 0.5, dir) + 0.5;\n    float f = max(feather, 0.002);\n    float mask = smoothstep(completion - f, completion + f, p);\n    return _premul(float4(src.rgb, src.a * mask));\n}\n"
+}

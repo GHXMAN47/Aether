@@ -8,7 +8,7 @@
    "id": "redBlurriness",
    "label": "Red Blurriness",
    "type": "float",
-   "default": 0.0,
+   "default": 12.0,
    "min": 0.0,
    "max": 30.0,
    "step": 0.1
@@ -17,7 +17,7 @@
    "id": "greenBlurriness",
    "label": "Green Blurriness",
    "type": "float",
-   "default": 0.0,
+   "default": 4.0,
    "min": 0.0,
    "max": 30.0,
    "step": 0.1
@@ -26,7 +26,7 @@
    "id": "blueBlurriness",
    "label": "Blue Blurriness",
    "type": "float",
-   "default": 0.0,
+   "default": 18.0,
    "min": 0.0,
    "max": 30.0,
    "step": 0.1

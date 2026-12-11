@@ -1,0 +1,72 @@
+{
+ "id": "aelumetri",
+ "name": "Lumetri Color",
+ "category": "color",
+ "description": "Color grading with exposure, contrast, highlights, shadows, temperature, tint, and saturation.",
+ "params": [
+  {
+   "id": "exposure",
+   "label": "Exposure",
+   "type": "float",
+   "default": 0.15,
+   "min": -3.0,
+   "max": 3.0,
+   "step": 0.01
+  },
+  {
+   "id": "contrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 0.18,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "highlights",
+   "label": "Highlights",
+   "type": "float",
+   "default": 0.1,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "shadows",
+   "label": "Shadows",
+   "type": "float",
+   "default": 0.1,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "temperature",
+   "label": "Temperature",
+   "type": "float",
+   "default": 0.1,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "tint",
+   "label": "Tint",
+   "type": "float",
+   "default": 0.0,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "saturation",
+   "label": "Saturation",
+   "type": "float",
+   "default": 1.15,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float exposure;\nuniform float contrast;\nuniform float highlights;\nuniform float shadows;\nuniform float temperature;\nuniform float tint;\nuniform float saturation;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample(coord / max(size, float2(1.0)));\n    float3 c = src.rgb * exp2(exposure);\n    c.r += temperature * 0.12;\n    c.b -= temperature * 0.12;\n    c.g += tint * 0.08;\n    float lum = dot(c, float3(0.2126, 0.7152, 0.0722));\n    c += shadows * (1.0 - smoothstep(0.0, 0.5, lum)) * 0.25;\n    c += highlights * smoothstep(0.5, 1.0, lum) * 0.25;\n    c = (c - 0.5) * (1.0 + contrast) + 0.5;\n    lum = dot(c, float3(0.2126, 0.7152, 0.0722));\n    c = mix(float3(lum), c, saturation);\n    return _premul(float4(clamp(c, 0.0, 1.0), src.a));\n}\n"
+}

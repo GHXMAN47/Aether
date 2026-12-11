@@ -6,9 +6,9 @@
  "params": [
   {
    "id": "angle",
-   "label": "\u00c2ngulo",
+   "label": "Ângulo",
    "type": "float",
-   "default": 0.0,
+   "default": 20.0,
    "min": -180.0,
    "max": 180.0,
    "step": 1.0

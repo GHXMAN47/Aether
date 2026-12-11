@@ -1,0 +1,27 @@
+{
+ "id": "bcclensblur",
+ "name": "BCC Lens Blur",
+ "category": "blur",
+ "description": "Circular aperture bokeh lens blur with highlight bloom.",
+ "params": [
+  {
+   "id": "irisRadius",
+   "label": "Iris Radius",
+   "type": "float",
+   "default": 14.0,
+   "min": 0.0,
+   "max": 60.0,
+   "step": 0.5
+  },
+  {
+   "id": "bloom",
+   "label": "Highlight Bloom",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float irisRadius;\nuniform float bloom;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float2 px = (1.0 / max(size, float2(1.0))) * max(irisRadius, 0.5) * 0.3;\n    float4 acc = float4(0.0);\n    float wsum = 0.0;\n    for (int i = 0; i < 16; i++) {\n        float a = float(i) * 0.392699 + 0.2;\n        float r = sqrt((float(i) + 0.5) / 16.0);\n        float4 s = _sample(uv + float2(cos(a), sin(a)) * r * px);\n        float lum = dot(s.rgb, float3(0.2126, 0.7152, 0.0722));\n        float w = 1.0 + bloom * smoothstep(0.6, 1.0, lum) * 3.0;\n        acc += s * w;\n        wsum += w;\n    }\n    return _premul(acc / max(wsum, 0.001));\n}\n"
+}

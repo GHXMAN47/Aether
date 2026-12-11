@@ -1,0 +1,42 @@
+{
+ "id": "tcshine",
+ "name": "Shine",
+ "category": "color",
+ "description": "Trapcode-style volumetric light rays radiating from a source point.",
+ "params": [
+  {
+   "id": "rayLength",
+   "label": "Ray Length",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "boostLight",
+   "label": "Boost Light",
+   "type": "float",
+   "default": 1.1,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.01
+  },
+  {
+   "id": "sourcePoint",
+   "label": "Source Point",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "colorize",
+   "label": "Ray Color",
+   "type": "color",
+   "default": "#ffffd27d"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float rayLength;\nuniform float boostLight;\nuniform float2 sourcePoint;\nlayout(color) uniform half4 colorize;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float4 src = _sample(uv);\n    float2 d = uv - sourcePoint;\n    float3 acc = float3(0.0);\n    for (int i = 0; i < 16; i++) {\n        float t = float(i) / 15.0;\n        float4 s = _sample(sourcePoint + d * (1.0 - t * rayLength * 0.7));\n        float lum = dot(s.rgb, float3(0.2126, 0.7152, 0.0722));\n        acc += s.rgb * smoothstep(0.3, 0.9, lum) * (1.0 - t * 0.75);\n    }\n    acc = (acc / 16.0) * boostLight * float3(colorize.rgb);\n    return _premul(float4(clamp(src.rgb + acc, 0.0, 1.0), src.a));\n}\n"
+}

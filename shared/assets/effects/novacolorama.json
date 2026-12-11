@@ -1,0 +1,54 @@
+{
+ "id": "novacolorama",
+ "name": "Colorama",
+ "category": "color",
+ "description": "Maps luminance to a multi-stop cyclic color gradient.",
+ "params": [
+  {
+   "id": "phaseShift",
+   "label": "Phase Shift",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "cycles",
+   "label": "Cycles",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.2,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "blend",
+   "label": "Blend Original",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "colorA",
+   "label": "Color A",
+   "type": "color",
+   "default": "#ff1e3a8a"
+  },
+  {
+   "id": "colorB",
+   "label": "Color B",
+   "type": "color",
+   "default": "#ffec4899"
+  },
+  {
+   "id": "colorC",
+   "label": "Color C",
+   "type": "color",
+   "default": "#fff59e0b"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float phaseShift;\nuniform float cycles;\nuniform float blend;\nlayout(color) uniform half4 colorA;\nlayout(color) uniform half4 colorB;\nlayout(color) uniform half4 colorC;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample(coord / max(size, float2(1.0)));\n    float lum = dot(src.rgb, float3(0.2126, 0.7152, 0.0722));\n    float t = fract(lum * cycles + phaseShift);\n    float3 grad = t < 0.333 ? mix(float3(colorA.rgb), float3(colorB.rgb), t * 3.0)\n                : (t < 0.666 ? mix(float3(colorB.rgb), float3(colorC.rgb), (t - 0.333) * 3.0)\n                             : mix(float3(colorC.rgb), float3(colorA.rgb), (t - 0.666) * 3.0));\n    return _premul(float4(mix(grad, src.rgb, blend), src.a));\n}\n"
+}

@@ -8,7 +8,7 @@
    "id": "scatter",
    "label": "Scatter",
    "type": "float",
-   "default": 0.0,
+   "default": 15.0,
    "min": -1024.0,
    "max": 1024.0,
    "step": 0.1

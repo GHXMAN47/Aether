@@ -1,72 +1,72 @@
 {
- "id": "nveffectstylizecirculate",
- "name": "Effect Stylize Circulate (NV)",
- "category": "other",
- "description": "NodeVideo effect 'NodeVideo/Effect_Stylize_circulate', decompiled do bundle .unity3d.",
- "params": [
-  {
-   "id": "_use_inner_mask",
-   "label": "Use Inner Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_b_clip_mask",
-   "label": "B Clip Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_show_inner_mask",
-   "label": "Show Inner Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_scale",
-   "label": "Scale",
-   "type": "float",
-   "default": 0.5,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 0.01
-  },
-  {
-   "id": "_brightness",
-   "label": "Brightness",
-   "type": "float",
-   "default": 1.0,
-   "min": 1.0,
-   "max": 4.0,
-   "step": 0.01
-  },
-  {
-   "id": "_fill",
-   "label": "Fill",
-   "type": "float",
-   "default": 0.45,
-   "min": 0.0,
-   "max": 2.0,
-   "step": 0.01
-  },
-  {
-   "id": "_blend",
-   "label": "Blend",
-   "type": "float",
-   "default": 1.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 0.01
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float _scale;\nuniform float _brightness;\nuniform float _fill;\nuniform float _blend;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\nfloat4 u_xlat0;\nfloat2 u_xlat1;\nbvec2 u_xlatb1;\nfloat4 u_xlat2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat u_xlat7;\nfloat2 u_xlat12;\nfloat2 u_xlat13;\nfloat _trunc(float x) { return sign(x) * floor(abs(x)); }\nfloat2 _trunc(float2 x) { return sign(x) * floor(abs(x)); }\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy + float2(-0.5, -0.5);\n    u_xlat0.xy = u_xlat0.xy * (size).xy;\n    u_xlat12.xy = (size).xy * float2(_scale);\n    u_xlat12.xy = u_xlat12.xy * float2(0.100000001, 0.100000001);\n    u_xlat0.xy = u_xlat0.xy / u_xlat12.yy;\n    u_xlat1.xy = (size).xy * float2(0.5, 0.5) + u_xlat0.xy;\n    u_xlat13.xy = _trunc(u_xlat1.xy);\n    u_xlat1.xy = (-u_xlat13.xy) + u_xlat1.xy;\n    u_xlat1.xy = u_xlat1.xy + float2(-0.5, -0.5);\n    u_xlat1.x = dot(u_xlat1.xy, u_xlat1.xy);\n    u_xlat1.x = sqrt(u_xlat1.x);\n    u_xlat1.x = (-u_xlat1.x) + _fill;\n    u_xlat1.x = u_xlat12.y * u_xlat1.x;\n    u_xlat1.x = u_xlat1.x * 1.44269502;\n    u_xlat7 = exp2(u_xlat1.x);\n    u_xlat1.x = exp2((-u_xlat1.x));\n    u_xlat13.x = (-u_xlat1.x) + u_xlat7;\n    u_xlat1.x = u_xlat1.x + u_xlat7;\n    u_xlat1.x = float(1.0) / u_xlat1.x;\n    u_xlat1.x = u_xlat1.x * u_xlat13.x;\n    u_xlat0.xy = _trunc(u_xlat0.xy);\n    u_xlat12.xy = u_xlat12.yy / u_xlat12.xy;\n    u_xlat0.xy = u_xlat12.xy * u_xlat0.xy;\n    u_xlat12.x = _scale * 0.100000001;\n    u_xlat2 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat0.xy = u_xlat0.xy * u_xlat12.xx + float2(0.5, 0.5);\n    u_xlat0 = _sample( u_xlat0.xy);\n    u_xlat0 = u_xlat0 * float4(float4(_brightness, _brightness, _brightness, _brightness));\n    u_xlat0 = u_xlat0 * u_xlat1.xxxx;\n    u_xlat1.x = (-_blend) + 1.0;\n    u_xlat0 = u_xlat0 * float4(float4(_blend, _blend, _blend, _blend));\n    u_xlat0 = u_xlat2 * u_xlat1.xxxx + u_xlat0;\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb1.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat3 = (u_xlatb1.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat0;\n        u_xlat4 = float4(1.0))).xy);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat2 = u_xlat2 * u_xlat5;\n        u_xlat2 = u_xlat3 * u_xlat4 + u_xlat2;\n        u_xlat1.x = u_xlat4.x * u_xlat2.w;\n        _fragColor.w = (u_xlatb1.y) ? u_xlat1.x : u_xlat2.w;\n        _fragColor.xyz = u_xlat2.xyz;\n    } else {\n        _fragColor = u_xlat0;\n    }\n    return _premul(_fragColor);\n}"
+  "id": "nveffectstylizecirculate",
+  "name": "Effect Stylize Circulate (NV)",
+  "category": "other",
+  "description": "NodeVideo effect 'NodeVideo/Effect_Stylize_circulate', decompiled do bundle .unity3d.",
+  "params": [
+    {
+      "id": "_use_inner_mask",
+      "label": "Use Inner Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_b_clip_mask",
+      "label": "B Clip Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_show_inner_mask",
+      "label": "Show Inner Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_scale",
+      "label": "Scale",
+      "type": "float",
+      "default": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "_brightness",
+      "label": "Brightness",
+      "type": "float",
+      "default": 1.0,
+      "min": 1.0,
+      "max": 4.0,
+      "step": 0.01
+    },
+    {
+      "id": "_fill",
+      "label": "Fill",
+      "type": "float",
+      "default": 0.45,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.01
+    },
+    {
+      "id": "_blend",
+      "label": "Blend",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float _scale;\nuniform float _brightness;\nuniform float _fill;\nuniform float _blend;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\nfloat4 u_xlat0;\nfloat2 u_xlat1;\nbvec2 u_xlatb1;\nfloat4 u_xlat2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat u_xlat7;\nfloat2 u_xlat12;\nfloat2 u_xlat13;\nfloat _trunc(float x) { return sign(x) * floor(abs(x)); }\nfloat2 _trunc(float2 x) { return sign(x) * floor(abs(x)); }\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy + float2(-0.5, -0.5);\n    u_xlat0.xy = u_xlat0.xy * (size).xy;\n    u_xlat12.xy = (size).xy * float2(_scale);\n    u_xlat12.xy = u_xlat12.xy * float2(0.100000001, 0.100000001);\n    u_xlat0.xy = u_xlat0.xy / u_xlat12.yy;\n    u_xlat1.xy = (size).xy * float2(0.5, 0.5) + u_xlat0.xy;\n    u_xlat13.xy = _trunc(u_xlat1.xy);\n    u_xlat1.xy = (-u_xlat13.xy) + u_xlat1.xy;\n    u_xlat1.xy = u_xlat1.xy + float2(-0.5, -0.5);\n    u_xlat1.x = dot(u_xlat1.xy, u_xlat1.xy);\n    u_xlat1.x = sqrt(u_xlat1.x);\n    u_xlat1.x = (-u_xlat1.x) + _fill;\n    u_xlat1.x = u_xlat12.y * u_xlat1.x;\n    u_xlat1.x = u_xlat1.x * 1.44269502;\n    u_xlat7 = exp2(u_xlat1.x);\n    u_xlat1.x = exp2((-u_xlat1.x));\n    u_xlat13.x = (-u_xlat1.x) + u_xlat7;\n    u_xlat1.x = u_xlat1.x + u_xlat7;\n    u_xlat1.x = float(1.0) / u_xlat1.x;\n    u_xlat1.x = u_xlat1.x * u_xlat13.x;\n    u_xlat0.xy = _trunc(u_xlat0.xy);\n    u_xlat12.xy = u_xlat12.yy / u_xlat12.xy;\n    u_xlat0.xy = u_xlat12.xy * u_xlat0.xy;\n    u_xlat12.x = _scale * 0.100000001;\n    u_xlat2 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat0.xy = u_xlat0.xy * u_xlat12.xx + float2(0.5, 0.5);\n    u_xlat0 = _sample( u_xlat0.xy);\n    u_xlat0 = u_xlat0 * float4(float4(_brightness, _brightness, _brightness, _brightness));\n    u_xlat0 = u_xlat0 * u_xlat1.xxxx;\n    u_xlat1.x = (-_blend) + 1.0;\n    u_xlat0 = u_xlat0 * float4(float4(_blend, _blend, _blend, _blend));\n    u_xlat0 = u_xlat2 * u_xlat1.xxxx + u_xlat0;\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb1.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat3 = (u_xlatb1.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat0;\n        u_xlat4 = float4(1.0);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat2 = u_xlat2 * u_xlat5;\n        u_xlat2 = u_xlat3 * u_xlat4 + u_xlat2;\n        u_xlat1.x = u_xlat4.x * u_xlat2.w;\n        _fragColor.w = (u_xlatb1.y) ? u_xlat1.x : u_xlat2.w;\n        _fragColor.xyz = u_xlat2.xyz;\n    } else {\n        _fragColor = u_xlat0;\n    }\n    return _premul(_fragColor);\n}"
 }

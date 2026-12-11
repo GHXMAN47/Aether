@@ -8,7 +8,7 @@
    "id": "brilho",
    "label": "Brilho",
    "type": "float",
-   "default": 0.0,
+   "default": 10.0,
    "min": -50.0,
    "max": 50.0,
    "step": 1.0
@@ -17,7 +17,7 @@
    "id": "contraste",
    "label": "Contraste",
    "type": "float",
-   "default": 0.0,
+   "default": 15.0,
    "min": -50.0,
    "max": 50.0,
    "step": 1.0
@@ -26,7 +26,7 @@
    "id": "saturacao",
    "label": "Saturação",
    "type": "float",
-   "default": 0.0,
+   "default": 12.0,
    "min": -50.0,
    "max": 50.0,
    "step": 1.0

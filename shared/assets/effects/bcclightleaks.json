@@ -1,0 +1,33 @@
+{
+ "id": "bcclightleaks",
+ "name": "BCC+Light Leaks",
+ "category": "color",
+ "description": "Warm organic optical light leaks overlaid onto the frame.",
+ "params": [
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 0.55,
+   "min": 0.0,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "scale",
+   "label": "Scale",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.5,
+   "max": 4.0,
+   "step": 0.01
+  },
+  {
+   "id": "leakColor",
+   "label": "Leak Color",
+   "type": "color",
+   "default": "#ffff7a2f"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float intensity;\nuniform float scale;\nlayout(color) uniform half4 leakColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float4 src = _sample(uv);\n    float w1 = 0.5 + 0.5 * sin(uv.x * 3.1 * scale + time * 1.2 + sin(uv.y * 2.3));\n    float w2 = 0.5 + 0.5 * cos(uv.y * 2.7 * scale - time * 0.8 + uv.x * 1.9);\n    float leak = pow(w1 * w2, 1.5) * intensity;\n    return _premul(float4(clamp(src.rgb + float3(leakColor.rgb) * leak, 0.0, 1.0), src.a));\n}\n"
+}

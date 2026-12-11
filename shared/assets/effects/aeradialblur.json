@@ -1,0 +1,37 @@
+{
+ "id": "aeradialblur",
+ "name": "Radial Blur (AE)",
+ "category": "blur",
+ "description": "Spin or zoom radial blur around a center point.",
+ "params": [
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 18.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.5
+  },
+  {
+   "id": "center",
+   "label": "Center",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "blurMethod",
+   "label": "Type",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Spin",
+    "Zoom"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float2 center;\nuniform float blurMethod;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float2 d = uv - center;\n    float amt = amount * 0.006;\n    float4 acc = float4(0.0);\n    float wsum = 0.0;\n    bool isZoom = blurMethod > 0.5;\n    for (int i = -6; i <= 6; i++) {\n        float t = float(i) / 6.0;\n        float2 p;\n        if (isZoom) {\n            p = center + d * (1.0 - t * amt * 2.5);\n        } else {\n            float a = t * amt;\n            float cs = cos(a), sn = sin(a);\n            p = center + float2(d.x * cs - d.y * sn, d.x * sn + d.y * cs);\n        }\n        acc += _sample(p);\n        wsum += 1.0;\n    }\n    return _premul(acc / wsum);\n}\n"
+}

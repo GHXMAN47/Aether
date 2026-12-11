@@ -1,0 +1,27 @@
+{
+ "id": "nvsketch",
+ "name": "Sketch (NV)",
+ "category": "drawing",
+ "description": "Pencil sketch outline rendering from luminance gradients.",
+ "params": [
+  {
+   "id": "strength",
+   "label": "Edge Strength",
+   "type": "float",
+   "default": 1.8,
+   "min": 0.2,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "mixOrig",
+   "label": "Mix Original",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strength;\nuniform float mixOrig;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float2 px = 1.5 / max(size, float2(1.0));\n    float4 src = _sample(uv);\n    float gx = dot(_sample(uv + float2(px.x, 0.0)).rgb - _sample(uv - float2(px.x, 0.0)).rgb, float3(0.333));\n    float gy = dot(_sample(uv + float2(0.0, px.y)).rgb - _sample(uv - float2(0.0, px.y)).rgb, float3(0.333));\n    float edge = clamp(1.0 - sqrt(gx * gx + gy * gy) * strength * 4.0, 0.0, 1.0);\n    return _premul(float4(mix(float3(edge), src.rgb, mixOrig), src.a));\n}\n"
+}

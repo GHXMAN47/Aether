@@ -1,6 +1,6 @@
 {
  "id": "aeelement3d",
- "name": "Element 3D",
+ "name": "Element 3D (Text)",
  "category": "drawing",
  "description": "Real 3D text from Element: extrusion with bevel, material and lighting, seen by the composition camera.",
  "params": [

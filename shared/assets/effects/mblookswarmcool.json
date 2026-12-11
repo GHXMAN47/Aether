@@ -8,7 +8,7 @@
    "id": "warmCool",
    "label": "Warm/Cool",
    "type": "float",
-   "default": 0.0,
+   "default": 0.3,
    "min": -1.0,
    "max": 1.0,
    "step": 0.005

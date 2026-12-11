@@ -9,7 +9,7 @@
    "id": "start",
    "label": "Start",
    "type": "float",
-   "default": 0,
+   "default": 0.25,
    "min": -0.5,
    "max": 1.5,
    "step": 0.001,
@@ -29,7 +29,7 @@
    "id": "angle",
    "label": "Angle",
    "type": "angle",
-   "default": 0,
+   "default": 30.0,
    "min": -3600,
    "max": 3600,
    "step": 0.5
@@ -38,7 +38,7 @@
    "id": "softness",
    "label": "Feather",
    "type": "float",
-   "default": 0,
+   "default": 0.05,
    "min": 0,
    "max": 100,
    "step": 0.1

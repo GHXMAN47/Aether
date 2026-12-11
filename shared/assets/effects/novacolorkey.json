@@ -1,48 +1,48 @@
 {
- "id": "novacolorkey",
- "name": "Color Key",
- "category": "key",
- "description": "Keys out one colour, like After Effects' Color Key — white, black or any colour.",
- "params": [
-  {
-   "id": "keyColor",
-   "label": "Cor a tirar",
-   "type": "color",
-   "default": "#FF00FF00"
-  },
-  {
-   "id": "colorTolerance",
-   "label": "Tolerância",
-   "type": "float",
-   "default": 40.0,
-   "min": 0.0,
-   "max": 255.0,
-   "step": 1.0
-  },
-  {
-   "id": "edgeThin",
-   "label": "Afinar borda (Edge Thin)",
-   "type": "float",
-   "default": 0.0,
-   "min": -5.0,
-   "max": 5.0,
-   "step": 1.0
-  },
-  {
-   "id": "edgeFeather",
-   "label": "Suavizar borda (Edge Feather)",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 50.0,
-   "step": 0.5
-  },
-  {
-   "id": "showMatte",
-   "label": "Ver o recorte",
-   "type": "switch",
-   "default": false
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 keyColor;\nuniform float colorTolerance;\nuniform float edgeThin;\nuniform float edgeFeather;\nuniform float showMatte;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int MAX_AMOSTRAS = 64;\nconst float PI = 3.14159265359;\n\n// 1 = fica, 0 = sai. A maior diferença entre os canais, em 0..255, contra a\n// tolerância — com meio nível de rampa para a borda não serrilhar.\nfloat fica(float2 uv) {\n    float3 c = _sample( clamp(uv, 0.0, 1.0)).rgb;\n    float3 d = abs(c - keyColor.rgb) * 255.0;\n    float dif = max(d.r, max(d.g, d.b));\n    return smoothstep(colorTolerance - 0.5, colorTolerance + 0.5, dif);\n}\n\n// A fração de um disco de raio r que fica do lado opaco de uma borda reta,\n// quando o centro está a uma distância d DENTRO do opaco (negativa = fora).\nfloat fracaoNoDisco(float d, float r) {\n    float x = clamp(d / r, -1.0, 1.0);\n    return 0.5 + (x * sqrt(1.0 - x * x) + asin(x)) / PI;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 color = _sample( (coord / max(size, float2(1.0))));\n\n    float afinar = edgeThin * 1.0;\n    float rampa = max(edgeFeather * 1.0, 0.0);\n    float raio = abs(afinar) + rampa;\n\n    float alpha;\n    if (raio < 0.5) {\n        alpha = fica((coord / max(size, float2(1.0))));\n    } else {\n        // O disco, em espiral de ângulo áureo: amostras espalhadas por igual.\n        int n = clamp(int(raio * raio * 0.8), 12, MAX_AMOSTRAS);\n        float soma = 0.0;\n        for (int i = 0; i < MAX_AMOSTRAS; i++) {\n            if (i >= n) break;\n            float t = (float(i) + 0.5) / float(n);\n            float r = sqrt(t) * raio;\n            float a = float(i) * 2.39996323;\n            soma += fica((coord / max(size, float2(1.0))) + float2(cos(a), sin(a)) * r * (1.0 / max(size, float2(1.0))));\n        }\n        float fracao = soma / float(n);\n        // A borda nova fica a `afinar` px para DENTRO do que fica; a rampa tem\n        // `rampa` px (meio pixel no mínimo, para não serrilhar).\n        float meia = max(rampa, 1.0) * 0.5;\n        float de = fracaoNoDisco(afinar - meia, raio);\n        float ate = fracaoNoDisco(afinar + meia, raio);\n        alpha = smoothstep(de, max(ate, de + 0.001), fracao);\n    }\n\n    if (showMatte > 0.5) {\n        _fragColor = float4(float3(alpha), 1.0);\n        return _premul(_fragColor);\n    }\n    _fragColor = float4(color.rgb, color.a * alpha);\n    return _premul(_fragColor);\n}"
+  "id": "novacolorkey",
+  "name": "Color Key",
+  "category": "key",
+  "description": "Keys out one colour, like After Effects' Color Key — white, black or any colour.",
+  "params": [
+    {
+      "id": "keyColor",
+      "label": "Cor a tirar",
+      "type": "color",
+      "default": "#FF00FF00"
+    },
+    {
+      "id": "colorTolerance",
+      "label": "Tolerância",
+      "type": "float",
+      "default": 40.0,
+      "min": 0.0,
+      "max": 255.0,
+      "step": 1.0
+    },
+    {
+      "id": "edgeThin",
+      "label": "Afinar borda (Edge Thin)",
+      "type": "float",
+      "default": 0.0,
+      "min": -5.0,
+      "max": 5.0,
+      "step": 1.0
+    },
+    {
+      "id": "edgeFeather",
+      "label": "Suavizar borda (Edge Feather)",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 0.5
+    },
+    {
+      "id": "showMatte",
+      "label": "Ver o recorte",
+      "type": "switch",
+      "default": false
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 keyColor;\nuniform float colorTolerance;\nuniform float edgeThin;\nuniform float edgeFeather;\nuniform float showMatte;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int MAX_AMOSTRAS = 64;\nconst float PI = 3.14159265359;\n\n// 1 = fica, 0 = sai. A maior diferença entre os canais, em 0..255, contra a\n// tolerância — com meio nível de rampa para a borda não serrilhar.\nfloat fica(float2 uv) {\n    float3 c = _sample( clamp(uv, 0.0, 1.0)).rgb;\n    float3 d = abs(c - keyColor.rgb) * 255.0;\n    float dif = max(d.r, max(d.g, d.b));\n    return smoothstep(colorTolerance - 0.5, colorTolerance + 0.5, dif);\n}\n\n// A fração de um disco de raio r que fica do lado opaco de uma borda reta,\n// quando o centro está a uma distância d DENTRO do opaco (negativa = fora).\nfloat fracaoNoDisco(float d, float r) {\n    float x = clamp(d / r, -1.0, 1.0);\n    return 0.5 + (x * sqrt(1.0 - x * x) + asin(x)) / PI;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 color = _sample( (coord / max(size, float2(1.0))));\n\n    float afinar = edgeThin * 1.0;\n    float rampa = max(edgeFeather * 1.0, 0.0);\n    float raio = abs(afinar) + rampa;\n\n    float alpha;\n    if (raio < 0.5) {\n        alpha = fica((coord / max(size, float2(1.0))));\n    } else {\n        // O disco, em espiral de ângulo áureo: amostras espalhadas por igual.\n        int n = int(clamp(raio * raio * 0.8, 12.0, float(MAX_AMOSTRAS)));\n        float soma = 0.0;\n        for (int i = 0; i < MAX_AMOSTRAS; i++) {\n            if (i >= n) break;\n            float t = (float(i) + 0.5) / float(n);\n            float r = sqrt(t) * raio;\n            float a = float(i) * 2.39996323;\n            soma += fica((coord / max(size, float2(1.0))) + float2(cos(a), sin(a)) * r * (1.0 / max(size, float2(1.0))));\n        }\n        float fracao = soma / float(n);\n        // A borda nova fica a `afinar` px para DENTRO do que fica; a rampa tem\n        // `rampa` px (meio pixel no mínimo, para não serrilhar).\n        float meia = max(rampa, 1.0) * 0.5;\n        float de = fracaoNoDisco(afinar - meia, raio);\n        float ate = fracaoNoDisco(afinar + meia, raio);\n        alpha = smoothstep(de, max(ate, de + 0.001), fracao);\n    }\n\n    if (showMatte > 0.5) {\n        _fragColor = float4(float3(alpha), 1.0);\n        return _premul(_fragColor);\n    }\n    _fragColor = float4(color.rgb, color.a * alpha);\n    return _premul(_fragColor);\n}"
 }

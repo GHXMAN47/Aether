@@ -1,63 +1,63 @@
 {
- "id": "nvblurrrglitch",
- "name": "Glitch Blur (Blurrr)",
- "category": "blur",
- "description": "Sliced offsets, RGB split and motion trail \u2014 glitch with a blur.",
- "params": [
-  {
-   "id": "sliceAmount",
-   "label": "Deslocar fatias",
-   "type": "float",
-   "default": 0.015,
-   "min": 0.0,
-   "max": 0.1,
-   "step": 0.001
-  },
-  {
-   "id": "sliceCount",
-   "label": "N\u00famero de fatias",
-   "type": "float",
-   "default": 16.0,
-   "min": 2.0,
-   "max": 80.0,
-   "step": 1.0
-  },
-  {
-   "id": "rgbSplit",
-   "label": "Separa\u00e7\u00e3o RGB",
-   "type": "float",
-   "default": 0.006,
-   "min": 0.0,
-   "max": 0.05,
-   "step": 0.0005
-  },
-  {
-   "id": "blurAmount",
-   "label": "Rastro",
-   "type": "float",
-   "default": 0.008,
-   "min": 0.0,
-   "max": 0.05,
-   "step": 0.0005
-  },
-  {
-   "id": "samples",
-   "label": "Amostras do rastro",
-   "type": "float",
-   "default": 8.0,
-   "min": 2.0,
-   "max": 24.0,
-   "step": 1.0
-  },
-  {
-   "id": "seed",
-   "label": "Semente",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 0.1
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float sliceAmount;\nuniform float sliceCount;\nuniform float rgbSplit;\nuniform float blurAmount;\nuniform float samples;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat ruido(float2 p) {\n    return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);\n}\n\nfloat canalComRastro(float2 uv, float2 dir, float raio, int canal, int n) {\n    float soma = 0.0;\n    for (int i = 0; i <= 24; i++) {\n        if (i > n) break;\n        float t = float(i) / float(n) - 0.5;\n        soma += pickChan(_sample(uv + dir * raio * t), canal);\n    }\n    return soma / float(n + 1);\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float linha = floor((coord / max(size, float2(1.0))).y * sliceCount);\n    float deslocamento = (ruido(float2(linha, seed + floor(time * 8.0))) - 0.5) * 2.0 * sliceAmount;\n\n    float2 uv = (coord / max(size, float2(1.0))) + float2(deslocamento, 0.0);\n    float2 dirRastro = float2(sign(deslocamento + 1e-5), 0.0);\n    int n = int(clamp(samples, float(2), float(24)));\n\n    float r = canalComRastro(uv + float2( rgbSplit, 0.0), dirRastro, blurAmount, 0, n);\n    float g = canalComRastro(uv,                           dirRastro, blurAmount, 1, n);\n    float b = canalComRastro(uv + float2(-rgbSplit, 0.0), dirRastro, blurAmount, 2, n);\n\n    return _premul(float4(r, g, b, original.a));\n}"
+  "id": "nvblurrrglitch",
+  "name": "Glitch Blur (Blurrr)",
+  "category": "blur",
+  "description": "Sliced offsets, RGB split and motion trail — glitch with a blur.",
+  "params": [
+    {
+      "id": "sliceAmount",
+      "label": "Deslocar fatias",
+      "type": "float",
+      "default": 0.015,
+      "min": 0.0,
+      "max": 0.1,
+      "step": 0.001
+    },
+    {
+      "id": "sliceCount",
+      "label": "Número de fatias",
+      "type": "float",
+      "default": 16.0,
+      "min": 2.0,
+      "max": 80.0,
+      "step": 1.0
+    },
+    {
+      "id": "rgbSplit",
+      "label": "Separação RGB",
+      "type": "float",
+      "default": 0.006,
+      "min": 0.0,
+      "max": 0.05,
+      "step": 0.0005
+    },
+    {
+      "id": "blurAmount",
+      "label": "Rastro",
+      "type": "float",
+      "default": 0.008,
+      "min": 0.0,
+      "max": 0.05,
+      "step": 0.0005
+    },
+    {
+      "id": "samples",
+      "label": "Amostras do rastro",
+      "type": "float",
+      "default": 8.0,
+      "min": 2.0,
+      "max": 24.0,
+      "step": 1.0
+    },
+    {
+      "id": "seed",
+      "label": "Semente",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 0.1
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float sliceAmount;\nuniform float sliceCount;\nuniform float rgbSplit;\nuniform float blurAmount;\nuniform float samples;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat ruido(float2 p) {\n    return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);\n}\n\nfloat canalComRastro(float2 uv, float2 dir, float raio, int canal, int n) {\n    float soma = 0.0;\n    for (int i = 0; i <= 24; i++) {\n        if (i > n) break;\n        float t = float(i) / float(n) - 0.5;\n        soma += pickChan(_sample(uv + dir * raio * t), canal);\n    }\n    return soma / float(n + 1);\n}\n\nfloat pickChan(half4 c, int idx) {\n    return idx == 0 ? float(c.r) : (idx == 1 ? float(c.g) : (idx == 2 ? float(c.b) : float(c.a)));\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float linha = floor((coord / max(size, float2(1.0))).y * sliceCount);\n    float deslocamento = (ruido(float2(linha, seed + floor(time * 8.0))) - 0.5) * 2.0 * sliceAmount;\n\n    float2 uv = (coord / max(size, float2(1.0))) + float2(deslocamento, 0.0);\n    float2 dirRastro = float2(sign(deslocamento + 1e-5), 0.0);\n    int n = int(clamp(samples, float(2), float(24)));\n\n    float r = canalComRastro(uv + float2( rgbSplit, 0.0), dirRastro, blurAmount, 0, n);\n    float g = canalComRastro(uv,                           dirRastro, blurAmount, 1, n);\n    float b = canalComRastro(uv + float2(-rgbSplit, 0.0), dirRastro, blurAmount, 2, n);\n\n    return _premul(float4(r, g, b, original.a));\n}"
 }

@@ -8,7 +8,7 @@
    "id": "cutAngle",
    "label": "Angle",
    "type": "angle",
-   "default": 0,
+   "default": 25.0,
    "min": -360,
    "max": 360,
    "step": 1

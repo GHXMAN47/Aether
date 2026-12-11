@@ -1,111 +1,111 @@
 {
- "id": "novaamturbulentdisplace2legacy",
- "name": "Turbulent Displace (AM, version 2)",
- "category": "distort",
- "description": "Alight Motion's old Turbulent Displace, from projects made before its current version.",
- "params": [
-  {
-   "id": "parr",
-   "label": "Paralaxe",
-   "type": "point",
-   "default": [
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "id": "position",
-   "label": "Deslocamento",
-   "type": "point",
-   "default": [
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "id": "intensity",
-   "label": "Intensidade",
-   "type": "angle",
-   "default": 0.25,
-   "min": 0.0,
-   "max": 2.5,
-   "step": 0.001
-  },
-  {
-   "id": "evolution",
-   "label": "Evolu\u00e7\u00e3o",
-   "type": "angle",
-   "default": 0.0,
-   "min": -50.0,
-   "max": 50.0,
-   "step": 0.01
-  },
-  {
-   "id": "direction",
-   "label": "Dire\u00e7\u00e3o",
-   "type": "choice",
-   "default": 0,
-   "options": [
-    "Default"
-   ]
-  },
-  {
-   "id": "scale",
-   "label": "Escala",
-   "type": "angle",
-   "default": 1.0,
-   "min": 0.01,
-   "max": 50.0,
-   "step": 0.01
-  },
-  {
-   "id": "stretch",
-   "label": "Esticar",
-   "type": "angle",
-   "default": 0.0,
-   "min": -50.0,
-   "max": 50.0,
-   "step": 0.01
-  },
-  {
-   "id": "seed",
-   "label": "Semente",
-   "type": "angle",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 5.0,
-   "step": 0.01
-  },
-  {
-   "id": "singleAxis",
-   "label": "Restringir o eixo da amostra",
-   "type": "switch",
-   "default": true
-  },
-  {
-   "id": "screenSpace",
-   "label": "Espa\u00e7o na tela",
-   "type": "switch",
-   "default": false
-  },
-  {
-   "id": "octaves",
-   "label": "Oitavas",
-   "type": "float",
-   "default": 6.0,
-   "min": 1.0,
-   "max": 9.0,
-   "step": 1.0
-  },
-  {
-   "id": "offs",
-   "label": "Deslocamento",
-   "type": "angle",
-   "default": 0.0,
-   "min": -1.0,
-   "max": 1.0,
-   "step": 0.001
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 parr;\nuniform float2 position;\nuniform float intensity;\nuniform float evolution;\nuniform float direction;\nuniform float scale;\nuniform float stretch;\nuniform float seed;\nuniform float singleAxis;\nuniform float screenSpace;\nuniform float octaves;\nuniform float offs;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// O simplex 3D do webgl-noise (Ashima Arts / Ian McEwan, licen\u00e7a MIT), como o AM o escreve: as mesmas constantes e\n// a mesma ordem de opera\u00e7\u00f5es (o ru\u00eddo \u00e9 cont\u00ednuo, mas a mesma ordem d\u00e1 o mesmo float no mesmo celular).\nfloat3 mod289(float3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }\nfloat4 mod289(float4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }\nfloat4 permute(float4 x) { return mod289(((x * 34.0) + 1.0) * x); }\nfloat4 taylorInvSqrt(float4 r) { return 1.79284291400159 - 0.85373472095314 * r; }\n\nfloat snoise(float3 v) {\n    const float2 C = float2(1.0 / 6.0, 1.0 / 3.0);\n    const float4 D = float4(0.0, 0.5, 1.0, 2.0);\n    float3 i = floor(v + dot(v, C.yyy));\n    float3 x0 = v - i + dot(i, C.xxx);\n    float3 g = step(x0.yzx, x0.xyz);\n    float3 l = 1.0 - g;\n    float3 i1 = min(g.xyz, l.zxy);\n    float3 i2 = max(g.xyz, l.zxy);\n    float3 x1 = x0 - i1 + C.xxx;\n    float3 x2 = x0 - i2 + C.yyy;\n    float3 x3 = x0 - D.yyy;\n    i = mod289(i);\n    float4 p = permute(permute(permute(\n                 i.z + float4(0.0, i1.z, i2.z, 1.0))\n               + i.y + float4(0.0, i1.y, i2.y, 1.0))\n               + i.x + float4(0.0, i1.x, i2.x, 1.0));\n    float n_ = 0.142857142857;\n    float3 ns = n_ * D.wyz - D.xzx;\n    float4 j = p - 49.0 * floor(p * ns.z * ns.z);\n    float4 x_ = floor(j * ns.z);\n    float4 y_ = floor(j - 7.0 * x_);\n    float4 x = x_ * ns.x + ns.yyyy;\n    float4 y = y_ * ns.x + ns.yyyy;\n    float4 h = 1.0 - abs(x) - abs(y);\n    float4 b0 = float4(x.xy, y.xy);\n    float4 b1 = float4(x.zw, y.zw);\n    float4 s0 = floor(b0) * 2.0 + 1.0;\n    float4 s1 = floor(b1) * 2.0 + 1.0;\n    float4 sh = -step(h, float4(0.0));\n    float4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;\n    float4 a1 = b1.xzyw + s1.xzyw * sh.zzww;\n    float3 p0 = float3(a0.xy, h.x);\n    float3 p1 = float3(a0.zw, h.y);\n    float3 p2 = float3(a1.xy, h.z);\n    float3 p3 = float3(a1.zw, h.w);\n    float4 norm = taylorInvSqrt(float4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));\n    p0 *= norm.x;\n    p1 *= norm.y;\n    p2 *= norm.z;\n    p3 *= norm.w;\n    float4 m = max(0.6 - float4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);\n    m = m * m;\n    return 42.0 * dot(m * m, float4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));\n}\n\n// A turbul\u00eancia do AM: |ru\u00eddo| somado em oitavas, a coordenada dobrada e somada \u00e0 paralaxe a cada uma.\nfloat turbulence(float2 st, int OCTAVES, float2 parallax, float evolution) {\n    float value = 0.0;\n    float amplitude = .5;\n    for (int i = 0; i < OCTAVES; i++) {\n        value += amplitude * abs(snoise(float3(st, evolution)));\n        st *= 2.;\n        st += parallax;\n        amplitude *= .5;\n    }\n    return value;\n}\n\nfloat4 preMultiplicada(float4 c) { return float4(c.rgb * c.a, c.a); }\n\n// O filtro linear da GPU, \u00e0 m\u00e3o, sobre a camada PR\u00c9-multiplicada (a textura do AM \u00e9 assim): os 4 pixels em volta,\n// presos \u00e0 borda como o CLAMP_TO_EDGE.\nfloat4 camadaNoPonto(float2 uv) {\n    int2 T = int2(size);\n    float2 p = uv * float2(T) - 0.5;\n    float2 i = floor(p);\n    float2 f = p - i;\n    int2 a = int2(i);\n    int2 m = T - 1;\n    float4 c00 = preMultiplicada(_sample((float2(int2(clamp(float2(a), float2(0.0), float2(m)))) + 0.5) / max(size, float2(1.0))));\n    float4 c10 = preMultiplicada(_sample((float2(int2(clamp(float2(a + int2(1, 0)), float2(0.0), float2(m)))) + 0.5) / max(size, float2(1.0))));\n    float4 c01 = preMultiplicada(_sample((float2(int2(clamp(float2(a + int2(0, 1)), float2(0.0), float2(m)))) + 0.5) / max(size, float2(1.0))));\n    float4 c11 = preMultiplicada(_sample((float2(int2(clamp(float2(a + int2(1, 1)), float2(0.0), float2(m)))) + 0.5) / max(size, float2(1.0))));\n    return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);\n}\n\n// A volta da `float3x3(1.0)`: UV da tela \u2192 UV do buffer da camada.\nfloat2 naCamada(float2 t) {\n    float3 c = float3x3(1.0) * float3(t, 1.0);\n    return c.xy / c.z;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    // Os uniforms do AM com os nomes do Nova e a coordenada da camada do AM (o Y para CIMA), como no atual.\n    float2 size = size;\n    float2 size = max(size, float2(1e-6));\n    float2 tela = ((coord / max(size, float2(1.0))));\n    float2 camada = 0.5 + (naCamada(tela) - 0.5) * size / size;\n    camada.y = 1.0 - camada.y;\n\n    float2 st;\n    if (screenSpace > 0.5) {\n        st = tela;\n        st.x *= size.x / size.y;\n    } else {\n        st = camada;\n        st.x *= size.x / size.y;\n    }\n    st += position * float2(-1., 1.) / 500.;\n    float2 parallax = parr * float2(-1., 1.) / 100.;\n\n    // O Esticar antigo: um n\u00famero s\u00f3, que soma \u00e0 Escala num eixo (negativo: no outro).\n    float2 scaleVec;\n    if (stretch < 0.0) {\n        scaleVec = float2(scale - stretch, scale);\n    } else {\n        scaleVec = float2(scale, scale + stretch);\n    }\n    float2 sampleCoord;\n    if (singleAxis > 0.5) {\n        if (direction == 0) {\n            sampleCoord = float2(0., st.y - 0.5);              // X\n        } else if (direction == 1) {\n            sampleCoord = float2(st.x - 0.5, 0.);              // Y\n        } else if (direction == 2) {\n            sampleCoord = st - 0.5;                          // XY\n        } else if (direction == 4) {\n            sampleCoord = st - 0.5;                          // \u03c6r\n        } else if (direction == 5) {\n            sampleCoord = float2(0., length(st - 0.5));        // \u03c6\n        } else {\n            float tt = abs(atan(st.x - 0.5, st.y - 0.5) / 6.28318) * 2.;\n            sampleCoord = float2(tt, 0.);                      // r\n        }\n    } else {\n        sampleCoord = st - 0.5;\n    }\n\n    // A vers\u00e3o 2 MULTIPLICA pela escala (a atual divide).\n    float p = turbulence((sampleCoord - 0.5) * scaleVec + 0.5, int(octaves), parallax, evolution + 7391.935 * seed);\n    p += (offs - 0.25);\n    p *= intensity * 2.0;\n\n    float2 uv = (screenSpace > 0.5) ? tela : camada;\n    if (direction == 0) {\n        uv.x += p;                                           // X\n    } else if (direction == 1) {\n        uv.y += p;                                           // Y\n    } else if (direction == 2) {\n        float q = turbulence((sampleCoord) * scaleVec + 0.5, int(octaves), parallax, evolution + 3937.7249 * (seed + 6.3379));\n        q += (offs - 0.25);\n        q *= intensity * 2.0;\n        uv.x += p;                                           // XY\n        uv.y += q;\n    } else if (direction == 4) {\n        float q = turbulence((sampleCoord) * scaleVec + 0.5, int(octaves), parallax, evolution + 3937.7249 * (seed + 6.3379));\n        q += (offs - 0.25);\n        q *= intensity * 2.0;\n        float cq = cos(q);\n        float sq = sin(q);\n        uv += normalize(uv - 0.5) * p;                       // \u03c6r\n        uv *= float2x2(cq, sq, -sq, cq);\n    } else if (direction == 5) {\n        float cq = cos(p);\n        float sq = sin(p);\n        uv *= float2x2(cq, sq, -sq, cq);                         // \u03c6\n    } else {\n        uv += normalize(uv - 0.5) * p;                       // r\n    }\n\n    // De volta \u00e0 imagem de entrada, como no atual. Sem o corte na borda da tela (o atual tem): fora dela, a borda\n    // se repete (CLAMP_TO_EDGE).\n    bool naTela = float3x3(1.0) == float3x3(1.0);\n    float2 b = uv;\n    if (screenSpace <= 0.5) {\n        b = 0.5 + (float2(uv.x, 1.0 - uv.y) - 0.5) * size / size;\n        if (naTela) {\n            float3 c = float3x3(1.0) * float3(b, 1.0);\n            bool afim = float3x3(1.0)[0].z == 0.0 && float3x3(1.0)[1].z == 0.0 && float3x3(1.0)[2].z == 1.0;\n            b = afim ? c.xy : c.xy / c.z;\n        }\n    } else if (!naTela) {\n        b = naCamada(uv);\n    }\n\n    bool foraDaConta = any(false) || any(false);\n    float4 c = foraDaConta ? preMultiplicada(_sample( b)) : camadaNoPonto(b);\n    _fragColor = c.a > 0.0 ? float4(min(c.rgb / c.a, float3(1.0)), c.a) : float4(0.0);\n    return _premul(_fragColor);\n}"
+  "id": "novaamturbulentdisplace2legacy",
+  "name": "Turbulent Displace (AM, version 2)",
+  "category": "distort",
+  "description": "Alight Motion's old Turbulent Displace, from projects made before its current version.",
+  "params": [
+    {
+      "id": "parr",
+      "label": "Paralaxe",
+      "type": "point",
+      "default": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "position",
+      "label": "Deslocamento",
+      "type": "point",
+      "default": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "intensity",
+      "label": "Intensidade",
+      "type": "angle",
+      "default": 0.25,
+      "min": 0.0,
+      "max": 2.5,
+      "step": 0.001
+    },
+    {
+      "id": "evolution",
+      "label": "Evolução",
+      "type": "angle",
+      "default": 0.0,
+      "min": -50.0,
+      "max": 50.0,
+      "step": 0.01
+    },
+    {
+      "id": "direction",
+      "label": "Direção",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        "Default"
+      ]
+    },
+    {
+      "id": "scale",
+      "label": "Escala",
+      "type": "angle",
+      "default": 1.0,
+      "min": 0.01,
+      "max": 50.0,
+      "step": 0.01
+    },
+    {
+      "id": "stretch",
+      "label": "Esticar",
+      "type": "angle",
+      "default": 0.0,
+      "min": -50.0,
+      "max": 50.0,
+      "step": 0.01
+    },
+    {
+      "id": "seed",
+      "label": "Semente",
+      "type": "angle",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+    },
+    {
+      "id": "singleAxis",
+      "label": "Restringir o eixo da amostra",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "id": "screenSpace",
+      "label": "Espaço na tela",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "id": "octaves",
+      "label": "Oitavas",
+      "type": "float",
+      "default": 6.0,
+      "min": 1.0,
+      "max": 9.0,
+      "step": 1.0
+    },
+    {
+      "id": "offs",
+      "label": "Deslocamento",
+      "type": "angle",
+      "default": 0.0,
+      "min": -1.0,
+      "max": 1.0,
+      "step": 0.001
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 parr;\nuniform float2 position;\nuniform float intensity;\nuniform float evolution;\nuniform float direction;\nuniform float scale;\nuniform float stretch;\nuniform float seed;\nuniform float singleAxis;\nuniform float screenSpace;\nuniform float octaves;\nuniform float offs;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// O simplex 3D do webgl-noise (Ashima Arts / Ian McEwan, licença MIT), como o AM o escreve: as mesmas constantes e\n// a mesma ordem de operações (o ruído é contínuo, mas a mesma ordem dá o mesmo float no mesmo celular).\nfloat3 mod289(float3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }\nfloat4 mod289(float4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }\nfloat4 permute(float4 x) { return mod289(((x * 34.0) + 1.0) * x); }\nfloat4 taylorInvSqrt(float4 r) { return 1.79284291400159 - 0.85373472095314 * r; }\n\nfloat snoise(float3 v) {\n    const float2 C = float2(1.0 / 6.0, 1.0 / 3.0);\n    const float4 D = float4(0.0, 0.5, 1.0, 2.0);\n    float3 i = floor(v + dot(v, C.yyy));\n    float3 x0 = v - i + dot(i, C.xxx);\n    float3 g = step(x0.yzx, x0.xyz);\n    float3 l = 1.0 - g;\n    float3 i1 = min(g.xyz, l.zxy);\n    float3 i2 = max(g.xyz, l.zxy);\n    float3 x1 = x0 - i1 + C.xxx;\n    float3 x2 = x0 - i2 + C.yyy;\n    float3 x3 = x0 - D.yyy;\n    i = mod289(i);\n    float4 p = permute(permute(permute(\n                 i.z + float4(0.0, i1.z, i2.z, 1.0))\n               + i.y + float4(0.0, i1.y, i2.y, 1.0))\n               + i.x + float4(0.0, i1.x, i2.x, 1.0));\n    float n_ = 0.142857142857;\n    float3 ns = n_ * D.wyz - D.xzx;\n    float4 j = p - 49.0 * floor(p * ns.z * ns.z);\n    float4 x_ = floor(j * ns.z);\n    float4 y_ = floor(j - 7.0 * x_);\n    float4 x = x_ * ns.x + ns.yyyy;\n    float4 y = y_ * ns.x + ns.yyyy;\n    float4 h = 1.0 - abs(x) - abs(y);\n    float4 b0 = float4(x.xy, y.xy);\n    float4 b1 = float4(x.zw, y.zw);\n    float4 s0 = floor(b0) * 2.0 + 1.0;\n    float4 s1 = floor(b1) * 2.0 + 1.0;\n    float4 sh = -step(h, float4(0.0));\n    float4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;\n    float4 a1 = b1.xzyw + s1.xzyw * sh.zzww;\n    float3 p0 = float3(a0.xy, h.x);\n    float3 p1 = float3(a0.zw, h.y);\n    float3 p2 = float3(a1.xy, h.z);\n    float3 p3 = float3(a1.zw, h.w);\n    float4 norm = taylorInvSqrt(float4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));\n    p0 *= norm.x;\n    p1 *= norm.y;\n    p2 *= norm.z;\n    p3 *= norm.w;\n    float4 m = max(0.6 - float4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);\n    m = m * m;\n    return 42.0 * dot(m * m, float4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));\n}\n\n// A turbulência do AM: |ruído| somado em oitavas, a coordenada dobrada e somada à paralaxe a cada uma.\nfloat turbulence(float2 st, int OCTAVES, float2 parallax, float evolution) {\n    float value = 0.0;\n    float amplitude = .5;\n    for (int i = 0; i < 8; i++) {\n        if (i >= OCTAVES) break;\n        value += amplitude * abs(snoise(float3(st, evolution)));\n        st *= 2.;\n        st += parallax;\n        amplitude *= .5;\n    }\n    return value;\n}\n\nfloat4 preMultiplicada(float4 c) { return float4(c.rgb * c.a, c.a); }\n\n// O filtro linear da GPU, à mão, sobre a camada PRÉ-multiplicada (a textura do AM é assim): os 4 pixels em volta,\n// presos à borda como o CLAMP_TO_EDGE.\nfloat4 camadaNoPonto(float2 uv) {\n    int2 T = int2(size);\n    float2 p = uv * float2(T) - 0.5;\n    float2 i = floor(p);\n    float2 f = p - i;\n    int2 a = int2(i);\n    int2 m = T - 1;\n    float4 c00 = preMultiplicada(_sample((float2(int2(clamp(float2(a), float2(0.0), float2(m)))) + 0.5) / max(size, float2(1.0))));\n    float4 c10 = preMultiplicada(_sample((float2(int2(clamp(float2(a + int2(1, 0)), float2(0.0), float2(m)))) + 0.5) / max(size, float2(1.0))));\n    float4 c01 = preMultiplicada(_sample((float2(int2(clamp(float2(a + int2(0, 1)), float2(0.0), float2(m)))) + 0.5) / max(size, float2(1.0))));\n    float4 c11 = preMultiplicada(_sample((float2(int2(clamp(float2(a + int2(1, 1)), float2(0.0), float2(m)))) + 0.5) / max(size, float2(1.0))));\n    return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);\n}\n\n// A volta da `float3x3(1.0)`: UV da tela → UV do buffer da camada.\nfloat2 naCamada(float2 t) {\n    float3 c = float3x3(1.0) * float3(t, 1.0);\n    return c.xy / c.z;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    // Os uniforms do AM com os nomes do Nova e a coordenada da camada do AM (o Y para CIMA), como no atual.\n    float2 safeSize = max(size, float2(1e-6));\n    float2 tela = ((coord / max(size, float2(1.0))));\n    float2 camada = 0.5 + (naCamada(tela) - 0.5) * size / size;\n    camada.y = 1.0 - camada.y;\n\n    float2 st;\n    if (screenSpace > 0.5) {\n        st = tela;\n        st.x *= size.x / size.y;\n    } else {\n        st = camada;\n        st.x *= size.x / size.y;\n    }\n    st += position * float2(-1., 1.) / 500.;\n    float2 parallax = parr * float2(-1., 1.) / 100.;\n\n    // O Esticar antigo: um número só, que soma à Escala num eixo (negativo: no outro).\n    float2 scaleVec;\n    if (stretch < 0.0) {\n        scaleVec = float2(scale - stretch, scale);\n    } else {\n        scaleVec = float2(scale, scale + stretch);\n    }\n    float2 sampleCoord;\n    if (singleAxis > 0.5) {\n        if (direction == 0) {\n            sampleCoord = float2(0., st.y - 0.5);              // X\n        } else if (direction == 1) {\n            sampleCoord = float2(st.x - 0.5, 0.);              // Y\n        } else if (direction == 2) {\n            sampleCoord = st - 0.5;                          // XY\n        } else if (direction == 4) {\n            sampleCoord = st - 0.5;                          // φr\n        } else if (direction == 5) {\n            sampleCoord = float2(0., length(st - 0.5));        // φ\n        } else {\n            float tt = abs(atan(st.x - 0.5, st.y - 0.5) / 6.28318) * 2.;\n            sampleCoord = float2(tt, 0.);                      // r\n        }\n    } else {\n        sampleCoord = st - 0.5;\n    }\n\n    // A versão 2 MULTIPLICA pela escala (a atual divide).\n    float p = turbulence((sampleCoord - 0.5) * scaleVec + 0.5, int(octaves), parallax, evolution + 7391.935 * seed);\n    p += (offs - 0.25);\n    p *= intensity * 2.0;\n\n    float2 uv = (screenSpace > 0.5) ? tela : camada;\n    if (direction == 0) {\n        uv.x += p;                                           // X\n    } else if (direction == 1) {\n        uv.y += p;                                           // Y\n    } else if (direction == 2) {\n        float q = turbulence((sampleCoord) * scaleVec + 0.5, int(octaves), parallax, evolution + 3937.7249 * (seed + 6.3379));\n        q += (offs - 0.25);\n        q *= intensity * 2.0;\n        uv.x += p;                                           // XY\n        uv.y += q;\n    } else if (direction == 4) {\n        float q = turbulence((sampleCoord) * scaleVec + 0.5, int(octaves), parallax, evolution + 3937.7249 * (seed + 6.3379));\n        q += (offs - 0.25);\n        q *= intensity * 2.0;\n        float cq = cos(q);\n        float sq = sin(q);\n        uv += normalize(uv - 0.5) * p;                       // φr\n        uv *= float2x2(cq, sq, -sq, cq);\n    } else if (direction == 5) {\n        float cq = cos(p);\n        float sq = sin(p);\n        uv *= float2x2(cq, sq, -sq, cq);                         // φ\n    } else {\n        uv += normalize(uv - 0.5) * p;                       // r\n    }\n\n    // De volta à imagem de entrada, como no atual. Sem o corte na borda da tela (o atual tem): fora dela, a borda\n    // se repete (CLAMP_TO_EDGE).\n    bool naTela = float3x3(1.0) == float3x3(1.0);\n    float2 b = uv;\n    if (screenSpace <= 0.5) {\n        b = 0.5 + (float2(uv.x, 1.0 - uv.y) - 0.5) * safeSize / safeSize;\n        if (naTela) {\n            float3 c = float3x3(1.0) * float3(b, 1.0);\n            bool afim = float3x3(1.0)[0].z == 0.0 && float3x3(1.0)[1].z == 0.0 && float3x3(1.0)[2].z == 1.0;\n            b = afim ? c.xy : c.xy / c.z;\n        }\n    } else if (!naTela) {\n        b = naCamada(uv);\n    }\n\n    bool foraDaConta = false;\n    float4 c = foraDaConta ? preMultiplicada(_sample( b)) : camadaNoPonto(b);\n    _fragColor = c.a > 0.0 ? float4(min(c.rgb / c.a, float3(1.0)), c.a) : float4(0.0);\n    return _premul(_fragColor);\n}"
 }

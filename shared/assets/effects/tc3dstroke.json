@@ -1,192 +1,192 @@
 {
- "id": "tc3dstroke",
- "name": "3D Stroke",
- "category": "procedural",
- "description": "A light stroke spinning in 3D with perspective, glow and animatable start/end. Inspired by Trapcode 3D Stroke (preset shapes).",
- "params": [
-  {
-   "id": "center",
-   "label": "Center",
-   "type": "point",
-   "default": [
-    0.5,
-    0.5
-   ]
-  },
-  {
-   "id": "shapeType",
-   "label": "Shape",
-   "type": "choice",
-   "default": 0,
-   "options": [
-    "Default"
-   ]
-  },
-  {
-   "id": "radius",
-   "label": "Size (% height)",
-   "type": "float",
-   "default": 30.0,
-   "min": 1.0,
-   "max": 150.0,
-   "step": 0.5
-  },
-  {
-   "id": "turns",
-   "label": "Helix Turns",
-   "type": "float",
-   "default": 3.0,
-   "min": 1.0,
-   "max": 12.0,
-   "step": 1.0
-  },
-  {
-   "id": "startPct",
-   "label": "Start %",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 0.5
-  },
-  {
-   "id": "endPct",
-   "label": "End %",
-   "type": "float",
-   "default": 100.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 0.5
-  },
-  {
-   "id": "rotX",
-   "label": "Rotate X",
-   "type": "float",
-   "default": 60.0,
-   "min": -360.0,
-   "max": 360.0,
-   "step": 1.0
-  },
-  {
-   "id": "rotY",
-   "label": "Rotate Y",
-   "type": "float",
-   "default": 0.0,
-   "min": -360.0,
-   "max": 360.0,
-   "step": 1.0
-  },
-  {
-   "id": "rotZ",
-   "label": "Rotate Z",
-   "type": "float",
-   "default": 0.0,
-   "min": -360.0,
-   "max": 360.0,
-   "step": 1.0
-  },
-  {
-   "id": "spinX",
-   "label": "Spin X (deg/sec)",
-   "type": "float",
-   "default": 0.0,
-   "min": -720.0,
-   "max": 720.0,
-   "step": 1.0
-  },
-  {
-   "id": "spinY",
-   "label": "Spin Y (deg/sec)",
-   "type": "float",
-   "default": 60.0,
-   "min": -720.0,
-   "max": 720.0,
-   "step": 1.0
-  },
-  {
-   "id": "spinZ",
-   "label": "Spin Z (deg/sec)",
-   "type": "float",
-   "default": 0.0,
-   "min": -720.0,
-   "max": 720.0,
-   "step": 1.0
-  },
-  {
-   "id": "camera",
-   "label": "Camera Distance",
-   "type": "float",
-   "default": 3.0,
-   "min": 1.2,
-   "max": 10.0,
-   "step": 0.05
-  },
-  {
-   "id": "width",
-   "label": "Width (% height)",
-   "type": "float",
-   "default": 0.8,
-   "min": 0.05,
-   "max": 10.0,
-   "step": 0.05
-  },
-  {
-   "id": "taper",
-   "label": "Taper %",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 1.0
-  },
-  {
-   "id": "glow",
-   "label": "Glow",
-   "type": "float",
-   "default": 80.0,
-   "min": 0.0,
-   "max": 400.0,
-   "step": 1.0
-  },
-  {
-   "id": "depthFade",
-   "label": "Depth Fade %",
-   "type": "float",
-   "default": 60.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 1.0
-  },
-  {
-   "id": "colorStart",
-   "label": "Color at Start",
-   "type": "color",
-   "default": "#FF4DE1FF"
-  },
-  {
-   "id": "colorEnd",
-   "label": "Color at End",
-   "type": "color",
-   "default": "#FFC14DFF"
-  },
-  {
-   "id": "intensity",
-   "label": "Intensity",
-   "type": "float",
-   "default": 100.0,
-   "min": 0.0,
-   "max": 500.0,
-   "step": 1.0
-  },
-  {
-   "id": "transferMode",
-   "label": "Transfer Mode",
-   "type": "choice",
-   "default": 0,
-   "options": [
-    "Default"
-   ]
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float shapeType;\nuniform float radius;\nuniform float turns;\nuniform float startPct;\nuniform float endPct;\nuniform float rotX;\nuniform float rotY;\nuniform float rotZ;\nuniform float spinX;\nuniform float spinY;\nuniform float spinZ;\nuniform float camera;\nuniform float width;\nuniform float taper;\nuniform float glow;\nuniform float depthFade;\nlayout(color) uniform half4 colorStart;\nlayout(color) uniform half4 colorEnd;\nuniform float intensity;\nuniform float transferMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int NSEG = 120;\nconst float PI = 3.14159265;\n\nfloat3x3 giro3(float3 a) {\n    float cx = cos(a.x), sx = sin(a.x);\n    float cy = cos(a.y), sy = sin(a.y);\n    float cz = cos(a.z), sz = sin(a.z);\n    float3x3 mx = float3x3(1.0, 0.0, 0.0,  0.0, cx, sx,  0.0, -sx, cx);\n    float3x3 my = float3x3(cy, 0.0, -sy,  0.0, 1.0, 0.0,  sy, 0.0, cy);\n    float3x3 mz = float3x3(cz, sz, 0.0,  -sz, cz, 0.0,  0.0, 0.0, 1.0);\n    return mz * my * mx;\n}\n\n/** Pol\u00edgono de n v\u00e9rtices, saltando [salto] (2 em n=5 d\u00e1 a estrela). */\nfloat3 poligono(float t, int n, int salto, float rot0) {\n    float ft = t * float(n);\n    int k = int(floor(ft));\n    float f = ft - float(k);\n    if (k >= n) { k = n - 1; f = 1.0; }\n    float a0 = rot0 + 2.0 * PI * float(k * salto) / float(n);\n    float a1 = rot0 + 2.0 * PI * float((k + 1) * salto) / float(n);\n    return float3(mix(float2(cos(a0), sin(a0)), float2(cos(a1), sin(a1)), f), 0.0);\n}\n\nfloat3 curva(float t) {\n    if (shapeType == 1) return poligono(t, 4, 1, 0.25 * PI);\n    if (shapeType == 2) return poligono(t, 5, 2, -0.5 * PI);\n    if (shapeType == 3) {\n        float a = 2.0 * PI * turns * t;\n        return float3(cos(a), sin(a), (t - 0.5) * 1.6);\n    }\n    float a = 2.0 * PI * t;\n    return float3(cos(a), sin(a), 0.0);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    // 0. O tra\u00e7o: guarda o segmento mais forte de cada pixel.\n    if (1 == 0) {\n        float2 asp = float2((size.x / max(size.y, 1.0)), 1.0);\n        float2 p = (coord / max(size, float2(1.0))) * asp;\n        float2 c = center * asp;\n        float r = radius / 100.0;\n        float3x3 R = giro3(radians(float3(rotX + spinX * time, rotY + spinY * time, rotZ + spinZ * time)));\n        int passo = 0 == 1 ? 2 : 1;\n        float t0 = startPct / 100.0;\n        float t1 = max(endPct / 100.0, t0 + 0.0001);\n\n        float melhor = 0.0;\n        float3 melhorCor = float3(0.0);\n\n        float3 a = R * curva(0.0);\n        float2 pa = c + a.xy * r * (camera / (camera - a.z));\n\n        for (int i = passo; i <= NSEG; i += passo) {\n            float tb = float(i) / float(NSEG);\n            float3 b = R * curva(tb);\n            float2 pb = c + b.xy * r * (camera / (camera - b.z));\n\n            float2 ab = pb - pa;\n            float h = clamp(dot(p - pa, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);\n            float d = length(p - pa - ab * h);\n            float tt = mix(float(i - passo), float(i), h) / float(NSEG);\n\n            if (tt >= t0 && tt <= t1) {\n                float z = mix(a.z, b.z, h);\n                float prof = camera / (camera - z);\n                float pos = (tt - t0) / (t1 - t0);\n                float afina = 1.0 - taper / 100.0 * (1.0 - sin(pos * PI));\n                float w = max(width / 100.0 * prof * afina, 0.0002);\n                float nucleo = 1.0 - smoothstep(w * 0.5, w, d);\n                float halo = exp(-d / (w * 3.0)) * glow / 100.0;\n                float perto = 1.0 - depthFade / 100.0 * (1.0 - clamp(z * 0.5 + 0.5, 0.0, 1.0));\n                float v = (nucleo + halo) * perto;\n                if (v > melhor) {\n                    melhor = v;\n                    melhorCor = mix(colorStart.rgb, colorEnd.rgb, pos);\n                }\n            }\n            a = b;\n            pa = pb;\n        }\n        _fragColor = float4(melhorCor * melhor, clamp(melhor, 0.0, 1.0));\n        return _premul(_fragColor);\n    }\n\n    // 1. A composi\u00e7\u00e3o.\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    float4 s = _sample( (coord / max(size, float2(1.0))));\n    float3 luz = s.rgb * (intensity / 100.0);\n    float cobre = clamp(s.a * (intensity / 100.0), 0.0, 1.0);\n\n    float3 o = original.rgb;\n    float3 resultado;\n    if (transferMode == 1) {\n        resultado = 1.0 - (1.0 - o) * (1.0 - clamp(luz, 0.0, 1.0));\n    } else if (transferMode == 2) {\n        resultado = mix(o, clamp(luz / max(s.a * (intensity / 100.0), 0.0001), 0.0, 1.0), cobre);\n    } else if (transferMode == 3) {\n        resultado = luz;\n    } else {\n        resultado = o + luz;\n    }\n    float alfa = (transferMode == 3) ? cobre : max(original.a, cobre);\n    _fragColor = float4(clamp(resultado, 0.0, 1.0), alfa);\n    return _premul(_fragColor);\n}"
+  "id": "tc3dstroke",
+  "name": "3D Stroke",
+  "category": "procedural",
+  "description": "A light stroke spinning in 3D with perspective, glow and animatable start/end. Inspired by Trapcode 3D Stroke (preset shapes).",
+  "params": [
+    {
+      "id": "center",
+      "label": "Center",
+      "type": "point",
+      "default": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "shapeType",
+      "label": "Shape",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        "Default"
+      ]
+    },
+    {
+      "id": "radius",
+      "label": "Size (% height)",
+      "type": "float",
+      "default": 30.0,
+      "min": 1.0,
+      "max": 150.0,
+      "step": 0.5
+    },
+    {
+      "id": "turns",
+      "label": "Helix Turns",
+      "type": "float",
+      "default": 3.0,
+      "min": 1.0,
+      "max": 12.0,
+      "step": 1.0
+    },
+    {
+      "id": "startPct",
+      "label": "Start %",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 0.5
+    },
+    {
+      "id": "endPct",
+      "label": "End %",
+      "type": "float",
+      "default": 100.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 0.5
+    },
+    {
+      "id": "rotX",
+      "label": "Rotate X",
+      "type": "float",
+      "default": 60.0,
+      "min": -360.0,
+      "max": 360.0,
+      "step": 1.0
+    },
+    {
+      "id": "rotY",
+      "label": "Rotate Y",
+      "type": "float",
+      "default": 0.0,
+      "min": -360.0,
+      "max": 360.0,
+      "step": 1.0
+    },
+    {
+      "id": "rotZ",
+      "label": "Rotate Z",
+      "type": "float",
+      "default": 0.0,
+      "min": -360.0,
+      "max": 360.0,
+      "step": 1.0
+    },
+    {
+      "id": "spinX",
+      "label": "Spin X (deg/sec)",
+      "type": "float",
+      "default": 0.0,
+      "min": -720.0,
+      "max": 720.0,
+      "step": 1.0
+    },
+    {
+      "id": "spinY",
+      "label": "Spin Y (deg/sec)",
+      "type": "float",
+      "default": 60.0,
+      "min": -720.0,
+      "max": 720.0,
+      "step": 1.0
+    },
+    {
+      "id": "spinZ",
+      "label": "Spin Z (deg/sec)",
+      "type": "float",
+      "default": 0.0,
+      "min": -720.0,
+      "max": 720.0,
+      "step": 1.0
+    },
+    {
+      "id": "camera",
+      "label": "Camera Distance",
+      "type": "float",
+      "default": 3.0,
+      "min": 1.2,
+      "max": 10.0,
+      "step": 0.05
+    },
+    {
+      "id": "width",
+      "label": "Width (% height)",
+      "type": "float",
+      "default": 0.8,
+      "min": 0.05,
+      "max": 10.0,
+      "step": 0.05
+    },
+    {
+      "id": "taper",
+      "label": "Taper %",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0
+    },
+    {
+      "id": "glow",
+      "label": "Glow",
+      "type": "float",
+      "default": 80.0,
+      "min": 0.0,
+      "max": 400.0,
+      "step": 1.0
+    },
+    {
+      "id": "depthFade",
+      "label": "Depth Fade %",
+      "type": "float",
+      "default": 60.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0
+    },
+    {
+      "id": "colorStart",
+      "label": "Color at Start",
+      "type": "color",
+      "default": "#FF4DE1FF"
+    },
+    {
+      "id": "colorEnd",
+      "label": "Color at End",
+      "type": "color",
+      "default": "#FFC14DFF"
+    },
+    {
+      "id": "intensity",
+      "label": "Intensity",
+      "type": "float",
+      "default": 100.0,
+      "min": 0.0,
+      "max": 500.0,
+      "step": 1.0
+    },
+    {
+      "id": "transferMode",
+      "label": "Transfer Mode",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        "Default"
+      ]
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float shapeType;\nuniform float radius;\nuniform float turns;\nuniform float startPct;\nuniform float endPct;\nuniform float rotX;\nuniform float rotY;\nuniform float rotZ;\nuniform float spinX;\nuniform float spinY;\nuniform float spinZ;\nuniform float camera;\nuniform float width;\nuniform float taper;\nuniform float glow;\nuniform float depthFade;\nlayout(color) uniform half4 colorStart;\nlayout(color) uniform half4 colorEnd;\nuniform float intensity;\nuniform float transferMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int NSEG = 120;\nconst float PI = 3.14159265;\n\nfloat3x3 giro3(float3 a) {\n    float cx = cos(a.x), sx = sin(a.x);\n    float cy = cos(a.y), sy = sin(a.y);\n    float cz = cos(a.z), sz = sin(a.z);\n    float3x3 mx = float3x3(1.0, 0.0, 0.0,  0.0, cx, sx,  0.0, -sx, cx);\n    float3x3 my = float3x3(cy, 0.0, -sy,  0.0, 1.0, 0.0,  sy, 0.0, cy);\n    float3x3 mz = float3x3(cz, sz, 0.0,  -sz, cz, 0.0,  0.0, 0.0, 1.0);\n    return mz * my * mx;\n}\n\n/** Polígono de n vértices, saltando [salto] (2 em n=5 dá a estrela). */\nfloat3 poligono(float t, int n, int salto, float rot0) {\n    float ft = t * float(n);\n    int k = int(floor(ft));\n    float f = ft - float(k);\n    if (k >= n) { k = n - 1; f = 1.0; }\n    float a0 = rot0 + 2.0 * PI * float(k * salto) / float(n);\n    float a1 = rot0 + 2.0 * PI * float((k + 1) * salto) / float(n);\n    return float3(mix(float2(cos(a0), sin(a0)), float2(cos(a1), sin(a1)), f), 0.0);\n}\n\nfloat3 curva(float t) {\n    if (shapeType == 1) return poligono(t, 4, 1, 0.25 * PI);\n    if (shapeType == 2) return poligono(t, 5, 2, -0.5 * PI);\n    if (shapeType == 3) {\n        float a = 2.0 * PI * turns * t;\n        return float3(cos(a), sin(a), (t - 0.5) * 1.6);\n    }\n    float a = 2.0 * PI * t;\n    return float3(cos(a), sin(a), 0.0);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    // 0. O traço: guarda o segmento mais forte de cada pixel.\n    if (1 == 0) {\n        float2 asp = float2((size.x / max(size.y, 1.0)), 1.0);\n        float2 p = (coord / max(size, float2(1.0))) * asp;\n        float2 c = center * asp;\n        float r = radius / 100.0;\n        float3x3 R = giro3(radians(float3(rotX + spinX * time, rotY + spinY * time, rotZ + spinZ * time)));\n        int passo = 0 == 1 ? 2 : 1;\n        float t0 = startPct / 100.0;\n        float t1 = max(endPct / 100.0, t0 + 0.0001);\n\n        float melhor = 0.0;\n        float3 melhorCor = float3(0.0);\n\n        float3 a = R * curva(0.0);\n        float2 pa = c + a.xy * r * (camera / (camera - a.z));\n\n        for (int i = 1; i <= NSEG; i++) {\n            if (passo > 1 && mod(float(i), float(passo)) > 0.5) continue;\n            float tb = float(i) / float(NSEG);\n            float3 b = R * curva(tb);\n            float2 pb = c + b.xy * r * (camera / (camera - b.z));\n\n            float2 ab = pb - pa;\n            float h = clamp(dot(p - pa, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);\n            float d = length(p - pa - ab * h);\n            float tt = mix(float(i - passo), float(i), h) / float(NSEG);\n\n            if (tt >= t0 && tt <= t1) {\n                float z = mix(a.z, b.z, h);\n                float prof = camera / (camera - z);\n                float pos = (tt - t0) / (t1 - t0);\n                float afina = 1.0 - taper / 100.0 * (1.0 - sin(pos * PI));\n                float w = max(width / 100.0 * prof * afina, 0.0002);\n                float nucleo = 1.0 - smoothstep(w * 0.5, w, d);\n                float halo = exp(-d / (w * 3.0)) * glow / 100.0;\n                float perto = 1.0 - depthFade / 100.0 * (1.0 - clamp(z * 0.5 + 0.5, 0.0, 1.0));\n                float v = (nucleo + halo) * perto;\n                if (v > melhor) {\n                    melhor = v;\n                    melhorCor = mix(colorStart.rgb, colorEnd.rgb, pos);\n                }\n            }\n            a = b;\n            pa = pb;\n        }\n        _fragColor = float4(melhorCor * melhor, clamp(melhor, 0.0, 1.0));\n        return _premul(_fragColor);\n    }\n\n    // 1. A composição.\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    float4 s = _sample( (coord / max(size, float2(1.0))));\n    float3 luz = s.rgb * (intensity / 100.0);\n    float cobre = clamp(s.a * (intensity / 100.0), 0.0, 1.0);\n\n    float3 o = original.rgb;\n    float3 resultado;\n    if (transferMode == 1) {\n        resultado = 1.0 - (1.0 - o) * (1.0 - clamp(luz, 0.0, 1.0));\n    } else if (transferMode == 2) {\n        resultado = mix(o, clamp(luz / max(s.a * (intensity / 100.0), 0.0001), 0.0, 1.0), cobre);\n    } else if (transferMode == 3) {\n        resultado = luz;\n    } else {\n        resultado = o + luz;\n    }\n    float alfa = (transferMode == 3) ? cobre : max(original.a, cobre);\n    _fragColor = float4(clamp(resultado, 0.0, 1.0), alfa);\n    return _premul(_fragColor);\n}"
 }

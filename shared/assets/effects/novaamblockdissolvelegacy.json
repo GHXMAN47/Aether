@@ -1,63 +1,63 @@
 {
- "id": "novaamblockdissolvelegacy",
- "name": "Block Dissolve (legacy)",
- "category": "key",
- "description": "Alight Motion's old Block Dissolve, from projects made before its current version.",
- "params": [
-  {
-   "id": "amount",
-   "label": "Intensidade",
-   "type": "angle",
-   "default": 0.75,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 0.005
-  },
-  {
-   "id": "paramSize",
-   "label": "Tamanho",
-   "type": "angle",
-   "default": 10.0,
-   "min": 1.0,
-   "max": 500.0,
-   "step": 1.0
-  },
-  {
-   "id": "stretch",
-   "label": "Esticar",
-   "type": "angle",
-   "default": 0.0,
-   "min": -2000.0,
-   "max": 2000.0,
-   "step": 0.1
-  },
-  {
-   "id": "seed",
-   "label": "Semente",
-   "type": "angle",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 5.0,
-   "step": 0.01
-  },
-  {
-   "id": "fade",
-   "label": "Desaparecer",
-   "type": "angle",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 0.5,
-   "step": 0.01
-  },
-  {
-   "id": "offset",
-   "label": "Deslocamento",
-   "type": "point",
-   "default": [
-    0.0,
-    0.0
-   ]
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float paramSize;\nuniform float stretch;\nuniform float seed;\nuniform float fade;\nuniform float2 offset;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// O `rand` do AM, letra por letra.\nfloat rand(float2 co)\n{\n    float a = 719.310;\n    float b = 178.233;\n    float c = 33758.5453;\n    float dt= dot(co.xy ,float2(a,b));\n    float sn= mod(dt,3.14);\n    return fract(sin(sn) * c);\n}\n\n// Ver `am-block-dissolve.xml`.\nfloat2 naTela(float2 uv) {\n    float2 t = 0 == 1 ? uv : (uv);\n    return float2(t.x, 1.0 - t.y);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 texColor = _sample( (coord / max(size, float2(1.0))));   // alfa reto\n    float2 paramSize = paramSize;\n    float2 (paramSize * 0.5) = (paramSize * 0.5);\n    float2 paramSize = paramSize;\n\n    float2 st = floor((naTela((coord / max(size, float2(1.0))))*size)-(size * 0.5))/paramSize;\n    float t = seed*3197.3791;\n    t = mod(t,2.8)+2.7;\n    float tileSize = min(size.x, size.y)/paramSize;\n    st.x *= size.x/size.y;\n    st -= offset/1000.0;\n    st *= tileSize;\n    if( stretch < 0.0 ) {\n        st.x /= 1.0-stretch;\n    } else {\n        st.y /= 1.0+stretch;\n    }\n    st = floor(st);\n\n    float r = rand( st*t );\n    float adjFade = max(fade,0.00001);\n    float adjAmount = amount;\n    adjAmount -= 0.5;\n    adjAmount *= 1.0+(adjFade*2.0);\n    adjAmount += 0.5;\n    r = smoothstep(adjAmount-adjFade, adjAmount+adjFade, r);\n\n    _fragColor = float4(texColor.rgb, texColor.a * r);\n    return _premul(_fragColor);\n}"
+  "id": "novaamblockdissolvelegacy",
+  "name": "Block Dissolve (legacy)",
+  "category": "key",
+  "description": "Alight Motion's old Block Dissolve, from projects made before its current version.",
+  "params": [
+    {
+      "id": "amount",
+      "label": "Intensidade",
+      "type": "angle",
+      "default": 0.75,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.005
+    },
+    {
+      "id": "paramSize",
+      "label": "Tamanho",
+      "type": "angle",
+      "default": 10.0,
+      "min": 1.0,
+      "max": 500.0,
+      "step": 1.0
+    },
+    {
+      "id": "stretch",
+      "label": "Esticar",
+      "type": "angle",
+      "default": 0.0,
+      "min": -2000.0,
+      "max": 2000.0,
+      "step": 0.1
+    },
+    {
+      "id": "seed",
+      "label": "Semente",
+      "type": "angle",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+    },
+    {
+      "id": "fade",
+      "label": "Desaparecer",
+      "type": "angle",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 0.5,
+      "step": 0.01
+    },
+    {
+      "id": "offset",
+      "label": "Deslocamento",
+      "type": "point",
+      "default": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float paramSize;\nuniform float stretch;\nuniform float seed;\nuniform float fade;\nuniform float2 offset;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// O `rand` do AM, letra por letra.\nfloat rand(float2 co)\n{\n    float a = 719.310;\n    float b = 178.233;\n    float c = 33758.5453;\n    float dt= dot(co.xy ,float2(a,b));\n    float sn= mod(dt,3.14);\n    return fract(sin(sn) * c);\n}\n\n// Ver `am-block-dissolve.xml`.\nfloat2 naTela(float2 uv) {\n    float2 t = 0 == 1 ? uv : (uv);\n    return float2(t.x, 1.0 - t.y);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 texColor = _sample( (coord / max(size, float2(1.0))));   // alfa reto\n\n    float2 st = floor((naTela((coord / max(size, float2(1.0))))*size)-(size * 0.5))/paramSize;\n    float t = seed*3197.3791;\n    t = mod(t,2.8)+2.7;\n    float tileSize = min(size.x, size.y)/paramSize;\n    st.x *= size.x/size.y;\n    st -= offset/1000.0;\n    st *= tileSize;\n    if( stretch < 0.0 ) {\n        st.x /= 1.0-stretch;\n    } else {\n        st.y /= 1.0+stretch;\n    }\n    st = floor(st);\n\n    float r = rand( st*t );\n    float adjFade = max(fade,0.00001);\n    float adjAmount = amount;\n    adjAmount -= 0.5;\n    adjAmount *= 1.0+(adjFade*2.0);\n    adjAmount += 0.5;\n    r = smoothstep(adjAmount-adjFade, adjAmount+adjFade, r);\n\n    _fragColor = float4(texColor.rgb, texColor.a * r);\n    return _premul(_fragColor);\n}"
 }

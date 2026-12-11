@@ -1,117 +1,117 @@
 {
- "id": "nveffectdistortskew2",
- "name": "Effect Distort Skew2 (NV)",
- "category": "distort",
- "description": "NodeVideo effect 'NodeVideo/Effect_Distort_skew2', decompiled do bundle .unity3d.",
- "params": [
-  {
-   "id": "_use_inner_mask",
-   "label": "Use Inner Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_b_clip_mask",
-   "label": "B Clip Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_show_inner_mask",
-   "label": "Show Inner Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_skew_pivot",
-   "label": "Skew Pivot",
-   "type": "point",
-   "default": [
-    0.5,
-    0.5
-   ]
-  },
-  {
-   "id": "_skew_pivot_prev",
-   "label": "Skew Pivot Prev",
-   "type": "point",
-   "default": [
-    0.5,
-    0.5
-   ]
-  },
-  {
-   "id": "_skew_x",
-   "label": "Skew X",
-   "type": "float",
-   "default": 0.0,
-   "min": -2.0,
-   "max": 2.0,
-   "step": 0.01
-  },
-  {
-   "id": "_skew_y",
-   "label": "Skew Y",
-   "type": "float",
-   "default": 0.0,
-   "min": -2.0,
-   "max": 2.0,
-   "step": 0.01
-  },
-  {
-   "id": "_motion_amount",
-   "label": "Motion Amount",
-   "type": "float",
-   "default": 1.0,
-   "min": 0.0,
-   "max": 10.0,
-   "step": 0.01
-  },
-  {
-   "id": "_motion_stay",
-   "label": "Motion Stay",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 0.01
-  },
-  {
-   "id": "_motion_samples",
-   "label": "Motion Samples",
-   "type": "float",
-   "default": 4.0,
-   "min": 1.0,
-   "max": 32.0,
-   "step": 1.0
-  },
-  {
-   "id": "_enable_motion_blur",
-   "label": "Enable Motion Blur",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_texture_wrap_mode",
-   "label": "Texture Wrap Mode",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 10.0,
-   "step": 1.0
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float2 _skew_pivot;\nuniform float2 _skew_pivot_prev;\nuniform float _skew_x;\nuniform float _skew_y;\nuniform float _motion_amount;\nuniform float _motion_stay;\nuniform float _motion_samples;\nuniform float _enable_motion_blur;\nuniform float _texture_wrap_mode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\n// Matrizes de skew que o HLSLcc esperava do cbuffer VGlobals do Unity (que o conversor automático perdeu).\n// Column-major (GLSL): coluna 0 = (1, shearY, 0, 0); coluna 1 = (shearX, 1, 0, 0); coluna 3 = translação (zero aqui,\n// o pivô é tratado fora da matriz). O _prev é identidade — motion blur do skew exige o valor do quadro anterior,\n// que o motor não guarda hoje; fica off (passthrough) pra esse lado até surgir `prevState`.\n// Global do GLSL ES só aceita valor constante: a matriz é montada no começo do main (0.910.0).\nfloat4x4 hlslcc_mtx4x4_skew_mat;\nfloat4x4 hlslcc_mtx4x4_skew_mat_prev = float4x4(1.0);\n\nfloat4 u_xlat0;\nbvec2 u_xlatb0;\nfloat4 u_xlat1;\nfloat2 u_xlat2;\nbvec2 u_xlatb2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nbool u_xlatb4;\nfloat4 u_xlat5;\nfloat2 u_xlat6;\nfloat2 u_xlat8;\nbool u_xlatb12;\nint u_xlati14;\nbool u_xlatb16;\nfloat u_xlat18;\nint u_xlati18;\nbool u_xlatb18;\nint u_xlati20;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    hlslcc_mtx4x4_skew_mat = float4x4(\n    float4(1.0, _skew_y, 0.0, 0.0),\n    float4(_skew_x, 1.0, 0.0, 0.0),\n    float4(0.0, 0.0, 1.0, 0.0),\n    float4(0.0, 0.0, 0.0, 1.0));\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy + (-_skew_pivot.xy);\n    u_xlat0.xy = u_xlat0.xy * float2((float2(1.0)).x, (float2(1.0)).y);\n    u_xlat6.xy = u_xlat0.yy * hlslcc_mtx4x4_skew_mat[1].xy;\n    u_xlat0.xy = hlslcc_mtx4x4_skew_mat[0].xy * u_xlat0.xx + u_xlat6.xy;\n    u_xlat0.xy = u_xlat0.xy + hlslcc_mtx4x4_skew_mat[3].xy;\n    u_xlat0.xy = u_xlat0.xy / float2((float2(1.0)).x, (float2(1.0)).y);\n    u_xlat0.xy = u_xlat0.xy + _skew_pivot.xy;\n    u_xlatb12 = int(_texture_wrap_mode)==2;\n    if(u_xlatb12){\n        u_xlat1 = _sample( u_xlat0.xy);\n    } else {\n        u_xlat1 = _sample( u_xlat0.xy);\n    }\n    u_xlatb18 = 0<int(_enable_motion_blur);\n    if(u_xlatb18){\n        u_xlat2.xy = (coord / max(size, float2(1.0))).xy + (-float2(_skew_pivot_prev.x, _skew_pivot_prev.y));\n        u_xlat2.xy = u_xlat2.xy * float2((float2(1.0)).x, (float2(1.0)).y);\n        u_xlat8.xy = u_xlat2.yy * hlslcc_mtx4x4_skew_mat_prev[1].xy;\n        u_xlat2.xy = hlslcc_mtx4x4_skew_mat_prev[0].xy * u_xlat2.xx + u_xlat8.xy;\n        u_xlat2.xy = u_xlat2.xy + hlslcc_mtx4x4_skew_mat_prev[3].xy;\n        u_xlat2.xy = u_xlat2.xy / float2((float2(1.0)).x, (float2(1.0)).y);\n        u_xlat2.xy = u_xlat2.xy + float2(_skew_pivot_prev.x, _skew_pivot_prev.y);\n        u_xlat2.xy = u_xlat0.xy + (-u_xlat2.xy);\n        u_xlat2.xy = u_xlat2.xy * float2(_motion_amount);\n        u_xlati18 = int(_motion_samples) + int(0xFFFFFFFFu);\n        u_xlat18 = float(u_xlati18);\n        u_xlat3 = u_xlat1;\n        u_xlati14 = int(_texture_wrap_mode);\n        for(int u_xlati_loop_1 = 1 ; u_xlati_loop_1<int(_motion_samples) ; u_xlati_loop_1++)\n        {\n            u_xlat4.x = float(u_xlati_loop_1);\n            u_xlat4.x = u_xlat4.x / u_xlat18;\n            u_xlat4.xy = (-u_xlat2.xy) * u_xlat4.xx + u_xlat0.xy;\n            u_xlatb16 = u_xlati14==2;\n            if(u_xlatb16){\n                u_xlat5 = _sample( u_xlat4.xy);\n            } else {\n                u_xlat5 = _sample( u_xlat4.xy);\n            }\n            u_xlat3 = u_xlat3 + u_xlat5;\n            u_xlat3.xyz = u_xlat1.xyz * float3(float3(_motion_stay, _motion_stay, _motion_stay)) + u_xlat3.xyz;\n        }\n        u_xlat18 = float(int(_motion_samples));\n        u_xlat1 = u_xlat3 / float4(u_xlat18);\n    }\n    u_xlatb2.xy = lessThan(u_xlat0.xyxx, float4(0.0, 0.0, 0.0, 0.0)).xy;\n    u_xlatb0.xy = lessThan(float4(1.0, 1.0, 0.0, 0.0), u_xlat0.xyxx).xy;\n    u_xlatb0.x = u_xlatb0.x || u_xlatb2.x;\n    u_xlatb0.x = u_xlatb2.y || u_xlatb0.x;\n    u_xlatb0.x = u_xlatb0.y || u_xlatb0.x;\n    u_xlat0.x = (u_xlatb0.x) ? 0.0 : 1.0;\n    u_xlat0.x = (int(_texture_wrap_mode) != 0) ? 1.0 : u_xlat0.x;\n    u_xlat1 = u_xlat0.xxxx * u_xlat1;\n    if(u_xlatb12){\n        u_xlat0 = _sample( (coord / max(size, float2(1.0))).xy);\n    } else {\n        u_xlat0 = _sample( (coord / max(size, float2(1.0))).xy);\n    }\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb2.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat3 = (u_xlatb2.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat1;\n        u_xlat4 = float4(1.0))).xy);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat0 = u_xlat0 * u_xlat5;\n        u_xlat0 = u_xlat3 * u_xlat4 + u_xlat0;\n        u_xlat2.x = u_xlat4.x * u_xlat0.w;\n        _fragColor.w = (u_xlatb2.y) ? u_xlat2.x : u_xlat0.w;\n        _fragColor.xyz = u_xlat0.xyz;\n    } else {\n        _fragColor = u_xlat1;\n    }\n    return _premul(_fragColor);\n}"
+  "id": "nveffectdistortskew2",
+  "name": "Effect Distort Skew2 (NV)",
+  "category": "distort",
+  "description": "NodeVideo effect 'NodeVideo/Effect_Distort_skew2', decompiled do bundle .unity3d.",
+  "params": [
+    {
+      "id": "_use_inner_mask",
+      "label": "Use Inner Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_b_clip_mask",
+      "label": "B Clip Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_show_inner_mask",
+      "label": "Show Inner Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_skew_pivot",
+      "label": "Skew Pivot",
+      "type": "point",
+      "default": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "_skew_pivot_prev",
+      "label": "Skew Pivot Prev",
+      "type": "point",
+      "default": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "_skew_x",
+      "label": "Skew X",
+      "type": "float",
+      "default": 0.0,
+      "min": -2.0,
+      "max": 2.0,
+      "step": 0.01
+    },
+    {
+      "id": "_skew_y",
+      "label": "Skew Y",
+      "type": "float",
+      "default": 0.0,
+      "min": -2.0,
+      "max": 2.0,
+      "step": 0.01
+    },
+    {
+      "id": "_motion_amount",
+      "label": "Motion Amount",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.01
+    },
+    {
+      "id": "_motion_stay",
+      "label": "Motion Stay",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "_motion_samples",
+      "label": "Motion Samples",
+      "type": "float",
+      "default": 4.0,
+      "min": 1.0,
+      "max": 32.0,
+      "step": 1.0
+    },
+    {
+      "id": "_enable_motion_blur",
+      "label": "Enable Motion Blur",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_texture_wrap_mode",
+      "label": "Texture Wrap Mode",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float2 _skew_pivot;\nuniform float2 _skew_pivot_prev;\nuniform float _skew_x;\nuniform float _skew_y;\nuniform float _motion_amount;\nuniform float _motion_stay;\nuniform float _motion_samples;\nuniform float _enable_motion_blur;\nuniform float _texture_wrap_mode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\n// Matrizes de skew que o HLSLcc esperava do cbuffer VGlobals do Unity (que o conversor automático perdeu).\n// Column-major (GLSL): coluna 0 = (1, shearY, 0, 0); coluna 1 = (shearX, 1, 0, 0); coluna 3 = translação (zero aqui,\n// o pivô é tratado fora da matriz). O _prev é identidade — motion blur do skew exige o valor do quadro anterior,\n// que o motor não guarda hoje; fica off (passthrough) pra esse lado até surgir `prevState`.\n// Global do GLSL ES só aceita valor constante: a matriz é montada no começo do main (0.910.0).\nfloat4x4 hlslcc_mtx4x4_skew_mat;\nfloat4x4 hlslcc_mtx4x4_skew_mat_prev = float4x4(1.0);\n\nfloat4 u_xlat0;\nbvec2 u_xlatb0;\nfloat4 u_xlat1;\nfloat2 u_xlat2;\nbvec2 u_xlatb2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nbool u_xlatb4;\nfloat4 u_xlat5;\nfloat2 u_xlat6;\nfloat2 u_xlat8;\nbool u_xlatb12;\nint u_xlati14;\nbool u_xlatb16;\nfloat u_xlat18;\nint u_xlati18;\nbool u_xlatb18;\nint u_xlati20;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    hlslcc_mtx4x4_skew_mat = float4x4(\n    float4(1.0, _skew_y, 0.0, 0.0),\n    float4(_skew_x, 1.0, 0.0, 0.0),\n    float4(0.0, 0.0, 1.0, 0.0),\n    float4(0.0, 0.0, 0.0, 1.0));\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy + (-_skew_pivot.xy);\n    u_xlat0.xy = u_xlat0.xy * float2((float2(1.0)).x, (float2(1.0)).y);\n    u_xlat6.xy = u_xlat0.yy * hlslcc_mtx4x4_skew_mat[1].xy;\n    u_xlat0.xy = hlslcc_mtx4x4_skew_mat[0].xy * u_xlat0.xx + u_xlat6.xy;\n    u_xlat0.xy = u_xlat0.xy + hlslcc_mtx4x4_skew_mat[3].xy;\n    u_xlat0.xy = u_xlat0.xy / float2((float2(1.0)).x, (float2(1.0)).y);\n    u_xlat0.xy = u_xlat0.xy + _skew_pivot.xy;\n    u_xlatb12 = int(_texture_wrap_mode)==2;\n    if(u_xlatb12){\n        u_xlat1 = _sample( u_xlat0.xy);\n    } else {\n        u_xlat1 = _sample( u_xlat0.xy);\n    }\n    u_xlatb18 = 0<int(_enable_motion_blur);\n    if(u_xlatb18){\n        u_xlat2.xy = (coord / max(size, float2(1.0))).xy + (-float2(_skew_pivot_prev.x, _skew_pivot_prev.y));\n        u_xlat2.xy = u_xlat2.xy * float2((float2(1.0)).x, (float2(1.0)).y);\n        u_xlat8.xy = u_xlat2.yy * hlslcc_mtx4x4_skew_mat_prev[1].xy;\n        u_xlat2.xy = hlslcc_mtx4x4_skew_mat_prev[0].xy * u_xlat2.xx + u_xlat8.xy;\n        u_xlat2.xy = u_xlat2.xy + hlslcc_mtx4x4_skew_mat_prev[3].xy;\n        u_xlat2.xy = u_xlat2.xy / float2((float2(1.0)).x, (float2(1.0)).y);\n        u_xlat2.xy = u_xlat2.xy + float2(_skew_pivot_prev.x, _skew_pivot_prev.y);\n        u_xlat2.xy = u_xlat0.xy + (-u_xlat2.xy);\n        u_xlat2.xy = u_xlat2.xy * float2(_motion_amount);\n        u_xlati18 = int(_motion_samples) + int(-1);\n        u_xlat18 = float(u_xlati18);\n        u_xlat3 = u_xlat1;\n        u_xlati14 = int(_texture_wrap_mode);\n        for (int u_xlati_loop_1 = 1; u_xlati_loop_1 < 32; u_xlati_loop_1++) { if (u_xlati_loop_1 >= int(_motion_samples)) break;\n            u_xlat4.x = float(u_xlati_loop_1);\n            u_xlat4.x = u_xlat4.x / u_xlat18;\n            u_xlat4.xy = (-u_xlat2.xy) * u_xlat4.xx + u_xlat0.xy;\n            u_xlatb16 = u_xlati14==2;\n            if(u_xlatb16){\n                u_xlat5 = _sample( u_xlat4.xy);\n            } else {\n                u_xlat5 = _sample( u_xlat4.xy);\n            }\n            u_xlat3 = u_xlat3 + u_xlat5;\n            u_xlat3.xyz = u_xlat1.xyz * float3(float3(_motion_stay, _motion_stay, _motion_stay)) + u_xlat3.xyz;\n        }\n        u_xlat18 = float(int(_motion_samples));\n        u_xlat1 = u_xlat3 / float4(u_xlat18);\n    }\n    u_xlatb2.xy = lessThan(u_xlat0.xyxx, float4(0.0, 0.0, 0.0, 0.0)).xy;\n    u_xlatb0.xy = lessThan(float4(1.0, 1.0, 0.0, 0.0), u_xlat0.xyxx).xy;\n    u_xlatb0.x = u_xlatb0.x || u_xlatb2.x;\n    u_xlatb0.x = u_xlatb2.y || u_xlatb0.x;\n    u_xlatb0.x = u_xlatb0.y || u_xlatb0.x;\n    u_xlat0.x = (u_xlatb0.x) ? 0.0 : 1.0;\n    u_xlat0.x = (int(_texture_wrap_mode) != 0) ? 1.0 : u_xlat0.x;\n    u_xlat1 = u_xlat0.xxxx * u_xlat1;\n    if(u_xlatb12){\n        u_xlat0 = _sample( (coord / max(size, float2(1.0))).xy);\n    } else {\n        u_xlat0 = _sample( (coord / max(size, float2(1.0))).xy);\n    }\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb2.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat3 = (u_xlatb2.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat1;\n        u_xlat4 = float4(1.0);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat0 = u_xlat0 * u_xlat5;\n        u_xlat0 = u_xlat3 * u_xlat4 + u_xlat0;\n        u_xlat2.x = u_xlat4.x * u_xlat0.w;\n        _fragColor.w = (u_xlatb2.y) ? u_xlat2.x : u_xlat0.w;\n        _fragColor.xyz = u_xlat0.xyz;\n    } else {\n        _fragColor = u_xlat1;\n    }\n    return _premul(_fragColor);\n}"
 }

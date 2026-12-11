@@ -2,7 +2,7 @@
  "id": "blurrsmear",
  "name": "Smear (Blurrr)",
  "category": "blur",
- "description": "Long one-sided directional trail \u2014 motion smear.",
+ "description": "Long one-sided directional trail — motion smear.",
  "params": [
   {
    "id": "comprimento",
@@ -15,9 +15,9 @@
   },
   {
    "id": "angle",
-   "label": "\u00c2ngulo",
+   "label": "Ângulo",
    "type": "float",
-   "default": 0.0,
+   "default": 30.0,
    "min": 0.0,
    "max": 360.0,
    "step": 1.0

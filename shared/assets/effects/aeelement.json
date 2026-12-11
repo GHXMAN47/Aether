@@ -1,0 +1,109 @@
+{
+ "id": "aeelement",
+ "name": "Element 3D",
+ "category": "3d",
+ "description": "3D raymarched primitive and extruded layer shader with bevel, lighting, and metallic reflections.",
+ "params": [
+  {
+   "id": "shape",
+   "label": "Shape",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Extruded Layer",
+    "Sphere",
+    "Cube",
+    "Torus",
+    "Ring"
+   ]
+  },
+  {
+   "id": "extrudeDepth",
+   "label": "Extrude Depth",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.02,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "bevel",
+   "label": "Bevel",
+   "type": "float",
+   "default": 0.04,
+   "min": 0.0,
+   "max": 0.25,
+   "step": 0.005
+  },
+  {
+   "id": "rotX",
+   "label": "Rotate X",
+   "type": "angle",
+   "default": 18.0,
+   "min": -360.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "rotY",
+   "label": "Rotate Y",
+   "type": "angle",
+   "default": -24.0,
+   "min": -360.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "rotZ",
+   "label": "Rotate Z",
+   "type": "angle",
+   "default": 0.0,
+   "min": -360.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "zoom",
+   "label": "Zoom / Distance",
+   "type": "float",
+   "default": 2.6,
+   "min": 1.0,
+   "max": 6.0,
+   "step": 0.05
+  },
+  {
+   "id": "lightAngle",
+   "label": "Light Angle",
+   "type": "angle",
+   "default": 45.0,
+   "min": -360.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "specular",
+   "label": "Specular",
+   "type": "float",
+   "default": 0.65,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "metallic",
+   "label": "Metallic / Reflection",
+   "type": "float",
+   "default": 0.45,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "tintColor",
+   "label": "Tint Color",
+   "type": "color",
+   "default": "#ffffffff"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float shape;\nuniform float extrudeDepth;\nuniform float bevel;\nuniform float rotX;\nuniform float rotY;\nuniform float rotZ;\nuniform float zoom;\nuniform float lightAngle;\nuniform float specular;\nuniform float metallic;\nlayout(color) uniform half4 tintColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat3x3 rotMatrix(float rx, float ry, float rz) {\n    float cx = cos(rx), sx = sin(rx);\n    float cy = cos(ry), sy = sin(ry);\n    float cz = cos(rz), sz = sin(rz);\n    float3x3 mx = float3x3(1.0, 0.0, 0.0, 0.0, cx, -sx, 0.0, sx, cx);\n    float3x3 my = float3x3(cy, 0.0, sy, 0.0, 1.0, 0.0, -sy, 0.0, cy);\n    float3x3 mz = float3x3(cz, -sz, 0.0, sz, cz, 0.0, 0.0, 0.0, 1.0);\n    return mz * my * mx;\n}\n\nfloat sdBox(float3 p, float3 b, float r) {\n    float3 q = abs(p) - b + float3(r);\n    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;\n}\n\nfloat sdTorus(float3 p, float2 t) {\n    float2 q = float2(length(p.xy) - t.x, p.z);\n    return length(q) - t.y;\n}\n\nfloat sdRing(float3 p, float r1, float r2, float h) {\n    float d2 = abs(length(p.xy) - r1) - r2;\n    float2 w = float2(d2, abs(p.z) - h);\n    return min(max(w.x, w.y), 0.0) + length(max(w, 0.0));\n}\n\nfloat mapSDF(float3 p, int sh, float depth, float bev) {\n    if (sh == 1) return length(p) - 0.65;\n    if (sh == 2) return sdBox(p, float3(0.55), bev * 0.5);\n    if (sh == 3) return sdTorus(p, float2(0.52, 0.18 + bev * 0.25));\n    if (sh == 4) return sdRing(p, 0.55, 0.14, depth * 0.5) - bev * 0.15;\n    return sdBox(p, float3(0.75, 0.55, max(depth * 0.5, 0.02)), bev * 0.35);\n}\n\nfloat3 calcNormal(float3 p, int sh, float depth, float bev) {\n    float2 e = float2(0.002, 0.0);\n    return normalize(float3(\n        mapSDF(p + e.xyy, sh, depth, bev) - mapSDF(p - e.xyy, sh, depth, bev),\n        mapSDF(p + e.yxy, sh, depth, bev) - mapSDF(p - e.yxy, sh, depth, bev),\n        mapSDF(p + e.yyx, sh, depth, bev) - mapSDF(p - e.yyx, sh, depth, bev)\n    ));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float aspect = size.x / max(size.y, 1.0);\n    float2 p2 = (uv - 0.5) * float2(aspect, 1.0) * 2.0;\n\n    int sh = int(shape + 0.5);\n    float depth = max(extrudeDepth, 0.02);\n    float bev = clamp(bevel, 0.0, 0.25);\n    float3x3 R = rotMatrix(radians(rotX), radians(rotY), radians(rotZ));\n\n    float3 ro = float3(0.0, 0.0, max(zoom, 1.0));\n    float3 rd = normalize(float3(p2, -1.8));\n    ro = R * ro;\n    rd = R * rd;\n\n    float t = 0.0;\n    bool hit = false;\n    for (int i = 0; i < 48; i++) {\n        float3 pos = ro + rd * t;\n        float d = mapSDF(pos, sh, depth, bev);\n        if (d < 0.002) { hit = true; break; }\n        t += d;\n        if (t > 10.0) break;\n    }\n\n    if (!hit) return half4(0.0);\n\n    float3 pos = ro + rd * t;\n    float3 n = calcNormal(pos, sh, depth, bev);\n    float2 texUV = clamp(pos.xy * float2(0.65, 0.85) + 0.5, 0.0, 1.0);\n    float4 tex = _sample(texUV);\n    if (sh == 0 && tex.a < 0.05) {\n        tex = float4(tintColor.rgb * 0.35, 1.0);\n    }\n    float3 baseCol = mix(float3(tintColor.rgb), tex.rgb * float3(tintColor.rgb), tex.a);\n\n    float la = radians(lightAngle);\n    float3 ldir = normalize(float3(cos(la), sin(la), 0.75));\n    float diff = max(dot(n, ldir), 0.0);\n    float3 hvec = normalize(ldir - rd);\n    float spec = pow(max(dot(n, hvec), 0.0), 32.0) * specular;\n\n    float3 refl = reflect(rd, n);\n    float env = 0.5 + 0.5 * refl.y;\n    float3 col = baseCol * (0.22 + 0.78 * diff) + mix(float3(1.0), baseCol, metallic) * (spec + env * metallic * 0.45);\n    return _premul(float4(clamp(col, 0.0, 1.0), 1.0));\n}\n"
+}

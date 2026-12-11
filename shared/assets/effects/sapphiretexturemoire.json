@@ -50,7 +50,7 @@
    "id": "phaseStart",
    "label": "Phase Start",
    "type": "float",
-   "default": 0.0,
+   "default": 0.25,
    "min": -5.0,
    "max": 5.0,
    "step": 0.01

@@ -1,228 +1,228 @@
 {
- "id": "tcparticular",
- "name": "Particular",
- "category": "procedural",
- "description": "Particle emitter with velocity, direction, gravity, wind and turbulence. Inspired by Trapcode Particular (simplified 2D version).",
- "params": [
-  {
-   "id": "center",
-   "label": "Emitter Position",
-   "type": "point",
-   "default": [
-    0.5,
-    0.8
-   ]
-  },
-  {
-   "id": "emitterSize",
-   "label": "Emitter Size (% height)",
-   "type": "float",
-   "default": 3.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 0.1
-  },
-  {
-   "id": "particlesPerSec",
-   "label": "Particles / sec",
-   "type": "float",
-   "default": 30.0,
-   "min": 1.0,
-   "max": 300.0,
-   "step": 1.0
-  },
-  {
-   "id": "lifeSec",
-   "label": "Life (sec)",
-   "type": "float",
-   "default": 3.0,
-   "min": 0.1,
-   "max": 10.0,
-   "step": 0.1
-  },
-  {
-   "id": "velocity",
-   "label": "Velocity (% height/sec)",
-   "type": "float",
-   "default": 25.0,
-   "min": 0.0,
-   "max": 200.0,
-   "step": 0.5
-  },
-  {
-   "id": "velocityRandom",
-   "label": "Velocity Random %",
-   "type": "float",
-   "default": 40.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 1.0
-  },
-  {
-   "id": "direction",
-   "label": "Direction",
-   "type": "float",
-   "default": 0.0,
-   "min": -180.0,
-   "max": 180.0,
-   "step": 1.0
-  },
-  {
-   "id": "spread",
-   "label": "Spread",
-   "type": "float",
-   "default": 40.0,
-   "min": 0.0,
-   "max": 360.0,
-   "step": 1.0
-  },
-  {
-   "id": "gravity",
-   "label": "Gravity (+ falls)",
-   "type": "float",
-   "default": -6.0,
-   "min": -100.0,
-   "max": 100.0,
-   "step": 0.5
-  },
-  {
-   "id": "wind",
-   "label": "Wind (+ right)",
-   "type": "float",
-   "default": 0.0,
-   "min": -100.0,
-   "max": 100.0,
-   "step": 0.5
-  },
-  {
-   "id": "airResistance",
-   "label": "Air Resistance",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 5.0,
-   "step": 0.05
-  },
-  {
-   "id": "turbulence",
-   "label": "Turbulence",
-   "type": "float",
-   "default": 3.0,
-   "min": 0.0,
-   "max": 30.0,
-   "step": 0.1
-  },
-  {
-   "id": "particleType",
-   "label": "Particle Type",
-   "type": "choice",
-   "default": 0,
-   "options": [
-    "Default"
-   ]
-  },
-  {
-   "id": "paramSize",
-   "label": "Size (% height)",
-   "type": "float",
-   "default": 1.5,
-   "min": 0.1,
-   "max": 30.0,
-   "step": 0.1
-  },
-  {
-   "id": "sizeRandom",
-   "label": "Size Random %",
-   "type": "float",
-   "default": 50.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 1.0
-  },
-  {
-   "id": "sizeOverLife",
-   "label": "Size over Life",
-   "type": "choice",
-   "default": 0,
-   "options": [
-    "Default"
-   ]
-  },
-  {
-   "id": "softness",
-   "label": "Softness (Sphere)",
-   "type": "float",
-   "default": 60.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 1.0
-  },
-  {
-   "id": "opacity",
-   "label": "Opacity",
-   "type": "float",
-   "default": 100.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 1.0
-  },
-  {
-   "id": "fadeOut",
-   "label": "Fade Out %",
-   "type": "float",
-   "default": 50.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 1.0
-  },
-  {
-   "id": "colorStart",
-   "label": "Color at Birth",
-   "type": "color",
-   "default": "#FFFFE9A8"
-  },
-  {
-   "id": "colorEnd",
-   "label": "Color at Death",
-   "type": "color",
-   "default": "#FFFF6A1F"
-  },
-  {
-   "id": "intensity",
-   "label": "Intensity",
-   "type": "float",
-   "default": 100.0,
-   "min": 0.0,
-   "max": 500.0,
-   "step": 1.0
-  },
-  {
-   "id": "preRoll",
-   "label": "Pre-roll (sec)",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 30.0,
-   "step": 0.1
-  },
-  {
-   "id": "seed",
-   "label": "Random Seed",
-   "type": "float",
-   "default": 1.0,
-   "min": 0.0,
-   "max": 1000.0,
-   "step": 1.0
-  },
-  {
-   "id": "transferMode",
-   "label": "Transfer Mode",
-   "type": "choice",
-   "default": 0,
-   "options": [
-    "Default"
-   ]
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float emitterSize;\nuniform float particlesPerSec;\nuniform float lifeSec;\nuniform float velocity;\nuniform float velocityRandom;\nuniform float direction;\nuniform float spread;\nuniform float gravity;\nuniform float wind;\nuniform float airResistance;\nuniform float turbulence;\nuniform float particleType;\nuniform float paramSize;\nuniform float sizeRandom;\nuniform float sizeOverLife;\nuniform float softness;\nuniform float opacity;\nuniform float fadeOut;\nlayout(color) uniform half4 colorStart;\nlayout(color) uniform half4 colorEnd;\nuniform float intensity;\nuniform float preRoll;\nuniform float seed;\nuniform float transferMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int MAXP = 96;\nconst float PI = 3.14159265;\n\nfloat h1(float n) {\n    return fract(sin(n * 127.1 + 311.7) * 43758.5453);\n}\n\nfloat luma(float3 c) {\n    return dot(c, float3(0.299, 0.587, 0.114));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    // 0. As part\u00edculas, somadas (luz): rgb = cor x for\u00e7a, a = for\u00e7a.\n    if (1 == 0) {\n        float2 asp = float2((size.x / max(size.y, 1.0)), 1.0);\n        float2 p = (coord / max(size, float2(1.0))) * asp;\n        float rate = max(particlesPerSec, 0.01);\n        float periodo = float(MAXP) / rate;\n        float vida = max(lifeSec, 0.05);\n        float tempo = time + preRoll;\n        float4 acc = float4(0.0);\n\n        for (int i = 0; i < MAXP; i++) {\n            if (0 == 1 && mod(float(i), 2.0) > 0.5) continue;\n\n            float tt = tempo - float(i) / rate;\n            if (tt < 0.0) continue;\n            float ciclo = floor(tt / periodo);\n            float idade = tt - ciclo * periodo;\n            if (idade > vida) continue;\n            float u = idade / vida;\n\n            float s = float(i) * 7.13 + ciclo * 131.7 + seed * 3.71;\n\n            // O nascimento: um ponto dentro do disco do emissor.\n            float a0 = h1(s) * 2.0 * PI;\n            float rr = sqrt(h1(s + 1.0)) * (emitterSize / 100.0);\n            float2 nasce = center * asp + float2(cos(a0), sin(a0)) * rr;\n\n            // A velocidade e a dire\u00e7\u00e3o (0 = cima, hor\u00e1rio; Y para baixo).\n            float spd = (velocity / 100.0) * (1.0 + (h1(s + 3.0) - 0.5) * 2.0 * velocityRandom / 100.0);\n            float ang = radians(direction) + (h1(s + 5.0) - 0.5) * radians(spread);\n            float2 dir = float2(sin(ang), -cos(ang));\n\n            // Com resist\u00eancia o deslocamento satura: (1 - e^(-k t)) / k.\n            float desloc = airResistance > 0.001\n                ? (1.0 - exp(-airResistance * idade)) / airResistance\n                : idade;\n            float2 pos = nasce + dir * spd * desloc;\n            pos.y += 0.5 * (gravity / 100.0) * idade * idade;\n            pos.x += (wind / 100.0) * idade * idade * 0.5;\n\n            // A turbul\u00eancia: um balan\u00e7o lento e diferente em cada part\u00edcula.\n            float fase = h1(s + 9.0) * 2.0 * PI;\n            float amp = (turbulence / 100.0) * min(idade, 1.0);\n            pos += amp * float2(sin(idade * 2.1 + fase), cos(idade * 1.7 + fase * 1.3));\n\n            // O tamanho: sorteado, e moldado pela idade.\n            float forma = 1.0;\n            if (sizeOverLife == 1) forma = u;\n            else if (sizeOverLife == 2) forma = 1.0 - u;\n            else if (sizeOverLife == 3) forma = sin(u * PI);\n            float sz = (size / 100.0) * (1.0 + (h1(s + 7.0) - 0.5) * 2.0 * sizeRandom / 100.0) * max(forma, 0.05);\n            sz = max(sz, 0.0005);\n\n            float2 v = p - pos;\n            if (length(v) > sz * 3.0) continue;\n\n            // O formato.\n            float forca;\n            if (particleType == 0) {\n                float d = length(v) / sz;\n                float interno = 1.0 - softness / 100.0;\n                forca = 1.0 - smoothstep(interno * 0.98, 1.0, d);\n            } else if (particleType == 1) {\n                float d = length(v) / sz;\n                forca = exp(-d * d * 2.5);\n            } else {\n                float2 q = abs(v) / sz;\n                float cruz = max(exp(-q.x * 9.0 - q.y * 0.8), exp(-q.y * 9.0 - q.x * 0.8));\n                float miolo = exp(-dot(q, q) * 3.0);\n                forca = max(cruz, miolo);\n            }\n\n            // A opacidade: surge r\u00e1pido e some no fim.\n            float entra = smoothstep(0.0, 0.08, u);\n            float sai = 1.0 - smoothstep(1.0 - fadeOut / 100.0, 1.0, u);\n            float op = (opacity / 100.0) * entra * sai;\n\n            float3 cor = mix(colorStart.rgb, colorEnd.rgb, u);\n            float f = forca * op;\n            acc.rgb += cor * f;\n            acc.a += f;\n        }\n\n        _fragColor = acc;\n        return _premul(_fragColor);\n    }\n\n    // 1. A composi\u00e7\u00e3o.\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    float4 part = _sample( (coord / max(size, float2(1.0))));\n    float3 luz = part.rgb * (intensity / 100.0);\n    float cobre = clamp(part.a * (intensity / 100.0), 0.0, 1.0);\n\n    float3 o = original.rgb;\n    float3 resultado;\n    if (transferMode == 1) {\n        resultado = 1.0 - (1.0 - o) * (1.0 - clamp(luz, 0.0, 1.0));   // Screen\n    } else if (transferMode == 2) {\n        // Normal: a cor das part\u00edculas por cima, na medida da for\u00e7a delas.\n        float3 corMedia = luz / max(part.a * (intensity / 100.0), 0.0001);\n        resultado = mix(o, clamp(corMedia, 0.0, 1.0), cobre);\n    } else if (transferMode == 3) {\n        resultado = luz;                                               // Particles Only\n    } else {\n        resultado = o + luz;                                           // Add\n    }\n\n    // O alfa: a camada, e onde h\u00e1 part\u00edcula ela tamb\u00e9m aparece (\u00e9 luz no ar).\n    float alfa = (transferMode == 3) ? cobre : max(original.a, cobre);\n    _fragColor = float4(clamp(resultado, 0.0, 1.0), alfa);\n    return _premul(_fragColor);\n}"
+  "id": "tcparticular",
+  "name": "Particular",
+  "category": "procedural",
+  "description": "Particle emitter with velocity, direction, gravity, wind and turbulence. Inspired by Trapcode Particular (simplified 2D version).",
+  "params": [
+    {
+      "id": "center",
+      "label": "Emitter Position",
+      "type": "point",
+      "default": [
+        0.5,
+        0.8
+      ]
+    },
+    {
+      "id": "emitterSize",
+      "label": "Emitter Size (% height)",
+      "type": "float",
+      "default": 3.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 0.1
+    },
+    {
+      "id": "particlesPerSec",
+      "label": "Particles / sec",
+      "type": "float",
+      "default": 30.0,
+      "min": 1.0,
+      "max": 300.0,
+      "step": 1.0
+    },
+    {
+      "id": "lifeSec",
+      "label": "Life (sec)",
+      "type": "float",
+      "default": 3.0,
+      "min": 0.1,
+      "max": 10.0,
+      "step": 0.1
+    },
+    {
+      "id": "velocity",
+      "label": "Velocity (% height/sec)",
+      "type": "float",
+      "default": 25.0,
+      "min": 0.0,
+      "max": 200.0,
+      "step": 0.5
+    },
+    {
+      "id": "velocityRandom",
+      "label": "Velocity Random %",
+      "type": "float",
+      "default": 40.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0
+    },
+    {
+      "id": "direction",
+      "label": "Direction",
+      "type": "float",
+      "default": 0.0,
+      "min": -180.0,
+      "max": 180.0,
+      "step": 1.0
+    },
+    {
+      "id": "spread",
+      "label": "Spread",
+      "type": "float",
+      "default": 40.0,
+      "min": 0.0,
+      "max": 360.0,
+      "step": 1.0
+    },
+    {
+      "id": "gravity",
+      "label": "Gravity (+ falls)",
+      "type": "float",
+      "default": -6.0,
+      "min": -100.0,
+      "max": 100.0,
+      "step": 0.5
+    },
+    {
+      "id": "wind",
+      "label": "Wind (+ right)",
+      "type": "float",
+      "default": 0.0,
+      "min": -100.0,
+      "max": 100.0,
+      "step": 0.5
+    },
+    {
+      "id": "airResistance",
+      "label": "Air Resistance",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.05
+    },
+    {
+      "id": "turbulence",
+      "label": "Turbulence",
+      "type": "float",
+      "default": 3.0,
+      "min": 0.0,
+      "max": 30.0,
+      "step": 0.1
+    },
+    {
+      "id": "particleType",
+      "label": "Particle Type",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        "Default"
+      ]
+    },
+    {
+      "id": "paramSize",
+      "label": "Size (% height)",
+      "type": "float",
+      "default": 1.5,
+      "min": 0.1,
+      "max": 30.0,
+      "step": 0.1
+    },
+    {
+      "id": "sizeRandom",
+      "label": "Size Random %",
+      "type": "float",
+      "default": 50.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0
+    },
+    {
+      "id": "sizeOverLife",
+      "label": "Size over Life",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        "Default"
+      ]
+    },
+    {
+      "id": "softness",
+      "label": "Softness (Sphere)",
+      "type": "float",
+      "default": 60.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0
+    },
+    {
+      "id": "opacity",
+      "label": "Opacity",
+      "type": "float",
+      "default": 100.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0
+    },
+    {
+      "id": "fadeOut",
+      "label": "Fade Out %",
+      "type": "float",
+      "default": 50.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0
+    },
+    {
+      "id": "colorStart",
+      "label": "Color at Birth",
+      "type": "color",
+      "default": "#FFFFE9A8"
+    },
+    {
+      "id": "colorEnd",
+      "label": "Color at Death",
+      "type": "color",
+      "default": "#FFFF6A1F"
+    },
+    {
+      "id": "intensity",
+      "label": "Intensity",
+      "type": "float",
+      "default": 100.0,
+      "min": 0.0,
+      "max": 500.0,
+      "step": 1.0
+    },
+    {
+      "id": "preRoll",
+      "label": "Pre-roll (sec)",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 30.0,
+      "step": 0.1
+    },
+    {
+      "id": "seed",
+      "label": "Random Seed",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 1000.0,
+      "step": 1.0
+    },
+    {
+      "id": "transferMode",
+      "label": "Transfer Mode",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        "Default"
+      ]
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float emitterSize;\nuniform float particlesPerSec;\nuniform float lifeSec;\nuniform float velocity;\nuniform float velocityRandom;\nuniform float direction;\nuniform float spread;\nuniform float gravity;\nuniform float wind;\nuniform float airResistance;\nuniform float turbulence;\nuniform float particleType;\nuniform float paramSize;\nuniform float sizeRandom;\nuniform float sizeOverLife;\nuniform float softness;\nuniform float opacity;\nuniform float fadeOut;\nlayout(color) uniform half4 colorStart;\nlayout(color) uniform half4 colorEnd;\nuniform float intensity;\nuniform float preRoll;\nuniform float seed;\nuniform float transferMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int MAXP = 96;\nconst float PI = 3.14159265;\n\nfloat h1(float n) {\n    return fract(sin(n * 127.1 + 311.7) * 43758.5453);\n}\n\nfloat luma(float3 c) {\n    return dot(c, float3(0.299, 0.587, 0.114));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    // 0. As partículas, somadas (luz): rgb = cor x força, a = força.\n    if (1 == 0) {\n        float2 asp = float2((size.x / max(size.y, 1.0)), 1.0);\n        float2 p = (coord / max(size, float2(1.0))) * asp;\n        float rate = max(particlesPerSec, 0.01);\n        float periodo = float(MAXP) / rate;\n        float vida = max(lifeSec, 0.05);\n        float tempo = time + preRoll;\n        float4 acc = float4(0.0);\n\n        for (int i = 0; i < MAXP; i++) {\n            if (0 == 1 && mod(float(i), 2.0) > 0.5) continue;\n\n            float tt = tempo - float(i) / rate;\n            if (tt < 0.0) continue;\n            float ciclo = floor(tt / periodo);\n            float idade = tt - ciclo * periodo;\n            if (idade > vida) continue;\n            float u = idade / vida;\n\n            float s = float(i) * 7.13 + ciclo * 131.7 + seed * 3.71;\n\n            // O nascimento: um ponto dentro do disco do emissor.\n            float a0 = h1(s) * 2.0 * PI;\n            float rr = sqrt(h1(s + 1.0)) * (emitterSize / 100.0);\n            float2 nasce = center * asp + float2(cos(a0), sin(a0)) * rr;\n\n            // A velocidade e a direção (0 = cima, horário; Y para baixo).\n            float spd = (velocity / 100.0) * (1.0 + (h1(s + 3.0) - 0.5) * 2.0 * velocityRandom / 100.0);\n            float ang = radians(direction) + (h1(s + 5.0) - 0.5) * radians(spread);\n            float2 dir = float2(sin(ang), -cos(ang));\n\n            // Com resistência o deslocamento satura: (1 - e^(-k t)) / k.\n            float desloc = airResistance > 0.001\n                ? (1.0 - exp(-airResistance * idade)) / airResistance\n                : idade;\n            float2 pos = nasce + dir * spd * desloc;\n            pos.y += 0.5 * (gravity / 100.0) * idade * idade;\n            pos.x += (wind / 100.0) * idade * idade * 0.5;\n\n            // A turbulência: um balanço lento e diferente em cada partícula.\n            float fase = h1(s + 9.0) * 2.0 * PI;\n            float amp = (turbulence / 100.0) * min(idade, 1.0);\n            pos += amp * float2(sin(idade * 2.1 + fase), cos(idade * 1.7 + fase * 1.3));\n\n            // O tamanho: sorteado, e moldado pela idade.\n            float forma = 1.0;\n            if (sizeOverLife == 1) forma = u;\n            else if (sizeOverLife == 2) forma = 1.0 - u;\n            else if (sizeOverLife == 3) forma = sin(u * PI);\n            float sz = (paramSize / 100.0) * (1.0 + (h1(s + 7.0) - 0.5) * 2.0 * sizeRandom / 100.0) * max(forma, 0.05);\n            sz = max(sz, 0.0005);\n\n            float2 v = p - pos;\n            if (length(v) > sz * 3.0) continue;\n\n            // O formato.\n            float forca;\n            if (particleType == 0) {\n                float d = length(v) / sz;\n                float interno = 1.0 - softness / 100.0;\n                forca = 1.0 - smoothstep(interno * 0.98, 1.0, d);\n            } else if (particleType == 1) {\n                float d = length(v) / sz;\n                forca = exp(-d * d * 2.5);\n            } else {\n                float2 q = abs(v) / sz;\n                float cruz = max(exp(-q.x * 9.0 - q.y * 0.8), exp(-q.y * 9.0 - q.x * 0.8));\n                float miolo = exp(-dot(q, q) * 3.0);\n                forca = max(cruz, miolo);\n            }\n\n            // A opacidade: surge rápido e some no fim.\n            float entra = smoothstep(0.0, 0.08, u);\n            float sai = 1.0 - smoothstep(1.0 - fadeOut / 100.0, 1.0, u);\n            float op = (opacity / 100.0) * entra * sai;\n\n            float3 cor = mix(colorStart.rgb, colorEnd.rgb, u);\n            float f = forca * op;\n            acc.rgb += cor * f;\n            acc.a += f;\n        }\n\n        _fragColor = acc;\n        return _premul(_fragColor);\n    }\n\n    // 1. A composição.\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    float4 part = _sample( (coord / max(size, float2(1.0))));\n    float3 luz = part.rgb * (intensity / 100.0);\n    float cobre = clamp(part.a * (intensity / 100.0), 0.0, 1.0);\n\n    float3 o = original.rgb;\n    float3 resultado;\n    if (transferMode == 1) {\n        resultado = 1.0 - (1.0 - o) * (1.0 - clamp(luz, 0.0, 1.0));   // Screen\n    } else if (transferMode == 2) {\n        // Normal: a cor das partículas por cima, na medida da força delas.\n        float3 corMedia = luz / max(part.a * (intensity / 100.0), 0.0001);\n        resultado = mix(o, clamp(corMedia, 0.0, 1.0), cobre);\n    } else if (transferMode == 3) {\n        resultado = luz;                                               // Particles Only\n    } else {\n        resultado = o + luz;                                           // Add\n    }\n\n    // O alfa: a camada, e onde há partícula ela também aparece (é luz no ar).\n    float alfa = (transferMode == 3) ? cobre : max(original.a, cobre);\n    _fragColor = float4(clamp(resultado, 0.0, 1.0), alfa);\n    return _premul(_fragColor);\n}"
 }

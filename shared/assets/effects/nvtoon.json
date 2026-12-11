@@ -1,72 +1,72 @@
 {
- "id": "nvtoon",
- "name": "Toon (NV)",
- "category": "drawing",
- "description": "NodeVideo Asset Store effect 'toon', decompiled do bundle .unity3d.",
- "params": [
-  {
-   "id": "_use_inner_mask",
-   "label": "Use Inner Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_b_clip_mask",
-   "label": "B Clip Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_show_inner_mask",
-   "label": "Show Inner Mask",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 1.0
-  },
-  {
-   "id": "_threshold",
-   "label": "Threshold",
-   "type": "float",
-   "default": 1.0,
-   "min": 0.0,
-   "max": 2.0,
-   "step": 0.01
-  },
-  {
-   "id": "_intensity",
-   "label": "Intensity",
-   "type": "float",
-   "default": 1.5,
-   "min": 0.0,
-   "max": 8.0,
-   "step": 0.01
-  },
-  {
-   "id": "_outline",
-   "label": "Outline",
-   "type": "float",
-   "default": 1.0,
-   "min": 0.0,
-   "max": 8.0,
-   "step": 0.01
-  },
-  {
-   "id": "_brightness",
-   "label": "Brightness",
-   "type": "float",
-   "default": 2.5,
-   "min": 0.0,
-   "max": 50.0,
-   "step": 1.0
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float _threshold;\nuniform float _intensity;\nuniform float _outline;\nuniform float _brightness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat4 u_xlat0;\nfloat4 u_xlat1;\nfloat4 u_xlat2;\nbvec4 u_xlatb2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat2 u_xlat8;\nfloat u_xlat9;\nfloat2 u_xlat14;\nfloat2 u_xlat15;\nfloat u_xlat19;\nbool u_xlatb19;\nfloat u_xlat20;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat1.x = dot(u_xlat0, u_xlat0);\n    u_xlat1.x = inversesqrt(u_xlat1.x);\n    u_xlat1.xyz = u_xlat0.xyz * u_xlat1.xxx;\n    u_xlat1.xyz = u_xlat1.xyz * float3(float3(_brightness, _brightness, _brightness));\n    u_xlat1.xyz = log2(abs(u_xlat1.xyz));\n    u_xlat1.xyz = u_xlat1.xyz * float3(0.649999976, 0.649999976, 0.649999976);\n    u_xlat1.xyz = exp2(u_xlat1.xyz);\n    u_xlat1.xyz = u_xlat1.xyz * float3(5.0, 5.0, 5.0);\n    u_xlat1.xyz = floor(u_xlat1.xyz);\n    u_xlat1.xyz = u_xlat1.xyz * float3(0.200000003, 0.200000003, 0.200000003);\n    u_xlat1.xyz = log2(u_xlat1.xyz);\n    u_xlat1.xyz = u_xlat1.xyz * float3(float3(_intensity, _intensity, _intensity));\n    u_xlat1.xyz = exp2(u_xlat1.xyz);\n    u_xlat2.xyw = (-float3(float3(_outline, _outline, _outline))) * float3(0.001953125, 0.001953125, 0.001953125) + (coord / max(size, float2(1.0))).xyy;\n    u_xlat3 = _sample( u_xlat2.xy);\n    u_xlat19 = dot(u_xlat3, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat2.z = _outline * 0.001953125 + (coord / max(size, float2(1.0))).x;\n    u_xlat2 = _sample( u_xlat2.zw);\n    u_xlat2.x = dot(u_xlat2, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat3.xz = (-float2(float2(_outline, _outline))) * float2(0.001953125, 0.001953125) + (coord / max(size, float2(1.0))).xx;\n    u_xlat3.y = (coord / max(size, float2(1.0))).y;\n    u_xlat4 = _sample( u_xlat3.xy);\n    u_xlat8.x = dot(u_xlat4, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat3.w = _outline * 0.001953125 + (coord / max(size, float2(1.0))).y;\n    u_xlat3 = _sample( u_xlat3.zw);\n    u_xlat14.x = dot(u_xlat3, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat3.x = (coord / max(size, float2(1.0))).x;\n    u_xlat3.yzw = float3(float3(_outline, _outline, _outline)) * float3(0.001953125, 0.001953125, 0.001953125) + (coord / max(size, float2(1.0))).yxy;\n    u_xlat4 = _sample( u_xlat3.xy);\n    u_xlat20 = dot(u_xlat4, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat3 = _sample( u_xlat3.zw);\n    u_xlat3.x = dot(u_xlat3, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat9 = u_xlat2.x + u_xlat3.x;\n    u_xlat9 = u_xlat8.x * 2.0 + u_xlat9;\n    u_xlat9 = (-u_xlat19) + u_xlat9;\n    u_xlat8.x = (-u_xlat8.x) * 2.0 + u_xlat9;\n    u_xlat8.x = (-u_xlat14.x) + u_xlat8.x;\n    u_xlat14.x = u_xlat20 * 2.0 + u_xlat14.x;\n    u_xlat14.x = u_xlat3.x + u_xlat14.x;\n    u_xlat14.x = (-u_xlat19) + u_xlat14.x;\n    u_xlat19 = (-u_xlat19) * 2.0 + u_xlat14.x;\n    u_xlat19 = (-u_xlat2.x) + u_xlat19;\n    u_xlat19 = u_xlat19 * u_xlat19;\n    u_xlat19 = u_xlat8.x * u_xlat8.x + u_xlat19;\n    u_xlatb19 = 0.0399999991<u_xlat19;\n    u_xlat19 = u_xlatb19 ? -1.0 : float(0.0);\n    u_xlat1.xyz = u_xlat1.xyz * float3(_threshold) + float3(u_xlat19);\n    u_xlat19 = u_xlat1.z + u_xlat1.x;\n    u_xlat19 = u_xlat19 * 12.8000002;\n    u_xlatb19 = u_xlat19<u_xlat1.y;\n    u_xlat1.xyz = (bool(u_xlatb19)) ? float3(0.0, 0.0, 0.0) : u_xlat1.xyz;\n    u_xlat1.z = dot(u_xlat1.xyz, float3(0.212599993, 0.715200007, 0.0722000003));\n    u_xlatb2 = lessThan(float4(0.949999988, 0.75, 0.5, 0.25), u_xlat1.zzzz);\n    u_xlat3 = u_xlat1.zzzz * float4(0.899999976, 0.699999988, 0.5, 0.75);\n    u_xlat4.xy = u_xlat1.zz * float2(0.25, 0.5);\n    u_xlat15.xy = (u_xlatb2.w) ? u_xlat3.zw : u_xlat4.xy;\n    u_xlat14.xy = (u_xlatb2.z) ? u_xlat3.yx : u_xlat15.xy;\n    u_xlat1.w = u_xlat1.z * 0.899999976;\n    u_xlat8.xy = (u_xlatb2.y) ? u_xlat1.wz : u_xlat14.xy;\n    u_xlat1.xy = (u_xlatb2.x) ? u_xlat1.zz : u_xlat8.xy;\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb2.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat1.w = u_xlat0.w;\n        u_xlat3 = (u_xlatb2.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat1;\n        u_xlat4 = float4(1.0))).xy);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat5 = u_xlat0 * u_xlat5;\n        u_xlat3 = u_xlat3 * u_xlat4 + u_xlat5;\n        u_xlat0.x = u_xlat4.x * u_xlat3.w;\n        _fragColor.w = (u_xlatb2.y) ? u_xlat0.x : u_xlat3.w;\n        _fragColor.xyz = u_xlat3.xyz;\n    } else {\n        _fragColor.xyz = u_xlat1.xyz;\n        _fragColor.w = u_xlat0.w;\n    }\n    return _premul(_fragColor);\n}"
+  "id": "nvtoon",
+  "name": "Toon (NV)",
+  "category": "drawing",
+  "description": "NodeVideo Asset Store effect 'toon', decompiled do bundle .unity3d.",
+  "params": [
+    {
+      "id": "_use_inner_mask",
+      "label": "Use Inner Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_b_clip_mask",
+      "label": "B Clip Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_show_inner_mask",
+      "label": "Show Inner Mask",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    {
+      "id": "_threshold",
+      "label": "Threshold",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.01
+    },
+    {
+      "id": "_intensity",
+      "label": "Intensity",
+      "type": "float",
+      "default": 1.5,
+      "min": 0.0,
+      "max": 8.0,
+      "step": 0.01
+    },
+    {
+      "id": "_outline",
+      "label": "Outline",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 8.0,
+      "step": 0.01
+    },
+    {
+      "id": "_brightness",
+      "label": "Brightness",
+      "type": "float",
+      "default": 2.5,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 1.0
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float _threshold;\nuniform float _intensity;\nuniform float _outline;\nuniform float _brightness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat4 u_xlat0;\nfloat4 u_xlat1;\nfloat4 u_xlat2;\nbvec4 u_xlatb2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat2 u_xlat8;\nfloat u_xlat9;\nfloat2 u_xlat14;\nfloat2 u_xlat15;\nfloat u_xlat19;\nbool u_xlatb19;\nfloat u_xlat20;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat1.x = dot(u_xlat0, u_xlat0);\n    u_xlat1.x = inversesqrt(u_xlat1.x);\n    u_xlat1.xyz = u_xlat0.xyz * u_xlat1.xxx;\n    u_xlat1.xyz = u_xlat1.xyz * float3(float3(_brightness, _brightness, _brightness));\n    u_xlat1.xyz = log2(abs(u_xlat1.xyz));\n    u_xlat1.xyz = u_xlat1.xyz * float3(0.649999976, 0.649999976, 0.649999976);\n    u_xlat1.xyz = exp2(u_xlat1.xyz);\n    u_xlat1.xyz = u_xlat1.xyz * float3(5.0, 5.0, 5.0);\n    u_xlat1.xyz = floor(u_xlat1.xyz);\n    u_xlat1.xyz = u_xlat1.xyz * float3(0.200000003, 0.200000003, 0.200000003);\n    u_xlat1.xyz = log2(u_xlat1.xyz);\n    u_xlat1.xyz = u_xlat1.xyz * float3(float3(_intensity, _intensity, _intensity));\n    u_xlat1.xyz = exp2(u_xlat1.xyz);\n    u_xlat2.xyw = (-float3(float3(_outline, _outline, _outline))) * float3(0.001953125, 0.001953125, 0.001953125) + (coord / max(size, float2(1.0))).xyy;\n    u_xlat3 = _sample( u_xlat2.xy);\n    u_xlat19 = dot(u_xlat3, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat2.z = _outline * 0.001953125 + (coord / max(size, float2(1.0))).x;\n    u_xlat2 = _sample( u_xlat2.zw);\n    u_xlat2.x = dot(u_xlat2, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat3.xz = (-float2(float2(_outline, _outline))) * float2(0.001953125, 0.001953125) + (coord / max(size, float2(1.0))).xx;\n    u_xlat3.y = (coord / max(size, float2(1.0))).y;\n    u_xlat4 = _sample( u_xlat3.xy);\n    u_xlat8.x = dot(u_xlat4, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat3.w = _outline * 0.001953125 + (coord / max(size, float2(1.0))).y;\n    u_xlat3 = _sample( u_xlat3.zw);\n    u_xlat14.x = dot(u_xlat3, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat3.x = (coord / max(size, float2(1.0))).x;\n    u_xlat3.yzw = float3(float3(_outline, _outline, _outline)) * float3(0.001953125, 0.001953125, 0.001953125) + (coord / max(size, float2(1.0))).yxy;\n    u_xlat4 = _sample( u_xlat3.xy);\n    u_xlat20 = dot(u_xlat4, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat3 = _sample( u_xlat3.zw);\n    u_xlat3.x = dot(u_xlat3, float4(0.112500004, 0.221249998, 0.0412499979, 0.25));\n    u_xlat9 = u_xlat2.x + u_xlat3.x;\n    u_xlat9 = u_xlat8.x * 2.0 + u_xlat9;\n    u_xlat9 = (-u_xlat19) + u_xlat9;\n    u_xlat8.x = (-u_xlat8.x) * 2.0 + u_xlat9;\n    u_xlat8.x = (-u_xlat14.x) + u_xlat8.x;\n    u_xlat14.x = u_xlat20 * 2.0 + u_xlat14.x;\n    u_xlat14.x = u_xlat3.x + u_xlat14.x;\n    u_xlat14.x = (-u_xlat19) + u_xlat14.x;\n    u_xlat19 = (-u_xlat19) * 2.0 + u_xlat14.x;\n    u_xlat19 = (-u_xlat2.x) + u_xlat19;\n    u_xlat19 = u_xlat19 * u_xlat19;\n    u_xlat19 = u_xlat8.x * u_xlat8.x + u_xlat19;\n    u_xlatb19 = 0.0399999991<u_xlat19;\n    u_xlat19 = u_xlatb19 ? -1.0 : float(0.0);\n    u_xlat1.xyz = u_xlat1.xyz * float3(_threshold) + float3(u_xlat19);\n    u_xlat19 = u_xlat1.z + u_xlat1.x;\n    u_xlat19 = u_xlat19 * 12.8000002;\n    u_xlatb19 = u_xlat19<u_xlat1.y;\n    u_xlat1.xyz = (bool(u_xlatb19)) ? float3(0.0, 0.0, 0.0) : u_xlat1.xyz;\n    u_xlat1.z = dot(u_xlat1.xyz, float3(0.212599993, 0.715200007, 0.0722000003));\n    u_xlatb2 = lessThan(float4(0.949999988, 0.75, 0.5, 0.25), u_xlat1.zzzz);\n    u_xlat3 = u_xlat1.zzzz * float4(0.899999976, 0.699999988, 0.5, 0.75);\n    u_xlat4.xy = u_xlat1.zz * float2(0.25, 0.5);\n    u_xlat15.xy = (u_xlatb2.w) ? u_xlat3.zw : u_xlat4.xy;\n    u_xlat14.xy = (u_xlatb2.z) ? u_xlat3.yx : u_xlat15.xy;\n    u_xlat1.w = u_xlat1.z * 0.899999976;\n    u_xlat8.xy = (u_xlatb2.y) ? u_xlat1.wz : u_xlat14.xy;\n    u_xlat1.xy = (u_xlatb2.x) ? u_xlat1.zz : u_xlat8.xy;\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb2.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat1.w = u_xlat0.w;\n        u_xlat3 = (u_xlatb2.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat1;\n        u_xlat4 = float4(1.0);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat5 = u_xlat0 * u_xlat5;\n        u_xlat3 = u_xlat3 * u_xlat4 + u_xlat5;\n        u_xlat0.x = u_xlat4.x * u_xlat3.w;\n        _fragColor.w = (u_xlatb2.y) ? u_xlat0.x : u_xlat3.w;\n        _fragColor.xyz = u_xlat3.xyz;\n    } else {\n        _fragColor.xyz = u_xlat1.xyz;\n        _fragColor.w = u_xlat0.w;\n    }\n    return _premul(_fragColor);\n}"
 }

@@ -26,7 +26,7 @@
    "id": "frameOffset",
    "label": "Frame Offset",
    "type": "float",
-   "default": 0.0,
+   "default": 0.15,
    "min": -100.0,
    "max": 100.0,
    "step": 0.1
