@@ -1,0 +1,36 @@
+{
+ "id": "aeexposure",
+ "name": "Exposure (AE)",
+ "category": "color",
+ "description": "AE's Exposure: exposure stops, offset and gamma in linear light. EXACT.",
+ "params": [
+  {
+   "id": "exposureStops",
+   "label": "Exposure (stops)",
+   "type": "float",
+   "default": 0.0,
+   "min": -6.0,
+   "max": 6.0,
+   "step": 0.01
+  },
+  {
+   "id": "offset",
+   "label": "Offset",
+   "type": "float",
+   "default": 0.0,
+   "min": -0.5,
+   "max": 0.5,
+   "step": 0.001
+  },
+  {
+   "id": "gammaCorr",
+   "label": "Gamma Correction",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 3.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float exposureStops;\nuniform float offset;\nuniform float gammaCorr;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float3 lin = pow(src.rgb, float3(2.2));\n    float3 ganho = (lin + offset) * exp2(exposureStops);\n    float3 saida = pow(max(ganho, float3(0.0)), float3(1.0 / max(gammaCorr, 0.01)));\n    return _premul(float4(clamp(saida, 0.0, 1.0), src.a));\n}"
+}

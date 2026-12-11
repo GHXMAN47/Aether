@@ -1,0 +1,51 @@
+{
+ "id": "aeleavecolor",
+ "name": "Leave Color",
+ "category": "color",
+ "description": "AE's Leave Color: keeps the target color, desaturates the rest by amount with tolerance. EXACT.",
+ "params": [
+  {
+   "id": "colorToLeave",
+   "label": "Color to Leave",
+   "type": "color",
+   "default": "#C04020"
+  },
+  {
+   "id": "amountToDecolor",
+   "label": "Amount to Decolor",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "tolerance",
+   "label": "Tolerance",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "softness",
+   "label": "Edge Softness",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.001,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "match",
+   "label": "Match Colors (0=RGB 1=HLS)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 colorToLeave;\nuniform float amountToDecolor;\nuniform float tolerance;\nuniform float softness;\nuniform float match;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat3 rgbToHSL(float3 c) {\n    float mx = max(max(c.r, c.g), c.b);\n    float mn = min(min(c.r, c.g), c.b);\n    float L = (mx + mn) * 0.5;\n    float d = mx - mn;\n    float S = d < 0.0001 ? 0.0 : d / (1.0 - abs(2.0 * L - 1.0));\n    float H = 0.0;\n    if (d > 0.0001) {\n        if (mx == c.r) H = mod((c.g - c.b) / d, 6.0);\n        else if (mx == c.g) H = (c.b - c.r) / d + 2.0;\n        else H = (c.r - c.g) / d + 4.0;\n        H /= 6.0;\n    }\n    return float3(H, S, L);\n}\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float d;\n    if (match < 0.5) {\n        d = length(src.rgb - float3(colorToLeave.rgb));\n    } else {\n        float3 hs = rgbToHSL(src.rgb);\n        float3 ht = rgbToHSL(float3(colorToLeave.rgb));\n        float dh = abs(hs.x - ht.x);\n        dh = min(dh, 1.0 - dh);\n        d = length(float3(dh, hs.y - ht.y, hs.z - ht.z));\n    }\n    float dist = smoothstep(tolerance, tolerance + softness, d);\n    float cinza = dot(src.rgb, float3(0.299, 0.587, 0.114));\n    float3 saida = mix(src.rgb, float3(cinza), dist * amountToDecolor);\n    return _premul(float4(saida, src.a));\n}"
+}

@@ -1,0 +1,57 @@
+{
+ "id": "aetinthighlightsshadows",
+ "name": "Tint Highlights & Shadows",
+ "category": "color",
+ "description": "AE's Tint Highlights/Shadows: luma-mapped duotone between shadow and highlight. EXACT.",
+ "params": [
+  {
+   "id": "shadowColor",
+   "label": "shadowColor",
+   "type": "color",
+   "default": "#1a2e5c"
+  },
+  {
+   "id": "highlightColor",
+   "label": "highlightColor",
+   "type": "color",
+   "default": "#f5e8c0"
+  },
+  {
+   "id": "balance",
+   "label": "Balance",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "softness",
+   "label": "Softness",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.001,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "preserveLuminance",
+   "label": "Preserve Luminance",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "amountToTint",
+   "label": "Amount to Tint",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 shadowColor;\nlayout(color) uniform half4 highlightColor;\nuniform float balance;\nuniform float softness;\nuniform float preserveLuminance;\nuniform float amountToTint;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float luma = dot(src.rgb, float3(0.299, 0.587, 0.114));\n    float t = smoothstep(balance - softness, balance + softness, luma);\n    float3 tinted = mix(float3(shadowColor.rgb), float3(highlightColor.rgb), t);\n    if (preserveLuminance > 0.5) {\n        float lumaOut = dot(tinted, float3(0.299, 0.587, 0.114));\n        tinted += (luma - lumaOut);\n    }\n    float3 saida = mix(src.rgb, clamp(tinted, 0.0, 1.0), clamp(amountToTint, 0.0, 1.0));\n    return _premul(float4(saida, src.a));\n}"
+}

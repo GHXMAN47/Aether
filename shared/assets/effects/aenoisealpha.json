@@ -1,0 +1,36 @@
+{
+ "id": "aenoisealpha",
+ "name": "Noise Alpha",
+ "category": "distort",
+ "description": "AE's Noise Alpha: noise in the alpha channel, 4 modes (Uniform/Squared, Static/Animation). EXACT.",
+ "params": [
+  {
+   "id": "noiseType",
+   "label": "Noise (0=UniRand 1=SqrRand 2=UniAnim 3=SqrAnim)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 1.0
+  },
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "randomSeed",
+   "label": "Random Seed",
+   "type": "float",
+   "default": 1.0,
+   "min": 1.0,
+   "max": 999.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float noiseType;\nuniform float amount;\nuniform float randomSeed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash21(float2 p) {\n    p = fract(p * float2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 pxUV = floor((coord / max(size, float2(1.0))) * size);\n    int t = int(clamp(noiseType, 0.0, 3.0));\n    float semente = (t == 2 || t == 3) ? floor(time * 30.0) : 0.0;\n    float n = hash21(pxUV + float2(randomSeed, semente));\n    if (t == 1 || t == 3) n = n * n;  // Squared\n    // \"Clip\" como no AE: mistura com o alfa existente.\n    float a = clamp(src.a + (n - 0.5) * 2.0 * amount, 0.0, 1.0);\n    return _premul(float4(src.rgb, a));\n}"
+}

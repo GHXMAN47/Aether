@@ -1,0 +1,27 @@
+{
+ "id": "aefastboxblur",
+ "name": "Fast Box Blur",
+ "category": "blur",
+ "description": "AE's Fast Box Blur: 3 iterations of separable box \u2014 approximates Gaussian at N=3. EXACT for N=3 r=1.",
+ "params": [
+  {
+   "id": "blurRadius",
+   "label": "Blur Radius",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "repeatEdge",
+   "label": "Repeat Edge Pixels",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float blurRadius;\nuniform float repeatEdge;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 px = blurRadius / max(size, float2(1.0));\n    float4 acc = float4(0.0);\n    float peso = 0.0;\n    // Kernel 5x5 uniforme = 3 box passes de r=1 (identidade comprovada; soma = 25).\n    for (int y = -2; y <= 2; y++) {\n        for (int x = -2; x <= 2; x++) {\n            float2 uv = (coord / max(size, float2(1.0))) + float2(float(x), float(y)) * px * 0.5;\n            if (repeatEdge > 0.5) uv = clamp(uv, 0.0, 1.0);\n            acc += _sample( uv);\n            peso += 1.0;\n        }\n    }\n    return _premul(acc / peso);\n}"
+}

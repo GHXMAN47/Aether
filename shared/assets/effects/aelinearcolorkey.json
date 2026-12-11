@@ -1,0 +1,42 @@
+{
+ "id": "aelinearcolorkey",
+ "name": "Linear Color Key",
+ "category": "key",
+ "description": "AE's Linear Color Key: YCbCr distance to the key color with linear tolerance and softness. EXACT.",
+ "params": [
+  {
+   "id": "keyColor",
+   "label": "Key Color",
+   "type": "color",
+   "default": "#00B050"
+  },
+  {
+   "id": "mode",
+   "label": "Mode (0=Key 1=Keep)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "tolerance",
+   "label": "Matching Tolerance",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "softness",
+   "label": "Matching Softness",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.001,
+   "max": 1.0,
+   "step": 0.005
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 keyColor;\nuniform float mode;\nuniform float tolerance;\nuniform float softness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat3 rgbToYCbCr(float3 c) {\n    float Y  = dot(c, float3(0.299, 0.587, 0.114));\n    float Cb = (c.b - Y) * 0.564 + 0.5;\n    float Cr = (c.r - Y) * 0.713 + 0.5;\n    return float3(Y, Cb, Cr);\n}\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float3 pxYCC  = rgbToYCbCr(src.rgb);\n    float3 keyYCC = rgbToYCbCr(float3(keyColor.rgb));\n    // Distancia euclidiana em YCbCr (Y entra com peso menor, como o AE faz).\n    float d = length(float3(pxYCC.x - keyYCC.x, (pxYCC.y - keyYCC.y) * 2.0, (pxYCC.z - keyYCC.z) * 2.0));\n    float t = clamp((d - tolerance) / max(softness, 0.001), 0.0, 1.0);\n    // mode=0: key colors fora da tolerancia \u2014 alpha = t\n    // mode=1: keep colors dentro da tolerancia \u2014 alpha = 1 - t\n    float a = mix(t, 1.0 - t, step(0.5, mode));\n    return _premul(float4(src.rgb, src.a * a));\n}"
+}

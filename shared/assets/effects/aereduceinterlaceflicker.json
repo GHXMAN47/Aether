@@ -1,0 +1,18 @@
+{
+ "id": "aereduceinterlaceflicker",
+ "name": "Reduce Interlace Flicker",
+ "category": "distort",
+ "description": "AE's Reduce Interlace Flicker: 1-2-1 vertical low-pass against interlace flicker. EXACT.",
+ "params": [
+  {
+   "id": "softness",
+   "label": "Softness",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float softness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float dy = softness / max(size.y, 1.0);\n    float4 cima  = _sample( (coord / max(size, float2(1.0))) + float2(0.0, -dy));\n    float4 baixo = _sample( (coord / max(size, float2(1.0))) + float2(0.0,  dy));\n    // Kernel (1, 2, 1) / 4.\n    return _premul((cima + 2.0 * src + baixo) * 0.25);\n}"
+}

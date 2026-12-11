@@ -1,0 +1,54 @@
+{
+ "id": "novaedgefade",
+ "name": "Edge Fade",
+ "category": "key",
+ "description": "Fades the image out towards the borders.",
+ "params": [
+  {
+   "id": "fadeLeft",
+   "label": "Esquerda",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "fadeRight",
+   "label": "Direita",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "fadeTop",
+   "label": "Topo",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "fadeBottom",
+   "label": "Base",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "curveF",
+   "label": "Curva",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.2,
+   "max": 4.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float fadeLeft;\nuniform float fadeRight;\nuniform float fadeTop;\nuniform float fadeBottom;\nuniform float curveF;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/** 0 na borda, 1 depois de `width`. Largura 0 devolve 1: o lado fica intacto. */\nfloat sideMask(float distanceToEdge, float width) {\n    if (width <= 0.0) return 1.0;\n    return smoothstep(0.0, width, distanceToEdge);\n}\n\nhalf4 main(float2 coord) {\n    float4 color = _sample( (coord / max(size, float2(1.0))));\n\n    float mask =\n        sideMask((coord / max(size, float2(1.0))).x, fadeLeft) *\n        sideMask(1.0 - (coord / max(size, float2(1.0))).x, fadeRight) *\n        sideMask((coord / max(size, float2(1.0))).y, fadeTop) *\n        sideMask(1.0 - (coord / max(size, float2(1.0))).y, fadeBottom);\n\n    return _premul(float4(color.rgb, color.a * pow(mask, max(curveF, 0.01))));\n}"
+}
