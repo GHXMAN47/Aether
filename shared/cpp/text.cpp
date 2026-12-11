@@ -933,17 +933,17 @@ SkM44 BuildGlyph3D(const SkPoint& c, float ax, float ay, float az,
         const float k = std::tan(std::clamp(skewDeg, -85.0f, 85.0f) * 0.01745329252f);
         SkM44 sk;
         const float sa = skewAxisDeg * 0.01745329252f;
-        if (std::fabs(skewAxisDeg) > 1e-4f) sk.postRotate({0, 0, 1}, -sa);
+        if (std::fabs(skewAxisDeg) > 1e-4f) sk.postConcat(SkM44::Rotate({0, 0, 1}, -sa));
         SkMatrix sk2;
         sk2.setSkew(k, 0);
         sk.postConcat(SkM44(sk2));
-        if (std::fabs(skewAxisDeg) > 1e-4f) sk.postRotate({0, 0, 1}, sa);
+        if (std::fabs(skewAxisDeg) > 1e-4f) sk.postConcat(SkM44::Rotate({0, 0, 1}, sa));
         m.postConcat(sk);
     }
-    m.postScale(sx, sy, sz);
-    if (std::fabs(rzDeg) > 1e-4f) m.postRotate({0, 0, 1}, rzDeg * 0.01745329252f);
-    if (perChar3d || std::fabs(ryDeg) > 1e-4f) m.postRotate({0, 1, 0}, ryDeg * 0.01745329252f);
-    if (perChar3d || std::fabs(rxDeg) > 1e-4f) m.postRotate({1, 0, 0}, rxDeg * 0.01745329252f);
+    m.postConcat(SkM44::Scale(sx, sy, sz));
+    if (std::fabs(rzDeg) > 1e-4f) m.postConcat(SkM44::Rotate({0, 0, 1}, rzDeg * 0.01745329252f));
+    if (perChar3d || std::fabs(ryDeg) > 1e-4f) m.postConcat(SkM44::Rotate({0, 1, 0}, ryDeg * 0.01745329252f));
+    if (perChar3d || std::fabs(rxDeg) > 1e-4f) m.postConcat(SkM44::Rotate({1, 0, 0}, rxDeg * 0.01745329252f));
     const float safePz = std::clamp(pz, -900.0f, 800.0f);
     m.postTranslate(px, py, safePz);
     if (perChar3d || std::fabs(rxDeg) > 1e-4f || std::fabs(ryDeg) > 1e-4f || std::fabs(pz) > 1e-4f) {
@@ -1240,7 +1240,7 @@ void OnPath(const Layer& l, float t, std::vector<Glyph>* glyphs) {
         std::vector<float> xs(kSamples), ys(kSamples);
         for (int i = 0; i < kSamples; i++) {
             SkPoint p = {0, 0};
-            parts[0]->getPosTan(length * i / kSamples, &p, nullptr);
+            (void)parts[0]->getPosTan(length * i / kSamples, &p, nullptr);
             xs[i] = p.fX;
             ys[i] = p.fY;
         }
