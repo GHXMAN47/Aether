@@ -67,7 +67,7 @@ EXCLUDE_SUBSTRS = (
     "rendercommand", "model_", "ui_", "camera_", "raytracing",
     "audio-spectrum", "audio-waveform", "slider-control", "checkbox-control",
     "angle-control", "point-control", "color-control", "layer-control",
-    "apply-color-lut", "lut",
+    "apply-color-lut", "lut", "audiovisualization",
 )
 
 UNSUPPORTED_PARAM_TAGS = {
@@ -340,14 +340,26 @@ def translate_glsl_to_sksl(raw_glsl: str, params: list, input_tex: str, buffer_t
     if re.search(r"(?<![&|])(&|\||\^)(?![&|=])|<<|>>", s_nocomm):
         return None
 
+    # Rename param `size` -> `paramSize` before expanding built-in `size`
+    for p in params:
+        if p["id"] == "size":
+            p["id"] = "paramSize"
+            s = re.sub(r"\bsize\b", "paramSize", s)
+
     # Nova engine built-in uniforms
+    s = re.sub(r"\bacBufferNoPonto\s*\(", "(", s)
     s = re.sub(r"\bacScreenNorm\b", "(coord / max(size, float2(1.0)))", s)
     s = re.sub(r"\bacTexelSize\b", "(1.0 / max(size, float2(1.0)))", s)
     s = re.sub(r"\bacEscalaDePixel\b", "1.0", s)
-    s = re.sub(r"\bacTamanho\b", "size", s)
-    s = re.sub(r"\bacAspecto\b", "(size.x / max(size.y, 1.0))", s)
-    s = re.sub(r"\bacTempo\b|\bu_time\b|\biTime\b", "time", s)
+    s = re.sub(r"\bacTamanho\b|\bacResolution\b|\bacTamanhoDaTela\b|\bacTamanhoDaCamada\b", "size", s)
+    s = re.sub(r"\bacAspecto\b|\bacAspect\b", "(size.x / max(size.y, 1.0))", s)
+    s = re.sub(r"\bacTempo\b|\bacTime\b|\bu_time\b|\biTime\b|\b_Time\.y\b", "time", s)
+    s = re.sub(r"\b_Time\.yy\b", "float2(time)", s)
     s = re.sub(r"\bu_resolution\b|\biResolution\b", "size", s)
+    s = re.sub(r"\bacCamada\b|\bacEntradaAlemDaTela\b|\bacProporcaoDoNode\b", "float2(1.0)", s)
+    s = re.sub(r"\bacEntradaDePe\b|\bacRascunho\b", "0", s)
+    s = re.sub(r"\bacParaTela\b|\bacCamadaParaTela\b", "float3x3(1.0)", s)
+    s = re.sub(r"\bwhile\s*\(\s*true\s*\)", "for (int _it = 0; _it < 64; _it++)", s)
 
     # textureSize(tex, 0) -> int2(size)
     s = re.sub(r"\btextureSize\s*\(\s*\w+\s*,\s*0\s*\)", "int2(size)", s)
@@ -356,8 +368,9 @@ def translate_glsl_to_sksl(raw_glsl: str, params: list, input_tex: str, buffer_t
     if "texelFetch(" in s:
         return None
 
-    # texture / texture2D on input_tex
-    s = re.sub(rf"\b(?:texture|texture2D)\s*\(\s*{re.escape(input_tex)}\s*,", "_sample(", s)
+    # texture / texture2D on input_tex, Mask, SourceTexMirror, originalImg, sourceImg
+    s = re.sub(r"\b(?:texture|texture2D)\s*\(\s*Mask\s*,[^)]+\)", "float4(1.0)", s)
+    s = re.sub(rf"\b(?:texture|texture2D)\s*\(\s*(?:{re.escape(input_tex)}|SourceTexMirror|originalImg|sourceImg)\s*,", "_sample(", s)
 
     # If there is a single buffer texture (e.g. hblur / mH) and acPass is used,
     # map intermediate buffer reads to _sample(...) as a single-stage fallback when safe,

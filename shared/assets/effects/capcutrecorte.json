@@ -42,7 +42,7 @@
   },
   {
    "id": "caixaX",
-   "label": "Meia largura da mídia",
+   "label": "Meia largura da m\u00eddia",
    "type": "float",
    "default": 0.5,
    "min": 0.001,
@@ -51,7 +51,7 @@
   },
   {
    "id": "caixaY",
-   "label": "Meia altura da mídia",
+   "label": "Meia altura da m\u00eddia",
    "type": "float",
    "default": 0.5,
    "min": 0.001,
@@ -68,5 +68,5 @@
    "step": 1.0
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float x0;\nuniform float y0;\nuniform float x1;\nuniform float y1;\nuniform float caixaX;\nuniform float caixaY;\nuniform float giro;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float2 caixa = float2(caixaX, caixaY);\n    float2 inicio = float2(0.5) - caixa;\n    // O retangulo do recorte no buffer.\n    float2 r0 = inicio + float2(min(x0, x1), min(y0, y1)) * 2.0 * caixa;\n    float2 r1 = inicio + float2(max(x0, x1), max(y0, y1)) * 2.0 * caixa;\n    if (uv.x < r0.x || uv.y < r0.y || uv.x > r1.x || uv.y > r1.y) {\n        _fragColor = float4(0.0);\n        return _premul(_fragColor);\n    }\n    float4 cor;\n    if (giro == 0.0) {\n        cor = _sample( uv);\n    } else {\n        // Gira a imagem em volta do meio do recorte, em pixels (sem esticar), com o zoom que cobre os cantos.\n        float2 meio = (r0 + r1) * 0.5;\n        float2 tam = (r1 - r0) * acResolution;\n        float a = radians(giro);\n        float c = cos(a);\n        float s = sin(a);\n        float cobre = abs(c) + abs(s) * max(tam.x / max(tam.y, 1.0), tam.y / max(tam.x, 1.0));\n        float2 d = (uv - meio) * acResolution / cobre;\n        float2 girado = float2(c * d.x + s * d.y, -s * d.x + c * d.y);\n        cor = _sample( meio + girado / acResolution);\n    }\n    _fragColor = cor;\n    return _premul(_fragColor);\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float x0;\nuniform float y0;\nuniform float x1;\nuniform float y1;\nuniform float caixaX;\nuniform float caixaY;\nuniform float giro;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float2 caixa = float2(caixaX, caixaY);\n    float2 inicio = float2(0.5) - caixa;\n    // O retangulo do recorte no buffer.\n    float2 r0 = inicio + float2(min(x0, x1), min(y0, y1)) * 2.0 * caixa;\n    float2 r1 = inicio + float2(max(x0, x1), max(y0, y1)) * 2.0 * caixa;\n    if (uv.x < r0.x || uv.y < r0.y || uv.x > r1.x || uv.y > r1.y) {\n        _fragColor = float4(0.0);\n        return _premul(_fragColor);\n    }\n    float4 cor;\n    if (giro == 0.0) {\n        cor = _sample( uv);\n    } else {\n        // Gira a imagem em volta do meio do recorte, em pixels (sem esticar), com o zoom que cobre os cantos.\n        float2 meio = (r0 + r1) * 0.5;\n        float2 tam = (r1 - r0) * size;\n        float a = radians(giro);\n        float c = cos(a);\n        float s = sin(a);\n        float cobre = abs(c) + abs(s) * max(tam.x / max(tam.y, 1.0), tam.y / max(tam.x, 1.0));\n        float2 d = (uv - meio) * size / cobre;\n        float2 girado = float2(c * d.x + s * d.y, -s * d.x + c * d.y);\n        cor = _sample( meio + girado / size);\n    }\n    _fragColor = cor;\n    return _premul(_fragColor);\n}"
 }

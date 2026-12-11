@@ -81,6 +81,9 @@ def lint(path, problems, standard):
         here("no shader and not native")
     else:
         uniforms = {name: kind for kind, name in UNIFORM.findall(sksl)}
+        for p in effect.get("passes", []):
+            for kind, name in UNIFORM.findall(p.get("sksl", "")):
+                uniforms.setdefault(name, kind)
         for p in params:
             pid, kind = p.get("id"), p.get("type")
             if kind == "text":

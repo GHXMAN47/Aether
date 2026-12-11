@@ -1,0 +1,42 @@
+{
+ "id": "nvfillsolidcolor",
+ "name": "Fill Solid Color (NV)",
+ "category": "color",
+ "description": "NodeVideo effect 'NodeVideo/Fill_solid_color', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_use_inner_mask",
+   "label": "Use Inner Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_b_clip_mask",
+   "label": "B Clip Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_show_inner_mask",
+   "label": "Show Inner Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_color",
+   "label": "Color",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nlayout(color) uniform half4 _color;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat4 u_xlat0;\nfloat4 u_xlat1;\nbvec2 u_xlatb2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat u_xlat18;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xyz = _color.xyz * float3(0.305306017, 0.305306017, 0.305306017) + float3(0.682171106, 0.682171106, 0.682171106);\n    u_xlat0.xyz = _color.xyz * u_xlat0.xyz + float3(0.0125228781, 0.0125228781, 0.0125228781);\n    u_xlat0.xyz = u_xlat0.xyz * _color.xyz;\n    if(int(_use_inner_mask) != 0) {\n        u_xlat1 = _sample( (coord / max(size, float2(1.0))).xy);\n        u_xlatb2.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat0.w = _color.w;\n        u_xlat3 = (u_xlatb2.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat0;\n        u_xlat4 = float4(1.0))).xy);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat1 = u_xlat1 * u_xlat5;\n        u_xlat1 = u_xlat3 * u_xlat4 + u_xlat1;\n        u_xlat18 = u_xlat4.x * u_xlat1.w;\n        _fragColor.w = (u_xlatb2.y) ? u_xlat18 : u_xlat1.w;\n        _fragColor.xyz = u_xlat1.xyz;\n    } else {\n        _fragColor.xyz = u_xlat0.xyz;\n        _fragColor.w = _color.w;\n    }\n    return _premul(_fragColor);\n}"
+}

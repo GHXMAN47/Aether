@@ -1,0 +1,69 @@
+{
+ "id": "nveffectstylizehexagon",
+ "name": "Effect Stylize Hexagon (NV)",
+ "category": "other",
+ "description": "NodeVideo effect 'NodeVideo/Effect_Stylize_hexagon', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_use_inner_mask",
+   "label": "Use Inner Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_b_clip_mask",
+   "label": "B Clip Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_show_inner_mask",
+   "label": "Show Inner Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_edge",
+   "label": "Edge",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "_scale",
+   "label": "Scale",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "_blend",
+   "label": "Blend",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_edge_color",
+   "label": "Edge Color",
+   "type": "color",
+   "default": "#FF000000"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float _edge;\nuniform float _scale;\nuniform float _blend;\nlayout(color) uniform half4 _edge_color;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\nfloat4 u_xlat0;\nfloat4 u_xlat1;\nfloat4 u_xlat2;\nbvec2 u_xlatb2;\nfloat4 u_xlat3;\nbool u_xlatb3;\nfloat4 u_xlat4;\nbvec2 u_xlatb4;\nfloat4 u_xlat5;\nfloat3 u_xlat6;\nfloat2 u_xlat8;\nbvec2 u_xlatb8;\nfloat2 u_xlat15;\nbool u_xlatb15;\nfloat u_xlat22;\nbool u_xlatb22;\nfloat u_xlat23;\nbool u_xlatb23;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat1.x = (size).x * _scale;\n    u_xlat8.xy = (coord / max(size, float2(1.0))).xy * (size).xy;\n    u_xlat2.xyz = u_xlat1.xxx * float3(0.00625000009, 0.0108253174, 0.0187500007);\n    u_xlat22 = u_xlat2.x / u_xlat2.y;\n    u_xlat3.xyz = u_xlat1.xxx * float3(0.0216506347, 0.0187500007, 0.0216506347);\n    u_xlat4.xyz = u_xlat8.yxy / u_xlat3.yxy;\n    u_xlatb8.xy = greaterThanEqual(u_xlat4.yzyy, (-u_xlat4.yzyy)).xy;\n    u_xlat3.xw = fract(abs(u_xlat4.yz));\n    u_xlat8.x = (u_xlatb8.x) ? u_xlat3.x : (-u_xlat3.x);\n    u_xlat8.y = (u_xlatb8.y) ? u_xlat3.w : (-u_xlat3.w);\n    u_xlat8.xy = u_xlat3.zy * u_xlat8.xy;\n    u_xlat3.xyz = floor(u_xlat4.xyz);\n    u_xlat23 = u_xlat3.x * 0.5;\n    u_xlatb3 = u_xlat23>=(-u_xlat23);\n    u_xlat23 = fract(abs(u_xlat23));\n    u_xlat23 = (u_xlatb3) ? u_xlat23 : (-u_xlat23);\n    u_xlatb23 = 0.0<u_xlat23;\n    u_xlat3.x = u_xlat22 * u_xlat8.x;\n    u_xlat4.xy = u_xlat1.xx * float2(0.00625000009, 0.0125000002) + (-u_xlat3.xx);\n    u_xlatb4.xy = lessThan(u_xlat8.yyyy, u_xlat4.xyxx).xy;\n    u_xlat5 = u_xlat3.yzyz + float4(-1.0, -1.0, -1.0, 0.0);\n    u_xlat22 = u_xlat8.x * u_xlat22 + (-u_xlat2.x);\n    u_xlatb22 = u_xlat8.y<u_xlat22;\n    u_xlat3.w = (u_xlatb22) ? u_xlat5.y : u_xlat3.z;\n    u_xlat4.xz = (u_xlatb4.x) ? u_xlat5.xy : u_xlat3.yw;\n    u_xlatb8.x = u_xlat2.y<u_xlat8.x;\n    u_xlat6.z = (u_xlatb4.y) ? u_xlat5.y : u_xlat3.z;\n    u_xlatb15 = u_xlat8.y<u_xlat3.x;\n    u_xlat6.xy = u_xlat3.yz + float2(0.0, -1.0);\n    u_xlat15.xy = (bool(u_xlatb15)) ? u_xlat6.xy : u_xlat5.zw;\n    u_xlat8.xy = (u_xlatb8.x) ? u_xlat6.xz : u_xlat15.xy;\n    u_xlat8.xy = (bool(u_xlatb23)) ? u_xlat4.xz : u_xlat8.xy;\n    u_xlat22 = u_xlat8.y * 0.5;\n    u_xlatb2.x = u_xlat22>=(-u_xlat22);\n    u_xlat22 = fract(abs(u_xlat22));\n    u_xlat22 = (u_xlatb2.x) ? u_xlat22 : (-u_xlat22);\n    u_xlat22 = dot(float2(u_xlat22), u_xlat2.yy);\n    u_xlat8.x = dot(u_xlat8.xx, u_xlat2.yy);\n    u_xlat2.x = (-u_xlat22) + u_xlat8.x;\n    u_xlat2.y = u_xlat2.z * u_xlat8.y;\n    u_xlat8.xy = u_xlat1.xx * float2(0.0216506347, 0.0125000002) + u_xlat2.xy;\n    u_xlat2.xy = u_xlat8.xy / (size).xy;\n    u_xlat2 = _sample( u_xlat2.xy);\n    u_xlat8.xy = (-(coord / max(size, float2(1.0))).xy) * (size).xy + u_xlat8.xy;\n    u_xlat15.x = dot(abs(u_xlat8.xy), float2(0.5, 0.866025388));\n    u_xlat8.x = max(abs(u_xlat8.x), u_xlat15.x);\n    u_xlat8.x = u_xlat8.x * _edge;\n    u_xlat15.x = u_xlat1.x * 0.0125000002 + -1.0;\n    u_xlat1.x = u_xlat1.x * 0.0125000002 + (-u_xlat15.x);\n    u_xlat8.x = u_xlat8.x * 1.15470052 + (-u_xlat15.x);\n    u_xlat1.x = float(1.0) / u_xlat1.x;\n    u_xlat1.x = u_xlat1.x * u_xlat8.x;\n    u_xlat1.x = clamp(u_xlat1.x, 0.0, 1.0);\n    u_xlat8.x = u_xlat1.x * -2.0 + 3.0;\n    u_xlat1.x = u_xlat1.x * u_xlat1.x;\n    u_xlat1.x = (-u_xlat8.x) * u_xlat1.x + 1.0;\n    u_xlat8.x = (-u_xlat1.x) + 1.0;\n    u_xlat3 = u_xlat8.xxxx * _edge_color;\n    u_xlat3 = u_xlat0.wwww * u_xlat3;\n    u_xlat1 = u_xlat2 * u_xlat1.xxxx + u_xlat3;\n    u_xlat2.x = (-_blend) + 1.0;\n    u_xlat1 = u_xlat1 * float4(float4(_blend, _blend, _blend, _blend));\n    u_xlat1 = u_xlat0 * u_xlat2.xxxx + u_xlat1;\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb2.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat3 = (u_xlatb2.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat1;\n        u_xlat4 = float4(1.0))).xy);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat0 = u_xlat0 * u_xlat5;\n        u_xlat0 = u_xlat3 * u_xlat4 + u_xlat0;\n        u_xlat2.x = u_xlat4.x * u_xlat0.w;\n        _fragColor.w = (u_xlatb2.y) ? u_xlat2.x : u_xlat0.w;\n        _fragColor.xyz = u_xlat0.xyz;\n    } else {\n        _fragColor = u_xlat1;\n    }\n    return _premul(_fragColor);\n}"
+}

@@ -1,0 +1,87 @@
+{
+ "id": "nvfillassetstoregrid2",
+ "name": "Fill Assetstore Grid2 (NV)",
+ "category": "other",
+ "description": "NodeVideo effect 'NodeVideo/Fill_AssetStore_grid2', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_use_inner_mask",
+   "label": "Use Inner Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_b_clip_mask",
+   "label": "B Clip Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_show_inner_mask",
+   "label": "Show Inner Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_position",
+   "label": "Position",
+   "type": "point",
+   "default": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "_spacing",
+   "label": "Spacing",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "_width",
+   "label": "Width",
+   "type": "float",
+   "default": 0.005,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "_smoothing",
+   "label": "Smoothing",
+   "type": "float",
+   "default": 0.05,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_color",
+   "label": "Color",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "_blend_mode",
+   "label": "Blend Mode",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float2 _position;\nuniform float _spacing;\nuniform float _width;\nuniform float _smoothing;\nlayout(color) uniform half4 _color;\nuniform float _blend_mode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\nfloat4 u_xlat0;\nfloat4 u_xlat1;\nbool u_xlatb1;\nfloat4 u_xlat2;\nbvec2 u_xlatb2;\nfloat4 u_xlat3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat u_xlat7;\nfloat2 u_xlat14;\nbvec2 u_xlatb14;\nfloat2 u_xlat15;\nfloat u_xlat19;\nfloat u_xlat20;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat1.xyz = _color.xyz * float3(0.305306017, 0.305306017, 0.305306017) + float3(0.682171106, 0.682171106, 0.682171106);\n    u_xlat1.xyz = _color.xyz * u_xlat1.xyz + float3(0.0125228781, 0.0125228781, 0.0125228781);\n    u_xlat1.xyz = u_xlat1.xyz * _color.xyz;\n    u_xlat19 = (coord / max(size, float2(1.0))).x;\n    u_xlat19 = u_xlat19 + -0.5;\n    u_xlat2.x = (size).x / (size).y;\n    u_xlat2.x = u_xlat19 * u_xlat2.x;\n    u_xlat2.y = (-(coord / max(size, float2(1.0))).y) + 0.5;\n    u_xlat2.xy = u_xlat2.xy + (-_position.xy);\n    u_xlat2.xy = abs(u_xlat2.xy) / float2(float2(_spacing, _spacing));\n    u_xlatb14.xy = greaterThanEqual(u_xlat2.xyxy, (-u_xlat2.xyxy)).xy;\n    u_xlat2.xy = fract(abs(u_xlat2.xy));\n    {\n        float4 hlslcc_movcTemp = u_xlat2;\n        hlslcc_movcTemp.x = (u_xlatb14.x) ? u_xlat2.x : (-u_xlat2.x);\n        hlslcc_movcTemp.y = (u_xlatb14.y) ? u_xlat2.y : (-u_xlat2.y);\n        u_xlat2 = hlslcc_movcTemp;\n    }\n    u_xlat2.xy = u_xlat2.xy * float2(float2(_spacing, _spacing));\n    u_xlat2.xy = u_xlat2.xy / float2(float2(_spacing, _spacing));\n    u_xlat2.xy = u_xlat2.xy + float2(-0.5, -0.5);\n    u_xlat2.xy = -abs(u_xlat2.xy) * float2(2.0, 2.0) + float2(1.0, 1.0);\n    u_xlat19 = _width / _spacing;\n    u_xlat19 = clamp(u_xlat19, 0.0, 1.0);\n    u_xlat14.x = u_xlat19 * _smoothing;\n    u_xlat20 = u_xlat19 * 0.5;\n    u_xlat20 = max(u_xlat20, u_xlat14.x);\n    u_xlat3.xy = float2(float2(_width, _width)) + float2(-0.0120000001, -0.00600000005);\n    u_xlat3.xy = u_xlat3.xy * float2(-499.999908, -999.999817);\n    u_xlat3.xy = clamp(u_xlat3.xy, 0.0, 1.0);\n    u_xlat15.xy = u_xlat3.xy * float2(-2.0, -2.0) + float2(3.0, 3.0);\n    u_xlat3.xy = u_xlat3.xy * u_xlat3.xy;\n    u_xlat3.xy = u_xlat3.xy * u_xlat15.xy;\n    u_xlat20 = (-u_xlat19) * _smoothing + u_xlat20;\n    u_xlat14.x = u_xlat3.x * u_xlat20 + u_xlat14.x;\n    u_xlat20 = max(u_xlat19, u_xlat14.x);\n    u_xlat20 = (-u_xlat14.x) + u_xlat20;\n    u_xlat14.x = u_xlat3.y * u_xlat20 + u_xlat14.x;\n    u_xlat19 = (-u_xlat19) + 1.0;\n    u_xlat20 = (-u_xlat14.x) + u_xlat19;\n    u_xlat19 = u_xlat14.x + u_xlat19;\n    u_xlat19 = (-u_xlat20) + u_xlat19;\n    u_xlat2.xy = (-float2(u_xlat20)) + u_xlat2.xy;\n    u_xlat19 = float(1.0) / u_xlat19;\n    u_xlat2.xy = float2(u_xlat19) * u_xlat2.xy;\n    u_xlat2.xy = clamp(u_xlat2.xy, 0.0, 1.0);\n    u_xlat14.xy = u_xlat2.xy * float2(-2.0, -2.0) + float2(3.0, 3.0);\n    u_xlat2.xy = u_xlat2.xy * u_xlat2.xy;\n    u_xlat2.xy = u_xlat2.xy * u_xlat14.xy;\n    u_xlat19 = max(u_xlat2.y, u_xlat2.x);\n    u_xlat2.xyz = float3(u_xlat19) * u_xlat1.xyz;\n    u_xlat2.w = u_xlat19 * _color.w;\n    u_xlatb1 = int(_blend_mode)==1;\n    u_xlat3 = u_xlat0 * u_xlat2;\n    u_xlat7 = (-u_xlat2.w) * u_xlat0.w + 1.0;\n    u_xlat4 = u_xlat0 * float4(u_xlat7);\n    u_xlat4 = u_xlat2 * u_xlat3.wwww + u_xlat4;\n    u_xlat1 = (bool(u_xlatb1)) ? u_xlat3 : u_xlat4;\n    u_xlat3.xyz = u_xlat2.xyz;\n    u_xlat1 = (int(_blend_mode) != 0) ? u_xlat1 : u_xlat3;\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb2.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat3 = (u_xlatb2.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat1;\n        u_xlat4 = float4(1.0))).xy);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat0 = u_xlat0 * u_xlat5;\n        u_xlat0 = u_xlat3 * u_xlat4 + u_xlat0;\n        u_xlat2.x = u_xlat4.x * u_xlat0.w;\n        _fragColor.w = (u_xlatb2.y) ? u_xlat2.x : u_xlat0.w;\n        _fragColor.xyz = u_xlat0.xyz;\n    } else {\n        _fragColor = u_xlat1;\n    }\n    return _premul(_fragColor);\n}"
+}

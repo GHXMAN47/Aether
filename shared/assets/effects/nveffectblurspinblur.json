@@ -1,0 +1,63 @@
+{
+ "id": "nveffectblurspinblur",
+ "name": "Effect Blur Spin Blur (NV)",
+ "category": "blur",
+ "description": "NodeVideo effect 'NodeVideo/Effect_Blur_spin_blur', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_use_inner_mask",
+   "label": "Use Inner Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_b_clip_mask",
+   "label": "B Clip Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_show_inner_mask",
+   "label": "Show Inner Mask",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 1.0
+  },
+  {
+   "id": "_center",
+   "label": "Center",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "_angle",
+   "label": "Angle",
+   "type": "float",
+   "default": 40.0,
+   "min": 0.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "_samples",
+   "label": "Samples",
+   "type": "float",
+   "default": 100.0,
+   "min": 1.0,
+   "max": 128.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _use_inner_mask;\nuniform float _b_clip_mask;\nuniform float _show_inner_mask;\nuniform float2 _center;\nuniform float _angle;\nuniform float _samples;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\nfloat4 u_xlat0;\nfloat4 u_xlat1;\nfloat4 u_xlat2;\nbvec2 u_xlatb2;\nfloat4 u_xlat3;\nint u_xlati3;\nfloat4 u_xlat4;\nfloat4 u_xlat5;\nfloat3 u_xlat6;\nfloat u_xlat7;\nfloat2 u_xlat10;\nbool u_xlatb10;\nfloat u_xlat21;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy + (-_center.xy);\n    u_xlat21 = (size).y / (size).x;\n    u_xlat0.z = u_xlat21 * u_xlat0.y;\n    u_xlat7 = _angle * 0.0174532998;\n    u_xlat1 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat21 = float(int(_samples));\n    u_xlat2 = u_xlat1;\n    for(int u_xlati_loop_1 = 1 ; u_xlati_loop_1<int(_samples) ; u_xlati_loop_1++)\n    {\n        u_xlat10.x = float(u_xlati_loop_1);\n        u_xlat10.x = u_xlat7 * u_xlat10.x;\n        u_xlat10.x = u_xlat10.x / u_xlat21;\n        u_xlat10.x = (-_angle) * 0.00872664992 + u_xlat10.x;\n        u_xlat4.x = sin(u_xlat10.x);\n        u_xlat5.x = cos(u_xlat10.x);\n        u_xlat6.x = (-u_xlat4.x);\n        u_xlat6.y = u_xlat5.x;\n        u_xlat5.x = dot(u_xlat6.yx, u_xlat0.xz);\n        u_xlat6.z = u_xlat4.x;\n        u_xlat10.x = dot(u_xlat6.zy, u_xlat0.xz);\n        u_xlat10.x = u_xlat10.x * (size).x;\n        u_xlat5.y = u_xlat10.x / (size).y;\n        u_xlat10.xy = u_xlat5.xy + _center.xy;\n        u_xlat4 = _sample( u_xlat10.xy);\n        u_xlat2 = u_xlat2 + u_xlat4;\n    }\n    u_xlat0 = u_xlat2 / float4(u_xlat21);\n    if(int(_use_inner_mask) != 0) {\n        u_xlatb2.xy = equal(int4(int(_show_inner_mask), int(_b_clip_mask), int(_show_inner_mask), int(_show_inner_mask)), int4(1, 1, 0, 0)).xy;\n        u_xlat3 = (u_xlatb2.x) ? float4(1.0, 0.0, 1.0, 1.0) : u_xlat0;\n        u_xlat4 = float4(1.0))).xy);\n        u_xlat5 = (-u_xlat4) + float4(1.0, 1.0, 1.0, 1.0);\n        u_xlat1 = u_xlat1 * u_xlat5;\n        u_xlat1 = u_xlat3 * u_xlat4 + u_xlat1;\n        u_xlat2.x = u_xlat4.x * u_xlat1.w;\n        _fragColor.w = (u_xlatb2.y) ? u_xlat2.x : u_xlat1.w;\n        _fragColor.xyz = u_xlat1.xyz;\n    } else {\n        _fragColor = u_xlat0;\n    }\n    return _premul(_fragColor);\n}"
+}

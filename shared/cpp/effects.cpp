@@ -1241,7 +1241,8 @@ std::string EffectRuntime::load(const std::string& xml) {
             if (!image) return fail("shader error: bad image " + std::string(name));
             d.images[name] = std::move(image);
         }
-        if (added) {
+        const bool hasPasses = std::any_of(root->children.begin(), root->children.end(), [](const auto& c) { return c->name == "pass"; });
+        if (added || hasPasses) {
             for (const auto& c : root->children) {
                 if (c->name != "pass") continue;
                 Pass p;
@@ -1268,7 +1269,7 @@ std::string EffectRuntime::load(const std::string& xml) {
         const std::string error = compile(sksl, &shader);
         if (!shader) return fail(error);
         if (!shader->findChild("image")) return fail("shader error: no 'uniform shader image'");
-        if ((added || !d.images.empty()) && !reads(*shader)) return fail("shader error: unknown shader input");
+        if ((added || hasPasses || !d.images.empty()) && !reads(*shader)) return fail("shader error: unknown shader input");
         d.brightPass = shader->findChild("bright") != nullptr;
         d.plainBlur = shader->findChild("blurred") != nullptr;
         d.wide = shader->findChild("wide") != nullptr && shader->findChild("wider") != nullptr;

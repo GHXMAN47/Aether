@@ -2,7 +2,7 @@
  "id": "blurrsmear",
  "name": "Smear (Blurrr)",
  "category": "blur",
- "description": "Long one-sided directional trail — motion smear.",
+ "description": "Long one-sided directional trail \u2014 motion smear.",
  "params": [
   {
    "id": "comprimento",
@@ -15,7 +15,7 @@
   },
   {
    "id": "angle",
-   "label": "Ângulo",
+   "label": "\u00c2ngulo",
    "type": "float",
    "default": 0.0,
    "min": 0.0,
@@ -41,5 +41,5 @@
    "step": 0.1
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float comprimento;\nuniform float angle;\nuniform float samples;\nuniform float falloff;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float PI = 3.14159265;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 o = _sample( (coord / max(size, float2(1.0))));\n    if (comprimento <= 0.0) { _fragColor = o; return _premul(_fragColor); }\n    int n = int(clamp(samples, float(4), float(48)));\n    float a = angle * PI / 180.0;\n    float2 d = float2(cos(a), sin(a));\n    d.x /= max(acAspect, 1e-4);\n\n    float4 soma = float4(0.0);\n    float peso = 0.0;\n    for (int i = 0; i <= 48; i++) {\n        if (i > n) break;\n        float t = float(i) / float(n);\n        float w = pow(1.0 - t, falloff);\n        float2 uv = (coord / max(size, float2(1.0))) - d * comprimento * t;\n        soma += _sample( uv) * w;\n        peso += w;\n    }\n    _fragColor = soma / max(peso, 1e-4);\n    return _premul(_fragColor);\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float comprimento;\nuniform float angle;\nuniform float samples;\nuniform float falloff;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float PI = 3.14159265;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 o = _sample( (coord / max(size, float2(1.0))));\n    if (comprimento <= 0.0) { _fragColor = o; return _premul(_fragColor); }\n    int n = int(clamp(samples, float(4), float(48)));\n    float a = angle * PI / 180.0;\n    float2 d = float2(cos(a), sin(a));\n    d.x /= max((size.x / max(size.y, 1.0)), 1e-4);\n\n    float4 soma = float4(0.0);\n    float peso = 0.0;\n    for (int i = 0; i <= 48; i++) {\n        if (i > n) break;\n        float t = float(i) / float(n);\n        float w = pow(1.0 - t, falloff);\n        float2 uv = (coord / max(size, float2(1.0))) - d * comprimento * t;\n        soma += _sample( uv) * w;\n        peso += w;\n    }\n    _fragColor = soma / max(peso, 1e-4);\n    return _premul(_fragColor);\n}"
 }

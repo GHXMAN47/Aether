@@ -1,0 +1,72 @@
+{
+ "id": "novasplitblur",
+ "name": "Split Blur",
+ "category": "blur",
+ "description": "A blur that splits into copies around each pixel, turning kaleidoscopic at higher strength.",
+ "params": [
+  {
+   "id": "blurLevel",
+   "label": "Nível de desfoque",
+   "type": "float",
+   "default": 24.0,
+   "min": 0.0,
+   "max": 120.0,
+   "step": 0.5
+  },
+  {
+   "id": "splitCount",
+   "label": "Quantidade de divisões",
+   "type": "float",
+   "default": 6.0,
+   "min": 2.0,
+   "max": 12.0,
+   "step": 1.0
+  },
+  {
+   "id": "splitsRotation",
+   "label": "Rotação das divisões",
+   "type": "float",
+   "default": 0.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "blend",
+   "label": "Mistura com original",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "curveAmount",
+   "label": "Curva (brilho → distância)",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "twirlAngle",
+   "label": "Giro progressivo",
+   "type": "float",
+   "default": 0.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "colorSplit",
+   "label": "Separação de cor (fase RGB)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float blurLevel;\nuniform float splitCount;\nuniform float splitsRotation;\nuniform float blend;\nuniform float curveAmount;\nuniform float twirlAngle;\nuniform float colorSplit;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int MAX_SPLITS = 12;\nconst float TAU = 6.28318530718;\nconst float3 LUMA = float3(0.2126, 0.7152, 0.0722);\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    if (blurLevel <= 0.0) {\n        _fragColor = original;\n        return _premul(_fragColor);\n    }\n\n    // O brilho do PRÓPRIO pixel decide o quanto ele se espalha — é a \"Curve\"\n    // do plugin: sem ela, o efeito seria só um desfoque radial comum.\n    float4 originSample = _sample( (coord / max(size, float2(1.0))));\n    float lum = clamp(dot(originSample.rgb, LUMA), 0.0, 1.0);\n    float curved = pow(lum, max(curveAmount, 0.01));\n\n    // Em pixels da COMPOSIÇÃO: 1.0 converte para o buffer, e a\n    // prévia reduzida (Auto da tela, play) fica do tamanho da exportação.\n    float distPx = blurLevel * curved * 1.0;\n\n    float splitCountF = max(splitCount, 1.0);\n    float baseAngle = radians(splitsRotation);\n    // O giro cresce com a própria distância: pixels que mal se movem quase\n    // não torcem, e os que se espalham bastante ganham a torção cheia — é o\n    // que dá o ar \"pintado à mão\" em vez de uma rotação fixa e mecânica.\n    float twirl = radians(twirlAngle) * curved;\n\n    float3 colorSum = float3(0.0);\n    float alphaSum = 0.0;\n    float countSum = 0.0;\n\n    for (int i = 0; i < MAX_SPLITS; i++) {\n        // Decisão igual para todo pixel do quadro (só depende de splitCount\n        // e do índice do laço) — não é a \"contagem variável\" que o GLSL ES\n        // 3.00 recusa em alguns drivers, então o `continue` é seguro aqui.\n        if (float(i) + 0.5 >= splitCountF) continue;\n\n        float angle = TAU * float(i) / splitCountF + baseAngle + twirl;\n        float2 dir = float2(cos(angle), sin(angle));\n        // Deslocamento medido em PIXELS da tela, não em UV — por isso dir é\n        // multiplicado por (1.0 / max(size, float2(1.0))) por eixo (mesma conta de rgb-split.xml\n        // e gaussian-blur.xml), e não por um fator de aspecto separado.\n        float2 offsetUv = dir * distPx * (1.0 / max(size, float2(1.0)));\n\n        float2 uv = (coord / max(size, float2(1.0))) + offsetUv;\n        float4 tap = _sample( uv);\n\n        // \"Curve Phase Split\": desloca a fase de R e B um pouco mais/menos\n        // que o G, dando uma franja de cor na borda das cópias.\n        if (colorSplit > 0.0) {\n            float2 rUv = (coord / max(size, float2(1.0))) + offsetUv * (1.0 + colorSplit * 0.2);\n            float2 bUv = (coord / max(size, float2(1.0))) + offsetUv * (1.0 - colorSplit * 0.2);\n            tap.r = _sample( rUv).r;\n            tap.b = _sample( bUv).b;\n        }\n\n        // Soma ponderada pelo próprio alfa: pixel transparente não deveria\n        // puxar a média para preto (mesma lógica do borrarDirecao em\n        // lens-blur.xml).\n        colorSum += tap.rgb * tap.a;\n        alphaSum += tap.a;\n        countSum += 1.0;\n    }\n\n    float3 blurredColor = colorSum / max(alphaSum, 1e-4);\n    float blurredAlpha = alphaSum / max(countSum, 1.0);\n    float4 blurred = float4(blurredColor, blurredAlpha);\n\n    _fragColor = mix(original, blurred, blend);\n    return _premul(_fragColor);\n}"
+}

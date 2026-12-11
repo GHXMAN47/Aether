@@ -1,0 +1,27 @@
+{
+ "id": "novamesclarcomooriginal",
+ "name": "Blend with Original",
+ "category": "drawing",
+ "description": "Composites the result of the effects above over the untouched layer, with a blend mode.",
+ "params": [
+  {
+   "id": "modo",
+   "label": "Modo de mesclagem",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "opacidade",
+   "label": "Opacidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float modo;\nuniform float opacidade;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 topo = _sample( (coord / max(size, float2(1.0))));\n    float4 base = _sample( (coord / max(size, float2(1.0))));\n\n    // A opacidade entra no alfa do que vem de cima: a 0 sobra a camada crua, e\n    // no caminho é a mesma conta de uma camada com opacidade no AM e no Nova.\n    float as_ = topo.a * clamp(opacidade, 0.0, 1.0);\n    float ab = base.a;\n\n    // A composição do W3C, a mesma da mesclagem de camada e da de efeito.\n    float3 mesclado = mesclarComoACamada(modo, base.rgb, topo.rgb);\n    float a = as_ + ab * (1.0 - as_);\n    float3 cor = as_ * (1.0 - ab) * topo.rgb\n             + as_ * ab * mesclado\n             + (1.0 - as_) * ab * base.rgb;\n\n    _fragColor = a > 0.0 ? float4(clamp(cor / a, 0.0, 1.0), a) : float4(0.0);\n    return _premul(_fragColor);\n}"
+}

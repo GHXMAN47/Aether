@@ -24,7 +24,7 @@
   },
   {
    "id": "amp",
-   "label": "Ondulação",
+   "label": "Ondula\u00e7\u00e3o",
    "type": "float",
    "default": 0.22,
    "min": 0.0,
@@ -33,7 +33,7 @@
   },
   {
    "id": "freq",
-   "label": "Escala do ruído",
+   "label": "Escala do ru\u00eddo",
    "type": "float",
    "default": 1.6,
    "min": 0.2,
@@ -81,7 +81,7 @@
   },
   {
    "id": "rot",
-   "label": "Rotação",
+   "label": "Rota\u00e7\u00e3o",
    "type": "float",
    "default": 0.0,
    "min": -180.0,
@@ -108,7 +108,7 @@
   },
   {
    "id": "varia",
-   "label": "Variação entre linhas",
+   "label": "Varia\u00e7\u00e3o entre linhas",
    "type": "float",
    "default": 0.5,
    "min": 0.0,
@@ -126,7 +126,7 @@
   },
   {
    "id": "gradDir",
-   "label": "Direção do gradiente",
+   "label": "Dire\u00e7\u00e3o do gradiente",
    "type": "choice",
    "default": 0,
    "options": [
@@ -134,5 +134,5 @@
    ]
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float lines;\nuniform float thick;\nuniform float amp;\nuniform float freq;\nuniform float spd;\nlayout(color) uniform half4 colA;\nlayout(color) uniform half4 colB;\nuniform float glowAmt;\nuniform float bgOpacity;\nuniform float rot;\nuniform float taper;\nuniform float soft;\nuniform float varia;\nuniform float seed;\nuniform float gradDir;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat fh(float2 p) {\n    return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);\n}\n\n// Ruído de valor suave. Barato: quatro hashes e uma mistura.\nfloat vnoise(float2 p) {\n    float2 i = floor(p);\n    float2 f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    float a = fh(i);\n    float b = fh(i + float2(1.0, 0.0));\n    float c = fh(i + float2(0.0, 1.0));\n    float d = fh(i + float2(1.0, 1.0));\n    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 base = _sample( (coord / max(size, float2(1.0))));\n\n    // Centro da imagem em 0, altura de -0.5..0.5, largura corrigida pelo aspecto.\n    float2 p = ((coord / max(size, float2(1.0))) - 0.5) * float2(acAspect, 1.0);\n\n    float ca = cos(radians(rot));\n    float sa = sin(radians(rot));\n    p = float2(ca * p.x - sa * p.y, sa * p.x + ca * p.y);\n\n    float t = acTime * spd + seed * 3.7;\n\n    // Distorção: UMA vez na coordenada, não uma por linha.\n    // Rascunho (play/arraste) usa 2 oitavas; parado e exportação, as 3.\n    int oct = (acRascunho == 1) ? 2 : 3;\n    float disp = 0.0;\n    float amplitude = 0.5;\n    float f = freq;\n    float norm = 0.0;\n    for (int i = 0; i < 3; i++) {\n        if (i >= oct) break;\n        float2 q = float2(p.x * f + t * 0.35, p.y * f * 0.5 + t * 0.2 + float(i) * 7.3);\n        disp += (vnoise(q) - 0.5) * 2.0 * amplitude;\n        norm += amplitude;\n        f *= 2.0;\n        amplitude *= 0.5;\n    }\n    disp = disp / max(norm, 0.0001);\n\n    float y = p.y + disp * amp;\n\n    // Índice contínuo da linha e distância (em espaçamentos) até a mais próxima.\n    float n = max(lines, 1.0);\n    float u = (y + 0.5) * n;\n    float cell = floor(u);\n    float dist = abs(u - cell - 0.5);   // 0 no eixo da linha, 0.5 entre duas linhas\n\n    // Afinamento nas pontas: 1 no meio da largura, 0 nas bordas.\n    float xn = clamp(p.x / max(0.5 * acAspect, 0.0001), -1.0, 1.0);\n    float env = mix(1.0, max(1.0 - xn * xn, 0.0), taper);\n\n    // Espessura individual de cada linha (hash do índice, estável no tempo).\n    float rnd = fh(float2(cell, seed + 1.0));\n    float half_w = thick * 0.5 * env * (1.0 - varia * 0.7 * rnd);\n\n    float sw = max(soft, 0.001) * 0.5;\n    float core = 1.0 - smoothstep(half_w - sw, half_w + sw, dist);\n    core *= step(0.0005, half_w);\n\n    // Brilho: cai exponencialmente a partir da borda da linha.\n    float halo = glowAmt * exp(-max(dist - half_w, 0.0) * 9.0) * env * 0.5;\n\n    // Gradiente de cor.\n    float gLine = clamp(u / n, 0.0, 1.0);\n    float gAlong = clamp(xn * 0.5 + 0.5, 0.0, 1.0);\n    float g = gLine;\n    if (gradDir == 1) g = gAlong;\n    else if (gradDir == 2) g = 0.5 * (gLine + gAlong);\n    float3 lineCol = mix(colA.rgb, colB.rgb, g);\n\n    float la = clamp(core + halo * 0.6, 0.0, 1.0);\n    float3 lineRgb = lineCol * (core + halo);\n\n    // Composição sobre o fundo (cor direta, alfa direto).\n    float ba = base.a * bgOpacity;\n    float outA = la + ba * (1.0 - la);\n    float3 rgb = (min(lineRgb, float3(1.5)) * la + base.rgb * ba * (1.0 - la)) / max(outA, 0.0001);\n    // O brilho pode passar de 1 no núcleo; o buffer clampa, então a luz \"estoura\" para o branco de forma natural.\n    _fragColor = float4(rgb, outA);\n    return _premul(_fragColor);\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float lines;\nuniform float thick;\nuniform float amp;\nuniform float freq;\nuniform float spd;\nlayout(color) uniform half4 colA;\nlayout(color) uniform half4 colB;\nuniform float glowAmt;\nuniform float bgOpacity;\nuniform float rot;\nuniform float taper;\nuniform float soft;\nuniform float varia;\nuniform float seed;\nuniform float gradDir;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat fh(float2 p) {\n    return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);\n}\n\n// Ru\u00eddo de valor suave. Barato: quatro hashes e uma mistura.\nfloat vnoise(float2 p) {\n    float2 i = floor(p);\n    float2 f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    float a = fh(i);\n    float b = fh(i + float2(1.0, 0.0));\n    float c = fh(i + float2(0.0, 1.0));\n    float d = fh(i + float2(1.0, 1.0));\n    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 base = _sample( (coord / max(size, float2(1.0))));\n\n    // Centro da imagem em 0, altura de -0.5..0.5, largura corrigida pelo aspecto.\n    float2 p = ((coord / max(size, float2(1.0))) - 0.5) * float2((size.x / max(size.y, 1.0)), 1.0);\n\n    float ca = cos(radians(rot));\n    float sa = sin(radians(rot));\n    p = float2(ca * p.x - sa * p.y, sa * p.x + ca * p.y);\n\n    float t = time * spd + seed * 3.7;\n\n    // Distor\u00e7\u00e3o: UMA vez na coordenada, n\u00e3o uma por linha.\n    // Rascunho (play/arraste) usa 2 oitavas; parado e exporta\u00e7\u00e3o, as 3.\n    int oct = (0 == 1) ? 2 : 3;\n    float disp = 0.0;\n    float amplitude = 0.5;\n    float f = freq;\n    float norm = 0.0;\n    for (int i = 0; i < 3; i++) {\n        if (i >= oct) break;\n        float2 q = float2(p.x * f + t * 0.35, p.y * f * 0.5 + t * 0.2 + float(i) * 7.3);\n        disp += (vnoise(q) - 0.5) * 2.0 * amplitude;\n        norm += amplitude;\n        f *= 2.0;\n        amplitude *= 0.5;\n    }\n    disp = disp / max(norm, 0.0001);\n\n    float y = p.y + disp * amp;\n\n    // \u00cdndice cont\u00ednuo da linha e dist\u00e2ncia (em espa\u00e7amentos) at\u00e9 a mais pr\u00f3xima.\n    float n = max(lines, 1.0);\n    float u = (y + 0.5) * n;\n    float cell = floor(u);\n    float dist = abs(u - cell - 0.5);   // 0 no eixo da linha, 0.5 entre duas linhas\n\n    // Afinamento nas pontas: 1 no meio da largura, 0 nas bordas.\n    float xn = clamp(p.x / max(0.5 * (size.x / max(size.y, 1.0)), 0.0001), -1.0, 1.0);\n    float env = mix(1.0, max(1.0 - xn * xn, 0.0), taper);\n\n    // Espessura individual de cada linha (hash do \u00edndice, est\u00e1vel no tempo).\n    float rnd = fh(float2(cell, seed + 1.0));\n    float half_w = thick * 0.5 * env * (1.0 - varia * 0.7 * rnd);\n\n    float sw = max(soft, 0.001) * 0.5;\n    float core = 1.0 - smoothstep(half_w - sw, half_w + sw, dist);\n    core *= step(0.0005, half_w);\n\n    // Brilho: cai exponencialmente a partir da borda da linha.\n    float halo = glowAmt * exp(-max(dist - half_w, 0.0) * 9.0) * env * 0.5;\n\n    // Gradiente de cor.\n    float gLine = clamp(u / n, 0.0, 1.0);\n    float gAlong = clamp(xn * 0.5 + 0.5, 0.0, 1.0);\n    float g = gLine;\n    if (gradDir == 1) g = gAlong;\n    else if (gradDir == 2) g = 0.5 * (gLine + gAlong);\n    float3 lineCol = mix(colA.rgb, colB.rgb, g);\n\n    float la = clamp(core + halo * 0.6, 0.0, 1.0);\n    float3 lineRgb = lineCol * (core + halo);\n\n    // Composi\u00e7\u00e3o sobre o fundo (cor direta, alfa direto).\n    float ba = base.a * bgOpacity;\n    float outA = la + ba * (1.0 - la);\n    float3 rgb = (min(lineRgb, float3(1.5)) * la + base.rgb * ba * (1.0 - la)) / max(outA, 0.0001);\n    // O brilho pode passar de 1 no n\u00facleo; o buffer clampa, ent\u00e3o a luz \"estoura\" para o branco de forma natural.\n    _fragColor = float4(rgb, outA);\n    return _premul(_fragColor);\n}"
 }
