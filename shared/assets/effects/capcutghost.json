@@ -1,0 +1,27 @@
+{
+ "id": "capcutghost",
+ "name": "Ghost (CapCut)",
+ "category": "distort",
+ "description": "Three ghost echoes layered over the image.",
+ "params": [
+  {
+   "id": "offset",
+   "label": "Dist\u00e2ncia",
+   "type": "float",
+   "default": 0.015,
+   "min": 0.0,
+   "max": 0.1,
+   "step": 0.001
+  },
+  {
+   "id": "alpha",
+   "label": "Opacidade",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float offset;\nuniform float alpha;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 a = _sample( uv);\n    float4 r = _sample( uv - float2(offset, 0.0));\n    float4 g = _sample( uv - float2(offset * 2.0, offset));\n    float4 b = _sample( uv - float2(offset * 3.0, offset * 2.0));\n\n    float3 col = a.rgb;\n    col += r.rgb * float3(1.0, 0.3, 0.3) * alpha;\n    col += g.rgb * float3(0.3, 1.0, 0.3) * alpha * 0.7;\n    col += b.rgb * float3(0.3, 0.3, 1.0) * alpha * 0.5;\n    col = col / (1.0 + alpha * 1.5);\n\n    return _premul(float4(col, a.a));\n}"
+}

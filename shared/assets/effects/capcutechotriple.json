@@ -1,0 +1,27 @@
+{
+ "id": "capcutechotriple",
+ "name": "Triple Echo (CapCut)",
+ "category": "distort",
+ "description": "Three opposite echoes blended.",
+ "params": [
+  {
+   "id": "distancia",
+   "label": "Dist\u00e2ncia",
+   "type": "float",
+   "default": 0.03,
+   "min": 0.0,
+   "max": 0.15,
+   "step": 0.001
+  },
+  {
+   "id": "opacity",
+   "label": "Opacidade",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float distancia;\nuniform float opacity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 base = _sample( uv);\n    float4 e1 = _sample( clamp(uv + float2( distancia, 0.0), 0.0, 1.0));\n    float4 e2 = _sample( clamp(uv + float2(-distancia, 0.0), 0.0, 1.0));\n    float4 e3 = _sample( clamp(uv + float2(0.0,  distancia), 0.0, 1.0));\n    float3 col = base.rgb + (e1.rgb + e2.rgb + e3.rgb) * opacity / 3.0;\n    col /= 1.0 + opacity;\n    return _premul(float4(col, base.a));\n}"
+}

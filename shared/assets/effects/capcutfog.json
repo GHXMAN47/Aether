@@ -1,0 +1,42 @@
+{
+ "id": "capcutfog",
+ "name": "Fog (CapCut)",
+ "category": "distort",
+ "description": "Static grey fog overlay with vertical bias.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "fogColor",
+   "label": "Cor",
+   "type": "color",
+   "default": "#DEDEDE"
+  },
+  {
+   "id": "height",
+   "label": "Altura",
+   "type": "float",
+   "default": 0.5,
+   "min": -0.5,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "softness",
+   "label": "Suavidade",
+   "type": "float",
+   "default": 0.45,
+   "min": 0.05,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\nlayout(color) uniform half4 fogColor;\nuniform float height;\nuniform float softness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }\n\nfloat vnoise(float2 p) {\n    float2 i = floor(p);\n    float2 f = fract(p);\n    float2 u = f * f * (3.0 - 2.0 * f);\n    float a = hash(i);\n    float b = hash(i + float2(1.0, 0.0));\n    float c = hash(i + float2(0.0, 1.0));\n    float d = hash(i + float2(1.0, 1.0));\n    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\n\nfloat fbm(float2 p) {\n    return vnoise(p) * 0.5 + vnoise(p * 2.0) * 0.25 + vnoise(p * 4.0) * 0.125;\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 c = _sample( uv);\n    float n = fbm(uv * 4.0);\n    float band = smoothstep(height - softness, height + softness, 1.0 - uv.y);\n    float a = clamp(n * band * density, 0.0, 1.0);\n    return _premul(float4(mix(c.rgb, float3(fogColor.rgb), a), c.a));\n}"
+}

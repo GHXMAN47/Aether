@@ -1,0 +1,18 @@
+{
+ "id": "capcutkaleid8",
+ "name": "Kaleidoscope 8 (CapCut)",
+ "category": "distort",
+ "description": "Animated 8-segment kaleidoscope.",
+ "params": [
+  {
+   "id": "speed",
+   "label": "Rota\u00e7\u00e3o",
+   "type": "float",
+   "default": 0.3,
+   "min": -2.0,
+   "max": 2.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float speed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0))) - 0.5;\n    uv *= float2((size.x / max(size.y, 1.0)), 1.0);\n    float r = length(uv);\n    float a = atan(uv.y, uv.x) + time * speed;\n    float seg = 6.283 / 8.0;\n    a = mod(a, seg);\n    a = abs(a - seg * 0.5);\n    float2 p = float2(cos(a), sin(a)) * r;\n    p /= float2((size.x / max(size.y, 1.0)), 1.0);\n    p += 0.5;\n    return _premul(_sample( clamp(p, 0.0, 1.0)));\n}"
+}

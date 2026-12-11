@@ -1,0 +1,27 @@
+{
+ "id": "capcutfirework",
+ "name": "Firework (CapCut)",
+ "category": "distort",
+ "description": "Radial colored bursts.",
+ "params": [
+  {
+   "id": "rate",
+   "label": "Explos\u00f5es/seg",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.1,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "cellSize",
+   "label": "Tamanho",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.1,
+   "max": 0.8,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float rate;\nuniform float cellSize;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0))) * float2((size.x / max(size.y, 1.0)), 1.0);\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float3 col = src.rgb;\n\n    for (int i = 0; i < 3; i++) {\n        float fi = float(i);\n        float tseg = fract(time * rate + fi * 0.33);\n        float id = floor(time * rate + fi * 0.33);\n        float2 center = float2(hash(float2(id, fi)), hash(float2(id, fi + 7.0))) * float2((size.x / max(size.y, 1.0)), 1.0);\n        float age = tseg;\n        float3 fire = float3(hash(float2(id, 11.0 + fi)), hash(float2(id, 23.0 + fi)), hash(float2(id, 31.0 + fi))) * 0.7 + 0.3;\n\n        for (int p = 0; p < 24; p++) {\n            float a = float(p) / 24.0 * 6.283 + hash(float2(id, float(p))) * 0.3;\n            float r = age * cellSize;\n            float2 p_pos = center + float2(cos(a), sin(a)) * r;\n            p_pos.y -= age * age * 0.4;\n            float d = distance(uv, p_pos);\n            col += fire * smoothstep(0.012, 0.0, d) * (1.0 - age) * 1.5;\n        }\n    }\n    return _premul(float4(col, src.a));\n}"
+}
