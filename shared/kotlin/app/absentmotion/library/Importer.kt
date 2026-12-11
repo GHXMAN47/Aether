@@ -359,11 +359,12 @@ class Importer(
                 val uri = target.toURI().toString()
                 unpacked[name] = uri
                 byLeaf.putIfAbsent(fileName, uri)
+                byLeaf.putIfAbsent(fileName.lowercase(Locale.ROOT), uri)
             }
             val json = projectJson ?: throw ImportFailed(txt(R.string.library_err_no_project))
             val node = parseNovaJson(json, canRun) { ref ->
                 val norm = entryPath(ref)
-                unpacked[norm] ?: leaf(norm)?.let { byLeaf[it] }
+                unpacked[norm] ?: leaf(norm)?.let { byLeaf[it] ?: byLeaf[it.lowercase(Locale.ROOT)] }
             }
             checkScene(node)?.let { throw ImportFailed(it) }
             val report = add(id, node, emptyMap())

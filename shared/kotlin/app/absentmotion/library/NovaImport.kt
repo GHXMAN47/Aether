@@ -19,8 +19,8 @@ private val NovaExplicitEffectMap = mapOf(
     "nova.effect.deep_glow" to "absent.aedeepglow",
     "nova.effect.ae.deep_glow" to "absent.aedeepglow",
     "nova.effect.ae_deep_glow" to "absent.aedeepglow",
-    "nova.effect.ultramotion.pixel_explosion" to "absent.novatextexplosion",
-    "nova.effect.text_explosion" to "absent.novatextexplosion",
+    "nova.effect.ultramotion.pixel_explosion" to "absent.textexplosion",
+    "nova.effect.text_explosion" to "absent.textexplosion",
     "nova.effect.blurr.explosion" to "absent.novablurrexplosion",
     "nova.effect.stextureflux" to "absent.sapphiretextureflux",
     "nova.effect.sapphire.texture_flux" to "absent.sapphiretextureflux",
@@ -49,6 +49,23 @@ private val NovaExplicitEffectMap = mapOf(
     "nova.effect.tiles" to "absent.tiles",
     "nova.effect.swirl" to "absent.swirl",
     "nova.effect.pinch" to "absent.pinchbulge",
+    "pedg" to "absent.aedeepglow",
+    "sshake" to "absent.sapphireshake",
+    "stextureloops" to "absent.sapphiretextureloops",
+    "aefractalnoise" to "absent.novafractalnoise",
+    "aebevelalpha" to "absent.novabevelalpha",
+    "sscanlines" to "absent.sapphirescanlines",
+    "ssharpen" to "absent.sapphiresharpen",
+    "sglow" to "absent.sapphireglow",
+    "aehuesat" to "absent.aehuesaturation",
+    "mblooksmojo2" to "absent.mblooksmojoii",
+    "mblookslut" to "absent.mblookscolorista",
+    "mblookschromab" to "absent.mblookschromaticaberration",
+    "mblookstwostrip" to "absent.mblooks2stripprocess",
+    "smathops" to "absent.sapphiremathops",
+    "nodevideo-assetstore-flicker" to "absent.nvflicker",
+    "brightcontrast" to "absent.brightnesscontrast",
+    "amcopybackground" to "absent.backdrop",
 )
 
 private val NovaParamRenameMap = mapOf(
@@ -67,16 +84,18 @@ internal fun isNovaJson(text: String): Boolean {
 internal fun mapNovaEffectId(rawId: String, canRun: (String) -> Boolean): String {
     val lower = rawId.trim().lowercase(Locale.ROOT)
     if (lower.isEmpty()) return rawId
-    NovaExplicitEffectMap[lower]?.let { mapped ->
-        if (canRun(mapped)) return mapped
-    }
-    if (canRun(rawId)) return rawId
-    if (canRun("absent.$lower")) return "absent.$lower"
     val stripped = lower
         .removePrefix("nova.effect.")
         .removePrefix("nv.effect.")
         .removePrefix("com.novaeditor.effects.")
     val compact = stripped.replace(Regex("[^a-z0-9]"), "")
+    for (aliasKey in listOf(lower, stripped, compact)) {
+        NovaExplicitEffectMap[aliasKey]?.let { mapped ->
+            if (canRun(mapped)) return mapped
+        }
+    }
+    if (canRun(rawId)) return rawId
+    if (canRun("absent.$lower")) return "absent.$lower"
     val candidates = listOf(
         "absent.$compact",
         "absent.nova$compact",
@@ -98,15 +117,16 @@ internal fun mapNovaEffectId(rawId: String, canRun: (String) -> Boolean): String
             if (canRun(c)) return c
         }
     }
-    return NovaExplicitEffectMap[lower] ?: if (lower.startsWith("nova.effect.")) "absent.$compact" else rawId
+    return ""
 }
 
 internal fun mapNovaEffectsInScene(root: XmlNode, canRun: (String) -> Boolean): XmlNode {
-    fun rewrite(node: XmlNode): XmlNode {
-        val nextChildren = node.children.map(::rewrite)
+    fun rewrite(node: XmlNode): XmlNode? {
+        val nextChildren = node.children.mapNotNull(::rewrite)
         if (node.name != "effect") return node.copy(children = nextChildren)
-        val rawId = node["id"] ?: return node.copy(children = nextChildren)
+        val rawId = node["id"] ?: return null
         val mapped = mapNovaEffectId(rawId, canRun)
+        if (mapped.isEmpty() || !canRun(mapped)) return null
         val mappedChildren = nextChildren.map { child ->
             if (child.name == "property") {
                 val pName = child["name"]
@@ -117,7 +137,7 @@ internal fun mapNovaEffectsInScene(root: XmlNode, canRun: (String) -> Boolean): 
         return if (mapped == rawId && mappedChildren == nextChildren) node
         else node.with("id", mapped).copy(children = mappedChildren)
     }
-    return rewrite(root)
+    return rewrite(root) ?: root
 }
 
 internal fun parseNovaJson(
@@ -294,6 +314,7 @@ private fun buildNovaEffect(eff: JSONObject, layerStartMs: Int, layerSpanMs: Int
     val rawId = eff.optString("manifestId").ifBlank { eff.optString("id") }
     if (rawId.isBlank()) return null
     val mappedId = mapNovaEffectId(rawId, canRun)
+    if (mappedId.isEmpty() || !canRun(mappedId)) return null
     val values = eff.optJSONObject("values") ?: eff.optJSONObject("params")
     val props = ArrayList<XmlNode>()
     if (values != null) {

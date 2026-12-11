@@ -1553,6 +1553,7 @@ sk_sp<SkImageFilter> EffectRuntime::staged(const Definition& d, const LayerEffec
     const auto on = [&](const std::string& when, float above) { return when.empty() || Value(e, &d.defaults, when, 0, t, 0) > above; };
     const auto run = [&](const sk_sp<SkRuntimeEffect>& shader, const sk_sp<SkImageFilter>& input, const std::map<std::string, sk_sp<SkImageFilter>>& buffers,
                          int down) {
+        if (!shader) return input;
         const float s = 1.0f / down;
         const auto shrink = [&](sk_sp<SkImageFilter> x) { return down > 1 ? SkImageFilters::MatrixTransform(SkMatrix::Scale(s, s), linear, std::move(x)) : x; };
         SkRuntimeShaderBuilder b(shader);
@@ -1564,6 +1565,11 @@ sk_sp<SkImageFilter> EffectRuntime::staged(const Definition& d, const LayerEffec
             const auto picture = d.images.find(name);
             if (picture != d.images.end()) {
                 const sk_sp<SkImage> image = OnGpu(picture->second);
+                if (!image || image->width() <= 0 || image->height() <= 0) {
+                    names.push_back(child.name);
+                    inputs.push_back(nullptr);
+                    continue;
+                }
                 const SkMatrix unit = SkMatrix::Scale(1.0f / image->width(), 1.0f / image->height());
                 b.child(child.name) = image->makeShader(SkTileMode::kRepeat, SkTileMode::kRepeat, linear, &unit);
                 continue;
@@ -1591,7 +1597,7 @@ sk_sp<SkImageFilter> EffectRuntime::staged(const Definition& d, const LayerEffec
             }
             buffers[p.target] = std::move(out);
         }
-        if (on(d.when, d.above)) f = SkImageFilters::Crop(bounds, run(d.shader, f, buffers, 1));
+        if (on(d.when, d.above) && d.shader) f = SkImageFilters::Crop(bounds, run(d.shader, f, buffers, 1));
     }
     return f;
 }

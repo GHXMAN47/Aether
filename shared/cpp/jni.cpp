@@ -252,6 +252,7 @@ JNIEXPORT jint JNICALL JNI_FN(nativeRenderScene)(JNIEnv* env, jclass, jlong engi
                                                  jlong selectedId, jint handles, jboolean pixels, jint pixelDivisor,
                                                  jfloat gridSpacing, jint solo, jlongArray soloIds,
                                                  jfloatArray guides, jfloat refPx) {
+    if (!engine || !target) return 0;
     am::PreviewOptions view;
     view.pixels = pixels;
     view.pixelDivisor = pixelDivisor;
@@ -263,9 +264,11 @@ JNIEXPORT jint JNICALL JNI_FN(nativeRenderScene)(JNIEnv* env, jclass, jlong engi
         env->GetLongArrayRegion(soloIds, 0, (jsize)ids.size(), ids.data());
         view.ids.assign(ids.begin(), ids.end());
     }
-    std::vector<jfloat> g((size_t)env->GetArrayLength(guides));
-    env->GetFloatArrayRegion(guides, 0, (jsize)g.size(), g.data());
-    for (size_t i = 0; i + 2 < g.size(); i += 3) view.guides.push_back({g[i] != 0, g[i + 1], g[i + 2] != 0});
+    if (guides) {
+        std::vector<jfloat> g((size_t)env->GetArrayLength(guides));
+        env->GetFloatArrayRegion(guides, 0, (jsize)g.size(), g.data());
+        for (size_t i = 0; i + 2 < g.size(); i += 3) view.guides.push_back({g[i] != 0, g[i + 1], g[i + 2] != 0});
+    }
     return engineOf(engine)->renderScene(targetOf(target), timeMs, scale, dx, dy, (uint32_t)background,
                                          selectedId, handles, view);
 }
