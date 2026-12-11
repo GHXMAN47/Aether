@@ -3353,7 +3353,6 @@
     <string name="a11y_trim_end_to_playhead">Trim layer end to playhead</string>
     <string name="a11y_move_end_to_playhead">Move layer end to playhead</string>
     <string name="remap_layer_time">Layer time</string>
-    <string name="edit_panel_text_animator">Text Animator</string>
     <string name="edit_panel_3d_text">3D Text</string>
     <string name="layer_tool_3d_text">3D Text</string>
     <string name="three_d_text">3D Text</string>
