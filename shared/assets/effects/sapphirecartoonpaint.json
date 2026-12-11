@@ -1,0 +1,51 @@
+{
+ "id": "sapphirecartoonpaint",
+ "name": "S_CartoonPaint",
+ "category": "distort",
+ "description": "Sapphire's CartoonPaint: posterize + black outline + saturation boost, 2D animation style. APPROXIMATE.",
+ "params": [
+  {
+   "id": "levels",
+   "label": "Levels",
+   "type": "float",
+   "default": 5.0,
+   "min": 2.0,
+   "max": 20.0,
+   "step": 1.0
+  },
+  {
+   "id": "edgeWidth",
+   "label": "Edge Width",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "edgeThresh",
+   "label": "Edge Threshold",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "outlineColor",
+   "label": "Outline Color",
+   "type": "color",
+   "default": "#000000"
+  },
+  {
+   "id": "saturation",
+   "label": "Saturation",
+   "type": "float",
+   "default": 1.3,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float levels;\nuniform float edgeWidth;\nuniform float edgeThresh;\nlayout(color) uniform half4 outlineColor;\nuniform float saturation;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float a = src.a;\n    float3 reta = a > 0.0 ? src.rgb / a : float3(0.0);\n\n    // Posterize: arredonda cada canal para `levels` niveis.\n    float L = max(levels, 2.0);\n    float3 post = floor(reta * L + 0.5) / L;\n\n    // Boost de saturacao.\n    float lm = luma(post);\n    post = mix(float3(lm), post, clamp(saturation, 0.0, 3.0));\n\n    // Sobel para o contorno.\n    float px = (1.0 / max(size.x, 1.0)) * max(edgeWidth, 0.0);\n    float py = (1.0 / max(size.y, 1.0)) * max(edgeWidth, 0.0);\n    float l00 = luma(_sample( (coord / max(size, float2(1.0))) + float2(-px, -py)).rgb);\n    float l10 = luma(_sample( (coord / max(size, float2(1.0))) + float2( 0.0, -py)).rgb);\n    float l20 = luma(_sample( (coord / max(size, float2(1.0))) + float2( px, -py)).rgb);\n    float l01 = luma(_sample( (coord / max(size, float2(1.0))) + float2(-px,  0.0)).rgb);\n    float l21 = luma(_sample( (coord / max(size, float2(1.0))) + float2( px,  0.0)).rgb);\n    float l02 = luma(_sample( (coord / max(size, float2(1.0))) + float2(-px,  py)).rgb);\n    float l12 = luma(_sample( (coord / max(size, float2(1.0))) + float2( 0.0,  py)).rgb);\n    float l22 = luma(_sample( (coord / max(size, float2(1.0))) + float2( px,  py)).rgb);\n    float gx = -l00 - 2.0 * l01 - l02 + l20 + 2.0 * l21 + l22;\n    float gy = -l00 - 2.0 * l10 - l20 + l02 + 2.0 * l12 + l22;\n    float edge = smoothstep(edgeThresh, edgeThresh + 0.1, sqrt(gx * gx + gy * gy));\n\n    float3 saida = mix(post, float3(outlineColor.rgb), edge);\n    return _premul(float4(saida * a, a));\n}"
+}

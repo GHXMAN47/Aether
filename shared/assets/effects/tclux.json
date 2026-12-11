@@ -1,0 +1,125 @@
+{
+ "id": "tclux",
+ "name": "Lux",
+ "category": "procedural",
+ "description": "Volumetric light beam with animated haze from source to target. Inspired by Trapcode Lux (2D).",
+ "params": [
+  {
+   "id": "lightPos",
+   "label": "Light Position",
+   "type": "point",
+   "default": [
+    0.5,
+    -0.05
+   ]
+  },
+  {
+   "id": "targetPos",
+   "label": "Target",
+   "type": "point",
+   "default": [
+    0.5,
+    0.9
+   ]
+  },
+  {
+   "id": "coneAngle",
+   "label": "Cone Angle",
+   "type": "float",
+   "default": 30.0,
+   "min": 1.0,
+   "max": 120.0,
+   "step": 0.5
+  },
+  {
+   "id": "beamLength",
+   "label": "Beam Length (% height)",
+   "type": "float",
+   "default": 120.0,
+   "min": 10.0,
+   "max": 400.0,
+   "step": 1.0
+  },
+  {
+   "id": "falloff",
+   "label": "Falloff",
+   "type": "float",
+   "default": 50.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "sourceSize",
+   "label": "Source Size (% height)",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.1
+  },
+  {
+   "id": "sourceGlow",
+   "label": "Source Glow",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "lightColor",
+   "label": "Color",
+   "type": "color",
+   "default": "#FFF1CC"
+  },
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "hazeAmount",
+   "label": "Haze %",
+   "type": "float",
+   "default": 50.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "hazeScale",
+   "label": "Haze Scale",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.5,
+   "max": 20.0,
+   "step": 0.1
+  },
+  {
+   "id": "hazeSpeed",
+   "label": "Haze Speed",
+   "type": "float",
+   "default": 0.3,
+   "min": -3.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "transferMode",
+   "label": "Transfer Mode",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Add",
+    "Screen",
+    "Light Only"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 lightPos;\nuniform float2 targetPos;\nuniform float coneAngle;\nuniform float beamLength;\nuniform float falloff;\nuniform float sourceSize;\nuniform float sourceGlow;\nlayout(color) uniform half4 lightColor;\nuniform float intensity;\nuniform float hazeAmount;\nuniform float hazeScale;\nuniform float hazeSpeed;\nuniform float transferMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat h2(float2 p) {\n    return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);\n}\n\nfloat ruido(float2 p) {\n    float2 i = floor(p);\n    float2 f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    return mix(mix(h2(i), h2(i + float2(1.0, 0.0)), f.x),\n               mix(h2(i + float2(0.0, 1.0)), h2(i + float2(1.0, 1.0)), f.x), f.y);\n}\n\nfloat fbm(float2 p) {\n    float a = 0.5;\n    float s = 0.0;\n    for (int k = 0; k < 3; k++) {\n        s += a * ruido(p);\n        p = p * 2.02 + float2(5.2, 1.3);\n        a *= 0.5;\n    }\n    return s / 0.875;\n}\n\nhalf4 main(float2 coord) {\n    float2 asp = float2((size.x / max(size.y, 1.0)), 1.0);\n    float2 p = (coord / max(size, float2(1.0))) * asp;\n    float2 L = lightPos * asp;\n    float2 T = targetPos * asp;\n    float2 dir = normalize(T - L + float2(1e-5));\n    float2 rel = p - L;\n    float s = dot(rel, dir);                       // ao longo do feixe\n    float n = dot(rel, float2(-dir.y, dir.x));       // para o lado\n    float fonte = max(sourceSize / 100.0, 0.001);\n\n    float aberto = tan(radians(coneAngle * 0.5));\n    float larg = fonte + max(s, 0.0) * aberto;\n    float cone = s > 0.0 ? 1.0 - smoothstep(0.55 * larg, larg, abs(n)) : 0.0;\n\n    float comp = max(beamLength / 100.0, 0.01);\n    float queda = exp(-max(s, 0.0) / comp * (falloff / 25.0));\n\n    // Fiapos: ru\u00eddo na \"tangente\" (n/s) \u2014 radial a partir da fonte \u2014 que anda com o tempo.\n    float tang = n / max(abs(s), 0.05);\n    float fiapo = fbm(float2(tang * hazeScale * 2.0, s * hazeScale * 0.6 - time * hazeSpeed));\n    float nevoa = mix(1.0, fiapo * 1.7, hazeAmount / 100.0);\n\n    float brilho = exp(-length(rel) / (fonte * 3.0)) * sourceGlow / 100.0;\n    float3 luz = float3(lightColor.rgb) * (cone * queda * nevoa * intensity / 100.0 + brilho);\n\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    float3 o = original.rgb;\n    float forca = clamp(dot(luz, float3(0.299, 0.587, 0.114)), 0.0, 1.0);\n    float3 resultado;\n    if (transferMode == 1) {\n        resultado = 1.0 - (1.0 - o) * (1.0 - clamp(luz, 0.0, 1.0));\n    } else if (transferMode == 2) {\n        resultado = luz;\n    } else {\n        resultado = o + luz;\n    }\n    float alfa = (transferMode == 2) ? forca : max(original.a, forca);\n    return _premul(float4(clamp(resultado, 0.0, 1.0), alfa));\n}"
+}

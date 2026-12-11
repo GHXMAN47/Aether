@@ -1,0 +1,81 @@
+{
+ "id": "sapphiretvdamage",
+ "name": "S_TVDamage",
+ "category": "distort",
+ "description": "Sapphire's TV Damage: scanlines, chroma shift, noise, vertical roll and tracking error combined. APPROXIMATE: not yet measured against After Effects.",
+ "params": [
+  {
+   "id": "scanlines",
+   "label": "Scanlines",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "scanFreq",
+   "label": "Scan Frequency",
+   "type": "float",
+   "default": 250.0,
+   "min": 40.0,
+   "max": 800.0,
+   "step": 1.0
+  },
+  {
+   "id": "chromaShift",
+   "label": "Chroma Shift",
+   "type": "float",
+   "default": 0.004,
+   "min": 0.0,
+   "max": 0.03,
+   "step": 0.0005
+  },
+  {
+   "id": "noise",
+   "label": "Noise",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "jitter",
+   "label": "Vertical Jitter",
+   "type": "float",
+   "default": 0.01,
+   "min": 0.0,
+   "max": 0.1,
+   "step": 0.001
+  },
+  {
+   "id": "trackErr",
+   "label": "Tracking Error",
+   "type": "float",
+   "default": 0.008,
+   "min": 0.0,
+   "max": 0.05,
+   "step": 0.0005
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "opacity",
+   "label": "Opacity",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float scanlines;\nuniform float scanFreq;\nuniform float chromaShift;\nuniform float noise;\nuniform float jitter;\nuniform float trackErr;\nuniform float speed;\nuniform float opacity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash21(float2 p) {\n    p = fract(p * float2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float t = time * max(speed, 0.0);\n\n    // 1) Vertical jitter: a imagem toda pula um pouco, com frequencia irregular.\n    float jump = (hash21(float2(floor(t * 11.0), 7.0)) - 0.5) * 2.0 * jitter;\n    uv.y += jump;\n\n    // 2) Tracking error: em certas FAIXAS horizontais, desloca U.\n    float faixa = floor(uv.y * 12.0 + t * 2.0);\n    float faixaRng = hash21(float2(faixa, 3.1));\n    if (faixaRng > 0.7) {\n        uv.x += (faixaRng - 0.85) * 4.0 * trackErr;\n    }\n\n    // 3) Chroma shift: R puxa pra esquerda, B pra direita; G fica.\n    float4 r = _sample( clamp(uv + float2(-chromaShift, 0.0), 0.0, 1.0));\n    float4 g = _sample( clamp(uv, 0.0, 1.0));\n    float4 b = _sample( clamp(uv + float2( chromaShift, 0.0), 0.0, 1.0));\n    float a = max(max(r.a, g.a), b.a);\n    float3 cor = float3(r.r, g.g, b.b);\n\n    // 4) Scanlines: multiplica por onda senoidal na vertical.\n    float scan = 1.0 - scanlines * (0.5 + 0.5 * sin((coord / max(size, float2(1.0))).y * scanFreq));\n    cor *= scan;\n\n    // 5) Noise / chuvisco: ruido branco por pixel, levemente tingido.\n    float rnd = hash21((coord / max(size, float2(1.0))) * float2(size) + float2(t * 13.0));\n    cor = mix(cor, float3(rnd), noise * 0.35);\n\n    cor = mix(_sample( (coord / max(size, float2(1.0)))).rgb, cor, clamp(opacity, 0.0, 1.0));\n    return _premul(float4(cor, a));\n}"
+}

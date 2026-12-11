@@ -1,0 +1,54 @@
+{
+ "id": "mblooksrenoiser",
+ "name": "Renoiser (Magic Bullet)",
+ "category": "distort",
+ "description": "Magic Bullet's Renoiser: re-adds cinematic grain with per-luminance-band amount. APPROXIMATE.",
+ "params": [
+  {
+   "id": "shadows",
+   "label": "Shadows",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "midtones",
+   "label": "Midtones",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "highlights",
+   "label": "Highlights",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "chroma",
+   "label": "Chroma",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "grainSize",
+   "label": "Grain Size",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.5,
+   "max": 4.0,
+   "step": 0.1
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float shadows;\nuniform float midtones;\nuniform float highlights;\nuniform float chroma;\nuniform float grainSize;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash31(float3 p) {\n    p = fract(p * 0.1031);\n    p += dot(p, p.yzx + 33.33);\n    return fract((p.x + p.y) * p.z);\n}\nfloat luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 pxUV = (coord / max(size, float2(1.0))) * size / grainSize;\n    float grao = hash31(float3(floor(pxUV), floor(time * 30.0))) - 0.5;\n    float grR = chroma > 0.001 ? (hash31(float3(floor(pxUV), floor(time * 30.0) + 1.0)) - 0.5) : grao;\n    float grB = chroma > 0.001 ? (hash31(float3(floor(pxUV), floor(time * 30.0) + 2.0)) - 0.5) : grao;\n    float l = luma(src.rgb);\n    // Pesos por faixa (triangular, pico em midPoint=0.5).\n    float wSh = smoothstep(0.4, 0.0, l);\n    float wHi = smoothstep(0.6, 1.0, l);\n    float wMi = 1.0 - wSh - wHi;\n    float amt = wSh * shadows + wMi * midtones + wHi * highlights;\n    float3 ruido = mix(float3(grao), float3(grR, grao, grB), clamp(chroma, 0.0, 1.0));\n    return _premul(float4(src.rgb + ruido * amt, src.a));\n}"
+}

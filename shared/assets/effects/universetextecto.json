@@ -1,0 +1,51 @@
+{
+ "id": "universetextecto",
+ "name": "Text Ecto (Universe)",
+ "category": "procedural",
+ "description": "Universe's Text Ecto: ectoplasmic glow around text with animated flow. APPROXIMATE.",
+ "params": [
+  {
+   "id": "glowSize",
+   "label": "Size",
+   "type": "float",
+   "default": 0.04,
+   "min": 0.0,
+   "max": 0.2,
+   "step": 0.001
+  },
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "flow",
+   "label": "Flow",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.05
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 0.8,
+   "min": -4.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "ectoColor",
+   "label": "Ecto Color",
+   "type": "color",
+   "default": "#78FF9C"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float glowSize;\nuniform float intensity;\nuniform float flow;\nuniform float speed;\nlayout(color) uniform half4 ectoColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash21(float2 p) {\n    p = fract(p * float2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\nfloat valueNoise(float2 p) {\n    float2 i = floor(p), f = fract(p);\n    float2 u = f * f * (3.0 - 2.0 * f);\n    return mix(mix(hash21(i), hash21(i + float2(1, 0)), u.x),\n               mix(hash21(i + float2(0, 1)), hash21(i + float2(1, 1)), u.x), u.y);\n}\nfloat luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 escala = float2(glowSize / max((size.x / max(size.y, 1.0)), 0.001), glowSize);\n    float acc = 0.0;\n    for (int i = 0; i < 12; i++) {\n        float a = float(i) * 0.5236;  // 2*PI / 12\n        float2 off = float2(cos(a), sin(a)) * escala;\n        float4 c = _sample( clamp((coord / max(size, float2(1.0))) + off, 0.0, 1.0));\n        acc += c.a * luma(c.rgb);\n    }\n    acc /= 12.0;\n    // Fluxo: ruido rolando modula o glow.\n    float fluxo = valueNoise((coord / max(size, float2(1.0))) * 8.0 + float2(time * speed)) * flow + (1.0 - flow);\n    float3 glow = float3(ectoColor.rgb) * acc * intensity * fluxo;\n    float3 saida = src.rgb + glow * (1.0 - src.a);\n    return _premul(float4(saida, max(src.a, acc)));\n}"
+}

@@ -1,0 +1,126 @@
+{
+ "id": "tcform",
+ "name": "Form",
+ "category": "procedural",
+ "description": "A grid of dots that rise with the layer's brightness and ripple. Inspired by Trapcode Form (2D grid).",
+ "params": [
+  {
+   "id": "columns",
+   "label": "Columns",
+   "type": "float",
+   "default": 48.0,
+   "min": 8.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "dotSize",
+   "label": "Dot Size %",
+   "type": "float",
+   "default": 60.0,
+   "min": 5.0,
+   "max": 150.0,
+   "step": 1.0
+  },
+  {
+   "id": "displace",
+   "label": "Displace by Layer (% height)",
+   "type": "float",
+   "default": 12.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.1
+  },
+  {
+   "id": "waveAmp",
+   "label": "Wave Amount (% height)",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 0.1
+  },
+  {
+   "id": "waveFreq",
+   "label": "Wave Frequency",
+   "type": "float",
+   "default": 3.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.1
+  },
+  {
+   "id": "waveSpeed",
+   "label": "Wave Speed",
+   "type": "float",
+   "default": 1.0,
+   "min": -10.0,
+   "max": 10.0,
+   "step": 0.1
+  },
+  {
+   "id": "rotation",
+   "label": "Grid Rotation",
+   "type": "angle",
+   "default": 0.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 0.5
+  },
+  {
+   "id": "threshold",
+   "label": "Hide Below (Brightness)",
+   "type": "float",
+   "default": 5.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "colorMode",
+   "label": "Dot Color",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "From Layer",
+    "Solid"
+   ]
+  },
+  {
+   "id": "dotColor",
+   "label": "Solid Color",
+   "type": "color",
+   "default": "#7FD6FF"
+  },
+  {
+   "id": "glow",
+   "label": "Glow",
+   "type": "float",
+   "default": 30.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "layerMode",
+   "label": "Layer",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Dots Only",
+    "Dimmed Under",
+    "Add to Layer"
+   ]
+  },
+  {
+   "id": "layerDim",
+   "label": "Layer Dim %",
+   "type": "float",
+   "default": 25.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float columns;\nuniform float dotSize;\nuniform float displace;\nuniform float waveAmp;\nuniform float waveFreq;\nuniform float waveSpeed;\nuniform float rotation;\nuniform float threshold;\nuniform float colorMode;\nlayout(color) uniform half4 dotColor;\nuniform float glow;\nuniform float layerMode;\nuniform float layerDim;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int RAIO = 3;\n\nfloat luma(float3 c) {\n    return dot(c, float3(0.299, 0.587, 0.114));\n}\n\nhalf4 main(float2 coord) {\n    float2 asp = float2((size.x / max(size.y, 1.0)), 1.0);\n    float2 c = 0.5 * asp;\n    float ang = radians(rotation);\n    float ca = cos(ang), sa = sin(ang);\n    float2x2 giro = float2x2(ca, sa, -sa, ca);          // grade -> tela\n    float2x2 desgiro = float2x2(ca, -sa, sa, ca);       // tela -> grade\n\n    float2 p = desgiro * ((coord / max(size, float2(1.0))) * asp - c);   // na grade, em alturas, centro 0\n    float cs = asp.x / columns;                     // lado da c\u00e9lula\n    float2 g = (p + 0.5 * asp) / cs;\n    float2 base = floor(g);\n\n    float3 melhorCor = float3(0.0);\n    float melhor = 0.0;\n    float maxDesloc = float(RAIO) * cs * 0.95;\n\n    for (int dj = -1; dj <= 1; dj++) {\n        for (int di = -1; di <= 1; di++) {\n            float2 cel = base + float2(float(di), float(dj));\n            float2 rep = (cel + 0.5) * cs - 0.5 * asp;          // repouso, na grade\n            float2 uvRep = (giro * rep + c) / asp;               // onde fica na camada\n            if (uvRep.x < 0.0 || uvRep.y < 0.0 || uvRep.x > 1.0 || uvRep.y > 1.0) continue;\n            float4 s = _sample( uvRep);\n            float l = luma(s.rgb);\n            if (l * s.a < threshold / 100.0) continue;\n\n            float onda = (waveAmp / 100.0) * sin(rep.x * waveFreq * 6.0 + rep.y * waveFreq * 4.0 + time * waveSpeed);\n            float desloc = clamp(l * displace / 100.0 + onda, -maxDesloc, maxDesloc);\n            float2 p_pos = rep + float2(0.0, -desloc);               // Y para baixo: negativo sobe\n\n            float r = max(cs * 0.5 * (dotSize / 100.0) * mix(0.6, 1.0, l), 0.0005);\n            float d = length(p - p_pos);\n            float nucleo = 1.0 - smoothstep(r * 0.7, r, d);\n            float halo = exp(-d / (r * 2.0)) * glow / 100.0 * 0.5;\n            float v = (nucleo + halo) * s.a;\n            if (v > melhor) {\n                melhor = v;\n                melhorCor = colorMode == 0 ? s.rgb : float3(dotColor.rgb);\n            }\n        }\n    }\n\n    float3 pontos = melhorCor * min(melhor, 1.5);\n    float a = clamp(melhor, 0.0, 1.0);\n    float4 o = _sample( (coord / max(size, float2(1.0))));\n\n    if (layerMode == 1) {\n        float3 fundo = o.rgb * (layerDim / 100.0);\n        return _premul(float4(clamp(pontos + fundo * (1.0 - a), 0.0, 1.0), max(o.a, a)));\n    } else if (layerMode == 2) {\n        return _premul(float4(clamp(o.rgb + pontos, 0.0, 1.0), max(o.a, a)));\n    } else {\n        return _premul(float4(clamp(pontos, 0.0, 1.0), a));\n    }\n}"
+}

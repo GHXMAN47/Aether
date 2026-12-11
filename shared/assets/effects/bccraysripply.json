@@ -1,0 +1,78 @@
+{
+ "id": "bccraysripply",
+ "name": "BCC Rays Ripply",
+ "category": "procedural",
+ "description": "BCC's Rays Ripply: god rays from a point with radial rippling. APPROXIMATE.",
+ "params": [
+  {
+   "id": "center",
+   "label": "Center",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "threshold",
+   "label": "Threshold",
+   "type": "float",
+   "default": 0.55,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "rays",
+   "label": "Ray Count",
+   "type": "float",
+   "default": 12.0,
+   "min": 2.0,
+   "max": 120.0,
+   "step": 1.0
+  },
+  {
+   "id": "ripple",
+   "label": "Ripple",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "rippleFreq",
+   "label": "Ripple Frequency",
+   "type": "float",
+   "default": 24.0,
+   "min": 1.0,
+   "max": 120.0,
+   "step": 1.0
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "color",
+   "label": "Color",
+   "type": "color",
+   "default": "#FFE0A8"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float threshold;\nuniform float intensity;\nuniform float rays;\nuniform float ripple;\nuniform float rippleFreq;\nuniform float speed;\nlayout(color) uniform half4 color;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 p = ((coord / max(size, float2(1.0))) - center) * float2((size.x / max(size.y, 1.0)), 1.0);\n    float r = length(p);\n    float ang = atan(p.y, p.x);\n    // Raios: padrao angular com `rays` pontas, ondulado ao longo do raio.\n    float rippleOffset = sin(r * rippleFreq - time * speed) * ripple * 0.2;\n    float raios = 0.5 + 0.5 * sin(ang * rays + rippleOffset);\n    // Amostra de 6 passos indo para fora: pega o brilho que esta \"no caminho\".\n    float brilho = 0.0;\n    for (int i = 0; i < 6; i++) {\n        float t = float(i) / 6.0;\n        float2 amostra = center + ((coord / max(size, float2(1.0))) - center) * t;\n        float l = luma(_sample( clamp(amostra, 0.0, 1.0)).rgb);\n        brilho += smoothstep(threshold - 0.1, threshold + 0.1, l) * (1.0 - t);\n    }\n    brilho = brilho / 6.0 * raios * intensity;\n    float3 saida = src.rgb + float3(color.rgb) * brilho * src.a;\n    return _premul(float4(saida, src.a));\n}"
+}

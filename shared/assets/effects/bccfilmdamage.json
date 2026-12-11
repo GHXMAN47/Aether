@@ -1,0 +1,54 @@
+{
+ "id": "bccfilmdamage",
+ "name": "BCC Film Damage",
+ "category": "distort",
+ "description": "BCC's Film Damage: scratches, dust and exposure flicker \u2014 old-film look. APPROXIMATE.",
+ "params": [
+  {
+   "id": "scratches",
+   "label": "Scratches",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "scratchFreq",
+   "label": "Scratch Frequency",
+   "type": "float",
+   "default": 60.0,
+   "min": 10.0,
+   "max": 300.0,
+   "step": 1.0
+  },
+  {
+   "id": "dust",
+   "label": "Dust",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "flicker",
+   "label": "Flicker",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 20.0,
+   "min": 0.0,
+   "max": 120.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float scratches;\nuniform float scratchFreq;\nuniform float dust;\nuniform float flicker;\nuniform float speed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash21(float2 p) {\n    p = fract(p * float2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float passo = floor(time * speed);\n    // Riscos verticais: colunas aleatorias ganham uma linha escura/clara ao longo de Y.\n    float col = floor((coord / max(size, float2(1.0))).x * scratchFreq);\n    float rngCol = hash21(float2(col, passo));\n    float risco = (rngCol > 1.0 - scratches * 0.05) ? (hash21(float2(col + 7.0, passo)) * 2.0 - 1.0) : 0.0;\n    // Poeira: pontos escuros ou claros esparsos.\n    float2 pxUV = (coord / max(size, float2(1.0))) * size / 2.0;\n    float rngDust = hash21(floor(pxUV) + float2(passo));\n    float poeira = (rngDust > 1.0 - dust * 0.015) ? (rngDust > 0.995 ? 1.0 : -1.0) : 0.0;\n    // Flicker: multiplicador global.\n    float flick = 1.0 + (hash21(float2(passo, 3.14)) - 0.5) * 2.0 * flicker;\n    float3 saida = src.rgb * flick + float3(risco + poeira) * src.a;\n    return _premul(float4(clamp(saida, 0.0, 1.0), src.a));\n}"
+}

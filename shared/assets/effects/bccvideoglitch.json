@@ -1,0 +1,45 @@
+{
+ "id": "bccvideoglitch",
+ "name": "BCC Video Glitch",
+ "category": "distort",
+ "description": "BCC's Video Glitch: large corrupt blocks and channel inversion in bands. APPROXIMATE.",
+ "params": [
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "blockSize",
+   "label": "Block Size",
+   "type": "float",
+   "default": 60.0,
+   "min": 10.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "invert",
+   "label": "Channel Invert",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.1
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float blockSize;\nuniform float invert;\nuniform float speed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash21(float2 p) {\n    p = fract(p * float2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float t = floor(time * speed);\n    float2 bloco = float2(blockSize) / max(size, float2(1.0));\n    float2 celula = floor(uv / bloco);\n    float rng = hash21(celula + float2(t));\n    // Corrupt block: pixel do canto oposto da imagem.\n    bool corrupto = rng > 1.0 - amount * 0.1;\n    if (corrupto) {\n        uv = float2(hash21(celula * 1.7), hash21(celula * 2.3 + float2(t, 0.0)));\n    }\n    float4 c = _sample( clamp(uv, 0.0, 1.0));\n    // Inversao de canal em bandas aleatorias.\n    float faixa = floor((coord / max(size, float2(1.0))).y * 12.0);\n    float rngInv = hash21(float2(faixa, t));\n    if (rngInv > 1.0 - invert * 0.2) {\n        c.rgb = float3(c.b, c.r, c.g);\n    }\n    return _premul(c);\n}"
+}
