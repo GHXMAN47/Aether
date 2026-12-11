@@ -14,7 +14,6 @@ import app.absentmotion.compat.flaPicture
 import app.absentmotion.compat.flaSound
 import app.absentmotion.compat.readFla
 import app.absentmotion.effects.AddedEffectBundleLimit
-import app.absentmotion.effects.AddedEffectMaxBytes
 import app.absentmotion.effects.AddedEffectPrefix
 import app.absentmotion.effects.addedEffectKey
 import app.absentmotion.effects.EffectCatalog
@@ -24,7 +23,6 @@ import app.absentmotion.fonts.FontLibrary
 import app.absentmotion.fonts.FontName
 import app.absentmotion.fonts.MAX_FONT_BYTES
 import app.absentmotion.fonts.checkedFont
-import app.absentmotion.model.Layer
 import app.absentmotion.model.MediaDeclaration
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
