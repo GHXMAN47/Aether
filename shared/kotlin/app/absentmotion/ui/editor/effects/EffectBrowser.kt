@@ -135,7 +135,7 @@ internal fun EffectDefinition.usable(blocked: String?): Boolean = available && (
 
 internal fun blockedCategory(layer: app.absentmotion.model.Layer?): String? = if (layer?.kind == "model") "3d" else null
 
-private val LocalAddedEffectImport = staticCompositionLocalOf<AddedEffectImport?> { null }
+internal val LocalAddedEffectImport = staticCompositionLocalOf<AddedEffectImport?> { null }
 private const val CreatorCategoryPrefix = "creator:"
 
 private val AnimatedTransforms = setOf("location", "rotation", "scale", "tilt", "skew")
