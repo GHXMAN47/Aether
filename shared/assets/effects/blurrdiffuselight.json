@@ -1,0 +1,36 @@
+{
+ "id": "blurrdiffuselight",
+ "name": "Diffuse Light (Blurrr)",
+ "category": "distort",
+ "description": "Soft bloom spread over the image.",
+ "params": [
+  {
+   "id": "radius",
+   "label": "Raio",
+   "type": "float",
+   "default": 0.02,
+   "min": 0.002,
+   "max": 0.08,
+   "step": 0.001
+  },
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 0.8,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "threshold",
+   "label": "Limiar",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float radius;\nuniform float intensity;\nuniform float threshold;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float3 LUMA = float3(0.2126, 0.7152, 0.0722);\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float3 acc = float3(0.0);\n        for (int i = 0; i < 12; i++) {\n        float ang = float(i) * (6.28318530718 / 12.0);\n        float2 d = float2(cos(ang), sin(ang));\n        acc += _sample( uv + d * radius).rgb;\n        acc += _sample( uv + d * radius * 2.0).rgb;\n    }\n    acc /= float(N * 2);\n    float gate = smoothstep(threshold, 1.0, dot(acc, LUMA));\n    float3 bloom = acc * gate * intensity;\n    return _premul(float4(src.rgb + bloom, src.a));\n}"
+}

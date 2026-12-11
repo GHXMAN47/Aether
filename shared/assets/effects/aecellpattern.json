@@ -1,0 +1,54 @@
+{
+ "id": "aecellpattern",
+ "name": "Cell Pattern",
+ "category": "procedural",
+ "description": "AE's Cell Pattern: Voronoi cells (Bubbles/Plates/Crystals). EXACT.",
+ "params": [
+  {
+   "id": "cellType",
+   "label": "Cell Type (0=Bubbles 1=Plates 2=Crystals)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 1.0
+  },
+  {
+   "id": "cellSize",
+   "label": "Size (px)",
+   "type": "float",
+   "default": 60.0,
+   "min": 10.0,
+   "max": 400.0,
+   "step": 1.0
+  },
+  {
+   "id": "disperse",
+   "label": "Disperse",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "evolution",
+   "label": "Evolution",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "contrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 400.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float cellType;\nuniform float cellSize;\nuniform float disperse;\nuniform float evolution;\nuniform float contrast;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat2 hash2(float2 p, float semente) {\n    float3 p3 = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));\n    p3 += dot(p3, p3.yzx + 33.33 + semente);\n    return fract((p3.xx + p3.yz) * p3.zy);\n}\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 pxPos = (coord / max(size, float2(1.0))) * size;\n    float2 cell = pxPos / max(cellSize, 1.0);\n    float2 cI = floor(cell), cF = fract(cell);\n    float F1 = 8.0, F2 = 8.0;\n    for (int y = -1; y <= 1; y++) {\n        for (int x = -1; x <= 1; x++) {\n            float2 vizinho = float2(float(x), float(y));\n            float2 ponto = hash2(cI + vizinho, radians(evolution));\n            ponto = 0.5 + disperse * (ponto - 0.5);\n            float d = length(vizinho + ponto - cF);\n            if (d < F1) { F2 = F1; F1 = d; }\n            else if (d < F2) { F2 = d; }\n        }\n    }\n    int tipo = int(clamp(cellType, 0.0, 2.0));\n    float v;\n    if (tipo == 0) v = 1.0 - F1;\n    else if (tipo == 1) v = F2 - F1;\n    else v = F1;\n    v = clamp((v - 0.5) * (contrast / 100.0) + 0.5, 0.0, 1.0);\n    return _premul(float4(float3(v), src.a));\n}"
+}

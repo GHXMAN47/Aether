@@ -1,0 +1,42 @@
+{
+ "id": "blurrflashstroke",
+ "name": "Flash Stroke (Blurrr)",
+ "category": "distort",
+ "description": "Flashing outline around the layer \u2014 electric energy.",
+ "params": [
+  {
+   "id": "radius",
+   "label": "Raio",
+   "type": "float",
+   "default": 0.012,
+   "min": 0.002,
+   "max": 0.04,
+   "step": 0.0005
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.1
+  },
+  {
+   "id": "energy",
+   "label": "Energia",
+   "type": "float",
+   "default": 1.6,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "color",
+   "label": "Cor",
+   "type": "color",
+   "default": "#ffffffff"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float radius;\nuniform float speed;\nuniform float energy;\nlayout(color) uniform half4 color;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float maxA = 0.0;\n        for (int i = 0; i < 20; i++) {\n        float ang = float(i) * (6.28318530718 / 20.0);\n        float2 off = float2(cos(ang), sin(ang)) * radius;\n        maxA = max(maxA, _sample( uv + off).a);\n    }\n    float ring = clamp(maxA - src.a, 0.0, 1.0);\n    float pulse = 0.5 + 0.5 * sin(time * speed);\n    pulse = pow(pulse, 1.4) * energy;\n    float3 glow = float3(color.rgb) * float(color.a) * ring * pulse;\n    return _premul(float4(src.rgb + glow, max(src.a, ring)));\n}"
+}

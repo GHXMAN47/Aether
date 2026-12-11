@@ -1,0 +1,45 @@
+{
+ "id": "blurrdragglitch",
+ "name": "Drag Glitch (Blurrr)",
+ "category": "distort",
+ "description": "Horizontal dragged blocks with RGB slit \u2014 soft datamosh.",
+ "params": [
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "blockSize",
+   "label": "Tamanho",
+   "type": "float",
+   "default": 24.0,
+   "min": 2.0,
+   "max": 80.0,
+   "step": 1.0
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "rgbSplit",
+   "label": "Fenda RGB",
+   "type": "float",
+   "default": 0.01,
+   "min": 0.0,
+   "max": 0.08,
+   "step": 0.001
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float intensity;\nuniform float blockSize;\nuniform float speed;\nuniform float rgbSplit;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat h11(float x) { return fract(sin(x * 437.113) * 23421.631); }\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float row = floor(uv.y * blockSize);\n    float t = floor(time * speed * 10.0);\n    float drag = (h11(row + t) - 0.5) * intensity * 0.3;\n    float ativo = step(0.6, h11(row * 1.3 + t * 2.1));\n    float2 s = float2(uv.x + drag * ativo, uv.y);\n    float r = _sample( s + float2(rgbSplit, 0.0)).r;\n    float g = _sample( s).g;\n    float b = _sample( s - float2(rgbSplit, 0.0)).b;\n    float a = _sample( s).a;\n    return _premul(float4(r, g, b, a));\n}"
+}

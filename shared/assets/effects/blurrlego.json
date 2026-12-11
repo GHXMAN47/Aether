@@ -1,0 +1,36 @@
+{
+ "id": "blurrlego",
+ "name": "Lego (Blurrr)",
+ "category": "distort",
+ "description": "Turns the image into toy studs \u2014 3D pixel art.",
+ "params": [
+  {
+   "id": "brickSize",
+   "label": "Tamanho",
+   "type": "float",
+   "default": 48.0,
+   "min": 8.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "depth",
+   "label": "Relevo",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "studSize",
+   "label": "Pino",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.1,
+   "max": 0.5,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float brickSize;\nuniform float depth;\nuniform float studSize;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float2 cell = floor(uv * brickSize) / brickSize;\n    float2 center = cell + 0.5 / brickSize;\n    float4 base = _sample( center);\n    float2 local = fract(uv * brickSize) - 0.5;\n    float r = length(local);\n    float stud = 1.0 - smoothstep(studSize, studSize + 0.05, r);\n    float2 lightDir = normalize(float2(-1.0, 1.0));\n    float ndl = clamp(dot(normalize(local + float2(1e-5)), lightDir), 0.0, 1.0);\n    float shade = mix(1.0 - depth * 0.4, 1.0 + depth * 0.35, ndl) * stud;\n    float gap = smoothstep(studSize + 0.07, studSize + 0.03, r);\n    float3 col = base.rgb * mix(1.0, shade, stud);\n    col *= mix(0.55, 1.0, gap);\n    return _premul(float4(col, base.a));\n}"
+}

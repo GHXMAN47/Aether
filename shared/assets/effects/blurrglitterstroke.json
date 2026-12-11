@@ -1,0 +1,51 @@
+{
+ "id": "blurrglitterstroke",
+ "name": "Glitter Stroke (Blurrr)",
+ "category": "distort",
+ "description": "Sparkles traveling along the content edge.",
+ "params": [
+  {
+   "id": "radius",
+   "label": "Raio",
+   "type": "float",
+   "default": 0.01,
+   "min": 0.002,
+   "max": 0.03,
+   "step": 0.0005
+  },
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 60.0,
+   "min": 10.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 8.0,
+   "step": 0.05
+  },
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 6.0,
+   "step": 0.05
+  },
+  {
+   "id": "color",
+   "label": "Cor",
+   "type": "color",
+   "default": "#ffffffb3"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float radius;\nuniform float density;\nuniform float speed;\nuniform float intensity;\nlayout(color) uniform half4 color;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat h12(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float maxA = 0.0;\n        for (int i = 0; i < 16; i++) {\n        float ang = float(i) * (6.28318530718 / 16.0);\n        float2 off = float2(cos(ang), sin(ang)) * radius;\n        maxA = max(maxA, _sample( uv + off).a);\n    }\n    float ring = clamp(maxA - src.a, 0.0, 1.0);\n    float2 cell = floor(uv * density);\n    float seed = h12(cell);\n    float twinkle = 0.5 + 0.5 * sin(time * speed + seed * 31.4);\n    float spark = smoothstep(0.75, 1.0, twinkle) * step(0.5, h12(cell + 11.0));\n    float3 glow = float3(color.rgb) * float(color.a) * ring * spark * intensity;\n    return _premul(float4(src.rgb + glow, max(src.a, ring * spark)));\n}"
+}

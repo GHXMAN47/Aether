@@ -1,0 +1,45 @@
+{
+ "id": "aevenetianblinds",
+ "name": "Venetian Blinds",
+ "category": "distort",
+ "description": "AE's Venetian Blinds: blind-style transition with set angle and width. EXACT.",
+ "params": [
+  {
+   "id": "completion",
+   "label": "Transition Completion",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "direction",
+   "label": "Direction (deg)",
+   "type": "float",
+   "default": 0.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "width",
+   "label": "Width (px)",
+   "type": "float",
+   "default": 20.0,
+   "min": 1.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "feather",
+   "label": "Feather (px)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 50.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float completion;\nuniform float direction;\nuniform float width;\nuniform float feather;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float ang = radians(direction);\n    float2 normal = float2(-sin(ang), cos(ang));\n    float2 pxPos = (coord / max(size, float2(1.0))) * size;\n    float proj = dot(pxPos, normal);\n    float w = max(width, 1.0);\n    float local = mod(proj, w);\n    float cutoff = clamp(completion, 0.0, 1.0) * w;\n    float f = max(feather, 0.0);\n    float alfa = (f > 0.0) ? smoothstep(cutoff + f, cutoff - f, local) : step(local, cutoff);\n    return _premul(float4(src.rgb, src.a * (1.0 - alfa)));\n}"
+}
