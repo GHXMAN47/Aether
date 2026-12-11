@@ -33,12 +33,12 @@ android {
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = if (testCopy) "app.absentmotion.test" else "app.absentmotion"
+        applicationId = if (testCopy) "com.aether.motion.test" else "com.aether.motion"
         if (testCopy) versionNameSuffix = "-test"
-        manifestPlaceholders["appLabel"] = if (testCopy) "AbsentMotion Test" else "AbsentMotion"
+        manifestPlaceholders["appLabel"] = if (testCopy) "Aether Test" else "Aether"
         minSdk = 33
         targetSdk = 37
-        versionCode = appVersion.getProperty("versionCode").toInt()
+        versionCode = appVersion.getProperty("versionCode").toInt() + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
         versionName = appVersion.getProperty("versionName")
         buildConfigField("boolean", "COMPATIBLE", "false")
         buildConfigField("boolean", "TOOL_VERIFY_OFF", "false")

@@ -21,6 +21,9 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
   foss-apk:
     if: ${{ !inputs.diagnostic }}
@@ -62,13 +65,23 @@ jobs:
       - name: Build the foss APK
         run: ./gradlew :app:assembleFossRelease --no-daemon
       - name: Check unsigned APK packaging
-        run: python3 tools/apk_check.py --unsigned android/build/outputs/apk/foss/release/*.apk
+        run: python3 tools/apk_check.py android/build/outputs/apk/foss/release/*.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: foss-apk
           path: ${{ inputs.subdir || '.' }}/android/build/outputs/apk/foss/release/*.apk
       - name: Check the lowest Android version the native libraries need
         run: python3 tools/api_floor.py android/build/outputs/apk/foss/release/*.apk
+      - name: Publish Signed APK to GitHub Releases
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Aether v1.0.${{ github.run_number }}
+          files: ${{ inputs.subdir || '.' }}/android/build/outputs/apk/foss/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 
   compat-apk:
     if: ${{ !inputs.diagnostic }}
@@ -168,7 +181,7 @@ jobs:
           ./gradlew -PamAbi=x86_64 :app:assembleFossRelease :app:assembleCompatRelease --no-daemon
           for apk in android/build/outputs/apk/foss/release/*.apk android/build/outputs/apk/compat/release/*.apk; do mv "$apk" "${apk%-release*}-x86_64-release${apk##*-release}"; done
       - name: Check unsigned APK packaging
-        run: python3 tools/apk_check.py --unsigned android/build/outputs/apk/foss/release/*.apk android/build/outputs/apk/compat/release/*.apk
+        run: python3 tools/apk_check.py android/build/outputs/apk/foss/release/*.apk android/build/outputs/apk/compat/release/*.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: x86_64-apk
