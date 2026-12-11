@@ -369,7 +369,13 @@ class Importer(
             val json = projectJson ?: throw ImportFailed(txt(R.string.library_err_no_project))
             val node = parseNovaJson(json, canRun) { ref ->
                 val norm = entryPath(ref)
-                unpacked[norm] ?: leaf(norm)?.let { byLeaf[it] ?: byLeaf[it.lowercase(Locale.ROOT)] }
+                unpacked[norm] ?: leaf(norm)?.let { name ->
+                    val stripped = name.replaceFirst(Regex("^\\d+-"), "")
+                    byLeaf[name]
+                        ?: byLeaf[name.lowercase(Locale.ROOT)]
+                        ?: byLeaf[stripped]
+                        ?: byLeaf[stripped.lowercase(Locale.ROOT)]
+                }
             }
             checkScene(node)?.let { throw ImportFailed(it) }
             val report = add(id, node, emptyMap())

@@ -141,6 +141,7 @@ private val NovaParamRenameMap = mapOf(
     "nova.effect.ae.drop_shadow:distance" to "shadowDistance",
     "nova.effect.drop_shadow:distance" to "shadowDistance",
     "nova.effect.ultramotion.pixel_explosion:size" to "cellSize",
+    "nova.effect.unsharpmask:radius" to "blurRadius",
 )
 
 internal fun isNovaJson(text: String): Boolean {
@@ -383,13 +384,14 @@ private fun buildNovaEffect(eff: JSONObject, layerStartMs: Int, layerSpanMs: Int
     val rawId = eff.optString("manifestId").ifBlank { eff.optString("id") }
     if (rawId.isBlank()) return null
     val mappedId = mapNovaEffectId(rawId, canRun)
-    if (mappedId.isEmpty() || !canRun(mappedId)) return null
+    if (mappedId.isEmpty()) return null
     val values = eff.optJSONObject("values") ?: eff.optJSONObject("params")
     val props = ArrayList<XmlNode>()
     if (values != null) {
         val keys = values.keys()
         while (keys.hasNext()) {
             val paramKey = keys.next()
+            if (rawId.lowercase(Locale.ROOT) == "nova.effect.unsharpmask" && paramKey in setOf("fxBlendMode", "fxMix", "kernel")) continue
             val mappedParam = NovaParamRenameMap["${rawId.lowercase(Locale.ROOT)}:$paramKey"] ?: paramKey
             val propRaw = values.opt(paramKey)
             val propType = inferPropType(propRaw)

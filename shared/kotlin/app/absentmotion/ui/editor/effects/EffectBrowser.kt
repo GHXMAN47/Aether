@@ -1202,7 +1202,7 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
                 if (def == null || !def.available || err != null) {
                     val reason = err ?: def?.status?.ifBlank { "Shader compile failed" } ?: "Effect unavailable"
                     layerIssues += "${def?.name ?: id} ($id) | Layer: $layerName | Reason: $reason"
-                } else if (id in noOpById && child["hidden"] != "true") {
+                } else if (id in noOpById && child["hidden"] != "true" && seenNoOp.add(id to layerName)) {
                     noOpLayerIssues += "${def.name} ($id) | Layer: $layerName | Reason: ${noOpById[id]}"
                 }
             } else {
@@ -1210,6 +1210,7 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
             }
         }
     }
+    val seenNoOp = HashSet<Pair<String, String>>()
     walkLayers(root)
     return buildString {
         appendLine("=== NON-RENDERING EFFECTS REPORT ===")
