@@ -1,0 +1,36 @@
+{
+ "id": "capcut3dshake",
+ "name": "3D Shake (CapCut)",
+ "category": "distort",
+ "description": "Continuous wobble with 3D-style RGB separation.",
+ "params": [
+  {
+   "id": "amplitude",
+   "label": "For\u00e7a",
+   "type": "float",
+   "default": 0.006,
+   "min": 0.0,
+   "max": 0.05,
+   "step": 0.001
+  },
+  {
+   "id": "split",
+   "label": "Separa\u00e7\u00e3o",
+   "type": "float",
+   "default": 0.004,
+   "min": 0.0,
+   "max": 0.02,
+   "step": 0.0005
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 8.0,
+   "min": 0.5,
+   "max": 30.0,
+   "step": 0.1
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amplitude;\nuniform float split;\nuniform float speed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float t = time * speed;\n    float2 wob = float2(sin(t), cos(t * 0.87)) * amplitude;\n\n    float2 r_off = float2(split, 0.0) + float2(sin(t * 1.1), 0.0) * split;\n    float2 g_off = float2(0.0);\n    float2 b_off = float2(-split, 0.0) + float2(0.0, cos(t * 0.9)) * split;\n\n    float2 uv = (coord / max(size, float2(1.0))) + wob;\n\n    float4 col;\n    col.r = _sample( uv + r_off).r;\n    col.g = _sample( uv + g_off).g;\n    col.b = _sample( uv + b_off).b;\n    col.a = _sample( uv).a;\n\n    return _premul(col);\n}"
+}

@@ -1,0 +1,48 @@
+{
+ "id": "novacrosshatch",
+ "name": "Cross-hatch",
+ "category": "distort",
+ "description": "Pencil drawing: crossing lines, denser where it's dark.",
+ "params": [
+  {
+   "id": "paperColor",
+   "label": "Cor do papel",
+   "type": "color",
+   "default": "#F5F0E0FF"
+  },
+  {
+   "id": "inkColor",
+   "label": "Cor do tra\u00e7o",
+   "type": "color",
+   "default": "#1A1A1AFF"
+  },
+  {
+   "id": "density",
+   "label": "Densidade das linhas",
+   "type": "float",
+   "default": 50.0,
+   "min": 10.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "thickness",
+   "label": "Espessura",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.1,
+   "max": 2.0,
+   "step": 0.05
+  },
+  {
+   "id": "strength",
+   "label": "Mistura",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 paperColor;\nlayout(color) uniform half4 inkColor;\nuniform float density;\nuniform float thickness;\nuniform float strength;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/** Lumin\u00e2ncia ITU-R BT.709. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\n/** A linha num eixo girado por `graus`: 1 na linha, 0 fora dela. */\nfloat linhaEm(float2 p, float graus, float frequencia) {\n    float a = radians(graus);\n    float eixo = p.x * cos(a) - p.y * sin(a);\n    // `sin(frequencia * eixo)` oscila entre -1 e 1; a linha \u00e9 onde o valor passa de um limiar.\n    float onda = sin(frequencia * eixo);\n    return smoothstep(0.95 - 0.05 * thickness, 1.0, onda);\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    float l = luma(original.rgb);\n\n    float2 p = float2((coord / max(size, float2(1.0))).x * (size.x / max(size.y, 1.0)), (coord / max(size, float2(1.0))).y);\n    float freq = density;\n\n    // Quatro camadas, cada uma entra num patamar de luma.\n    // Luma > 0.75: s\u00f3 papel. 0.5-0.75: uma camada. 0.25-0.5: duas. 0.0-0.25: tr\u00eas. <0: quatro.\n    float traco = 0.0;\n    if (l < 0.75) traco = max(traco, linhaEm(p, 0.0, freq));\n    if (l < 0.55) traco = max(traco, linhaEm(p, 45.0, freq));\n    if (l < 0.35) traco = max(traco, linhaEm(p, 90.0, freq));\n    if (l < 0.15) traco = max(traco, linhaEm(p, 135.0, freq));\n\n    float3 desenho = mix(float3(paperColor.rgb), float3(inkColor.rgb), traco);\n\n    float3 cor = mix(original.rgb, desenho, strength);\n\n    return _premul(float4(cor, original.a));\n}"
+}

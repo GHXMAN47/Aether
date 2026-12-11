@@ -1,0 +1,63 @@
+{
+ "id": "novafire",
+ "name": "Fire",
+ "category": "procedural",
+ "description": "A procedural flame rising across the screen, no texture or particle.",
+ "params": [
+  {
+   "id": "height",
+   "label": "Altura da chama",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.1,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.05
+  },
+  {
+   "id": "scale",
+   "label": "Escala do ru\u00eddo",
+   "type": "float",
+   "default": 3.0,
+   "min": 0.5,
+   "max": 12.0,
+   "step": 0.1
+  },
+  {
+   "id": "detail",
+   "label": "Oitavas",
+   "type": "float",
+   "default": 5.0,
+   "min": 1.0,
+   "max": 7.0,
+   "step": 1.0
+  },
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "seed",
+   "label": "Semente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 99.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float height;\nuniform float speed;\nuniform float scale;\nuniform float detail;\nuniform float intensity;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\nfloat hash2(float2 c) {\n    c += float2(float(seed) * 13.7);\n    return fract(sin(dot(c, float2(127.1, 311.7))) * 43758.5453);\n}\n\n/** Ru\u00eddo suave 2D (valor nos cantos + smoothstep nos dois eixos). */\nfloat ruido2(float2 p) {\n    float2 i = floor(p);\n    float2 f = fract(p);\n    float2 s = f * f * (3.0 - 2.0 * f);\n    float a = hash2(i);\n    float b = hash2(i + float2(1.0, 0.0));\n    float c = hash2(i + float2(0.0, 1.0));\n    float d = hash2(i + float2(1.0, 1.0));\n    return mix(mix(a, b, s.x), mix(c, d, s.x), s.y);\n}\n\n/** FBM: soma de oitavas, amplitude cai pela metade, frequ\u00eancia dobra. */\nfloat fbm(float2 p, int oitavas) {\n    float soma = 0.0;\n    float amp = 0.5;\n    float peso = 0.0;\n    for (int i = 0; i < 7; i++) {\n        if (i >= oitavas) break;\n        soma += ruido2(p) * amp;\n        peso += amp;\n        p *= 2.0;\n        amp *= 0.5;\n    }\n    return soma / max(peso, 1e-4);\n}\n\n/** Rampa de cor do fogo: do vermelho escuro \u00e0 ponta branca. */\nfloat3 rampa(float x) {\n    x = clamp(x, 0.0, 1.0);\n    float3 c;\n    if (x < 0.25)      c = mix(float3(0.0), float3(0.6, 0.0, 0.0), x / 0.25);\n    else if (x < 0.5)  c = mix(float3(0.6, 0.0, 0.0), float3(1.0, 0.3, 0.0), (x - 0.25) / 0.25);\n    else if (x < 0.75) c = mix(float3(1.0, 0.3, 0.0), float3(1.0, 0.9, 0.2), (x - 0.5) / 0.25);\n    else               c = mix(float3(1.0, 0.9, 0.2), float3(1.0), (x - 0.75) / 0.25);\n    return c;\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float2 p = float2((coord / max(size, float2(1.0))).x * (size.x / max(size.y, 1.0)), (coord / max(size, float2(1.0))).y) * scale;\n    // O ru\u00eddo escorre pra cima no tempo \u2014 \u00e9 o que vira \"chama subindo\".\n    p.y -= time * speed;\n\n    int oit = clamp(int(detail + 0.5), 1, 7);\n    float n = fbm(p, oit);\n\n    // M\u00e1scara vertical: 1 na base, 0 no topo; `height` escala.\n    float mascara = smoothstep(0.0, max(height, 1e-4), 1.0 - (coord / max(size, float2(1.0))).y);\n\n    // Combina o ru\u00eddo com a m\u00e1scara: o produto \u00e9 a quantidade de fogo no pixel.\n    float quanto = n * mascara;\n    quanto = clamp(quanto * intensity * 1.6, 0.0, 1.5);\n\n    float3 corDoFogo = rampa(quanto);\n    float alfaDoFogo = clamp(quanto, 0.0, 1.0);\n\n    // Mistura por SCREEN (fogo \u00e9 luz, n\u00e3o tinta por cima).\n    float3 cor = 1.0 - (1.0 - original.rgb) * (1.0 - corDoFogo);\n    cor = mix(original.rgb, cor, alfaDoFogo);\n    float alfa = max(original.a, alfaDoFogo);\n\n    return _premul(float4(cor, alfa));\n}"
+}
