@@ -1,0 +1,54 @@
+{
+ "id": "nvuicolorpickersliderbkg",
+ "name": "Ui Color Picker Slider Bkg (NV)",
+ "category": "color",
+ "description": "NodeVideo effect 'NodeVideo/UI_color_picker_slider_bkg', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_type",
+   "label": "Type",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 1.0
+  },
+  {
+   "id": "_mode",
+   "label": "Mode",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 1.0
+  },
+  {
+   "id": "_h",
+   "label": "H",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_s",
+   "label": "S",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_b",
+   "label": "B",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _type;\nuniform float _mode;\nuniform float _h;\nuniform float _s;\nuniform float _b;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat3 u_xlat0;\nfloat3 u_xlat1;\nbvec3 u_xlatb1;\nfloat3 u_xlat2;\nbvec3 u_xlatb2;\nfloat3 u_xlat3;\nbvec2 u_xlatb3;\nfloat3 u_xlat4;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    if(int(_mode) == 0) {\n        u_xlat0.xyz = (coord / max(size, float2(1.0))).xxx * float3(6.0, 6.0, 6.0) + float3(0.0, 4.0, 2.0);\n        u_xlat0.xyz = u_xlat0.xyz * float3(0.166666672, 0.166666672, 0.166666672);\n        u_xlatb1.xyz = greaterThanEqual(u_xlat0.xyzx, (-u_xlat0.xyzx)).xyz;\n        u_xlat0.xyz = fract(abs(u_xlat0.xyz));\n        {\n            float3 hlslcc_movcTemp = u_xlat0;\n            hlslcc_movcTemp.x = (u_xlatb1.x) ? u_xlat0.x : (-u_xlat0.x);\n            hlslcc_movcTemp.y = (u_xlatb1.y) ? u_xlat0.y : (-u_xlat0.y);\n            hlslcc_movcTemp.z = (u_xlatb1.z) ? u_xlat0.z : (-u_xlat0.z);\n            u_xlat0 = hlslcc_movcTemp;\n        }\n        u_xlat0.xyz = u_xlat0.xyz * float3(6.0, 6.0, 6.0) + float3(-3.0, -3.0, -3.0);\n        u_xlat0.xyz = abs(u_xlat0.xyz) + float3(-1.0, -1.0, -1.0);\n        u_xlat0.xyz = clamp(u_xlat0.xyz, 0.0, 1.0);\n        u_xlat1.xyz = u_xlat0.xyz * u_xlat0.xyz;\n        u_xlat1.xyz = u_xlat0.xyz * u_xlat1.xyz;\n        u_xlat0.xyz = (-u_xlat0.xyz) * float3(2.0, 2.0, 2.0) + float3(3.0, 3.0, 3.0);\n        u_xlat0.xyz = u_xlat1.xyz * u_xlat0.xyz + float3(-1.0, -1.0, -1.0);\n        u_xlat0.xyz = float3(float3(_s, _s, _s)) * u_xlat0.xyz + float3(1.0, 1.0, 1.0);\n        u_xlat0.xyz = u_xlat0.xyz * float3(_b);\n        u_xlat1.x = (coord / max(size, float2(1.0))).x;\n        u_xlat1.y = _s;\n        u_xlat1.z = _b;\n        u_xlat0.xyz = (int(_type) != 0) ? u_xlat1.xyz : u_xlat0.xyz;\n    } else {\n        u_xlat1.xyz = float3(float3(_h, _h, _h)) * float3(6.0, 6.0, 6.0) + float3(0.0, 4.0, 2.0);\n        u_xlat1.xyz = u_xlat1.xyz * float3(0.166666672, 0.166666672, 0.166666672);\n        u_xlatb2.xyz = greaterThanEqual(u_xlat1.xyzx, (-u_xlat1.xyzx)).xyz;\n        u_xlat1.xyz = fract(abs(u_xlat1.xyz));\n        {\n            float3 hlslcc_movcTemp = u_xlat1;\n            hlslcc_movcTemp.x = (u_xlatb2.x) ? u_xlat1.x : (-u_xlat1.x);\n            hlslcc_movcTemp.y = (u_xlatb2.y) ? u_xlat1.y : (-u_xlat1.y);\n            hlslcc_movcTemp.z = (u_xlatb2.z) ? u_xlat1.z : (-u_xlat1.z);\n            u_xlat1 = hlslcc_movcTemp;\n        }\n        u_xlat1.xyz = u_xlat1.xyz * float3(6.0, 6.0, 6.0) + float3(-3.0, -3.0, -3.0);\n        u_xlat1.xyz = abs(u_xlat1.xyz) + float3(-1.0, -1.0, -1.0);\n        u_xlat1.xyz = clamp(u_xlat1.xyz, 0.0, 1.0);\n        u_xlat2.xyz = u_xlat1.xyz * u_xlat1.xyz;\n        u_xlat2.xyz = u_xlat1.xyz * u_xlat2.xyz;\n        u_xlat1.xyz = (-u_xlat1.xyz) * float3(2.0, 2.0, 2.0) + float3(3.0, 3.0, 3.0);\n        u_xlat1.xyz = u_xlat2.xyz * u_xlat1.xyz + float3(-1.0, -1.0, -1.0);\n        u_xlat2.xyz = (coord / max(size, float2(1.0))).xxx * u_xlat1.xyz + float3(1.0, 1.0, 1.0);\n        u_xlat2.xyz = u_xlat2.xyz * float3(_b);\n        u_xlat3.x = _h;\n        u_xlat3.y = (coord / max(size, float2(1.0))).x;\n        u_xlat3.z = _b;\n        u_xlat2.xyz = (int(_type) != 0) ? u_xlat3.xyz : u_xlat2.xyz;\n        u_xlatb3.xy = equal(int4(int4(int(_mode), int(_mode), int(_mode), int(_mode))), int4(1, 2, 0, 0)).xy;\n        u_xlat1.xyz = float3(float3(_s, _s, _s)) * u_xlat1.xyz + float3(1.0, 1.0, 1.0);\n        u_xlat1.xyz = u_xlat1.xyz * (coord / max(size, float2(1.0))).xxx;\n        u_xlat4.xy = float2(_h, _s);\n        u_xlat4.z = (coord / max(size, float2(1.0))).x;\n        u_xlat1.xyz = (int(_type) != 0) ? u_xlat4.xyz : u_xlat1.xyz;\n        u_xlat1.xyz = (u_xlatb3.y) ? u_xlat1.xyz : float3(1.0, 1.0, 1.0);\n        u_xlat0.xyz = (u_xlatb3.x) ? u_xlat2.xyz : u_xlat1.xyz;\n    }\n    u_xlat1.xyz = u_xlat0.xyz * float3(0.305306017, 0.305306017, 0.305306017) + float3(0.682171106, 0.682171106, 0.682171106);\n    u_xlat1.xyz = u_xlat0.xyz * u_xlat1.xyz + float3(0.0125228781, 0.0125228781, 0.0125228781);\n    _fragColor.xyz = u_xlat0.xyz * u_xlat1.xyz;\n    _fragColor.w = 1.0;\n    return _premul(_fragColor);\n}"
+}

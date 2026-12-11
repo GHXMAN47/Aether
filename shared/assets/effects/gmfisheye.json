@@ -3,6 +3,34 @@
  "name": "Fisheye (Gold Motion)",
  "category": "distort",
  "description": "Barrel / pincushion lens distortion with a scale control to keep the frame filled.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float ar = size.x / max(size.y, 1.0);\n  float2 p = (uv - 0.5) * float2(ar, 1.0) * scale;\n  float r2 = dot(p, p);\n  p *= (1.0 + strength * r2 * mixAmt);\n  uv = p / float2(ar, 1.0) + 0.5;\n  return _premul(_sample( uv));\n}"
+ "params": [
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "scale",
+   "label": "Scale",
+   "type": "float",
+   "default": 5.0,
+   "min": 0.1,
+   "max": 50.0,
+   "step": 0.1
+  },
+  {
+   "id": "strength",
+   "label": "Strength",
+   "type": "float",
+   "default": 0.5,
+   "min": -2.0,
+   "max": 2.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float mixAmt;\nuniform float scale;\nuniform float strength;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float ar = size.x / max(size.y, 1.0);\n  float2 p = (uv - 0.5) * float2(ar, 1.0) * scale;\n  float r2 = dot(p, p);\n  p *= (1.0 + strength * r2 * mixAmt);\n  uv = p / float2(ar, 1.0) + 0.5;\n  return _premul(_sample( uv));\n}"
 }

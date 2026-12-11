@@ -1,0 +1,24 @@
+{
+ "id": "nveffectblobtracer",
+ "name": "Effect Blob Tracer (NV)",
+ "category": "other",
+ "description": "NodeVideo effect 'NodeVideo/Effect_blob_tracer', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_color_key",
+   "label": "Color Key",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "_color_threshold",
+   "label": "Color Threshold",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 _color_key;\nuniform float _color_threshold;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat3 u_xlat0;\nbool u_xlatb0;\nfloat3 u_xlat1;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xyz = _sample( (coord / max(size, float2(1.0))).xy).xyz;\n    u_xlat1.xyz = _color_key.xyz * float3(0.305306017, 0.305306017, 0.305306017) + float3(0.682171106, 0.682171106, 0.682171106);\n    u_xlat1.xyz = _color_key.xyz * u_xlat1.xyz + float3(0.0125228781, 0.0125228781, 0.0125228781);\n    u_xlat0.xyz = (-_color_key.xyz) * u_xlat1.xyz + u_xlat0.xyz;\n    u_xlat0.x = dot(u_xlat0.xyz, u_xlat0.xyz);\n    u_xlat0.x = sqrt(u_xlat0.x);\n    u_xlatb0 = u_xlat0.x<_color_threshold;\n    if(u_xlatb0){\n        _fragColor = float4(1.0, 1.0, 1.0, 1.0);\n        return _premul(_fragColor);\n    }\n    _fragColor = float4(0.0, 0.0, 0.0, 0.0);\n    return _premul(_fragColor);\n}"
+}

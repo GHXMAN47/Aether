@@ -6,7 +6,7 @@
  "params": [
   {
    "id": "forca",
-   "label": "For\u00e7a",
+   "label": "Força",
    "type": "float",
    "default": 0.012,
    "min": 0.0,
@@ -15,7 +15,7 @@
   },
   {
    "id": "frequencia",
-   "label": "Frequ\u00eancia",
+   "label": "Frequência",
    "type": "float",
    "default": 6.0,
    "min": 1.0,
@@ -33,7 +33,7 @@
   },
   {
    "id": "forcaBase",
-   "label": "Peso no ch\u00e3o",
+   "label": "Peso no chão",
    "type": "float",
    "default": 0.6,
    "min": 0.0,
@@ -42,10 +42,10 @@
   },
   {
    "id": "inverter",
-   "label": "Inverter dire\u00e7\u00e3o",
+   "label": "Inverter direção",
    "type": "switch",
    "default": false
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float forca;\nuniform float frequencia;\nuniform float velocidade;\nuniform float forcaBase;\nuniform float inverter;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// Hash cheap (Inigo Quilez) \u2014 mesma conta usada em metade dos shaders do app,\n// previs\u00edvel sem textura de noise. Suficiente aqui: ningu\u00e9m conta gr\u00e3os num\n// shimmer rodando em cima da imagem.\nfloat hash21(float2 p) {\n    p = fract(p * float2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\n\nfloat valueNoise(float2 p) {\n    float2 i = floor(p);\n    float2 f = fract(p);\n    // smoothstep \u00e9 o jeito \"perlin-like\" em shader cheap: bordas suaves sem\n    // o custo de um gradient noise de verdade.\n    float2 u = f * f * (3.0 - 2.0 * f);\n    float a = hash21(i);\n    float b = hash21(i + float2(1.0, 0.0));\n    float c = hash21(i + float2(0.0, 1.0));\n    float d = hash21(i + float2(1.0, 1.0));\n    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\n\n// 2 oitavas: a primeira segura a FORMA do calor, a segunda mete uma\n// granula\u00e7\u00e3o fina para o olho n\u00e3o pegar o padr\u00e3o da primeira.\nfloat noise2(float2 p) {\n    return valueNoise(p) * 0.65 + valueNoise(p * 2.37 + 17.3) * 0.35;\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n\n    // Coordenada do ru\u00eddo: a X segue a tela (para a onda ter LARGURA diferente\n    // em cada ponto), a Y desce no tempo (ou sobe se inverter), para o padr\u00e3o\n    // aparentar subir \u2014 \"o mundo passa por baixo da gente\", que o c\u00e9rebro\n    // l\u00ea como \"o calor sobe\".\n    float dir = inverter ? -1.0 : 1.0;\n    float2 pNoise = float2(\n        uv.x * frequencia * (size.x / max(size.y, 1.0)),\n        uv.y * frequencia - time * velocidade * frequencia * dir\n    );\n\n    // Dois ru\u00eddos ligeiramente deslocados \u2192 2 componentes de deslocamento (X e\n    // Y) sem usar ru\u00eddo vetorial.\n    float nx = noise2(pNoise)              - 0.5;\n    float ny = noise2(pNoise + float2(31.0)) - 0.5;\n\n    // Falloff vertical. Base (v=1 na conven\u00e7\u00e3o do motor, no ch\u00e3o) tem for\u00e7a\n    // total; topo (v=0, c\u00e9u) desaparece.\n    float baseV = inverter ? uv.y : (1.0 - uv.y);\n    float mask = pow(clamp(baseV, 0.0, 1.0), 1.0 + 4.0 * forcaBase);\n\n    float2 disp = float2(nx, ny) * forca * mask;\n\n    return _premul(_sample( clamp(uv + disp, 0.0, 1.0)));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float forca;\nuniform float frequencia;\nuniform float velocidade;\nuniform float forcaBase;\nuniform float inverter;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// Hash cheap (Inigo Quilez) — mesma conta usada em metade dos shaders do app,\n// previsível sem textura de noise. Suficiente aqui: ninguém conta grãos num\n// shimmer rodando em cima da imagem.\nfloat hash21(float2 p) {\n    p = fract(p * float2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\n\nfloat valueNoise(float2 p) {\n    float2 i = floor(p);\n    float2 f = fract(p);\n    // smoothstep é o jeito \"perlin-like\" em shader cheap: bordas suaves sem\n    // o custo de um gradient noise de verdade.\n    float2 u = f * f * (3.0 - 2.0 * f);\n    float a = hash21(i);\n    float b = hash21(i + float2(1.0, 0.0));\n    float c = hash21(i + float2(0.0, 1.0));\n    float d = hash21(i + float2(1.0, 1.0));\n    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\n\n// 2 oitavas: a primeira segura a FORMA do calor, a segunda mete uma\n// granulação fina para o olho não pegar o padrão da primeira.\nfloat noise2(float2 p) {\n    return valueNoise(p) * 0.65 + valueNoise(p * 2.37 + 17.3) * 0.35;\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n\n    // Coordenada do ruído: a X segue a tela (para a onda ter LARGURA diferente\n    // em cada ponto), a Y desce no tempo (ou sobe se inverter), para o padrão\n    // aparentar subir — \"o mundo passa por baixo da gente\", que o cérebro\n    // lê como \"o calor sobe\".\n    float dir = (inverter > 0.5) ? -1.0 : 1.0;\n    float2 pNoise = float2(\n        uv.x * frequencia * (size.x / max(size.y, 1.0)),\n        uv.y * frequencia - time * velocidade * frequencia * dir\n    );\n\n    // Dois ruídos ligeiramente deslocados → 2 componentes de deslocamento (X e\n    // Y) sem usar ruído vetorial.\n    float nx = noise2(pNoise)              - 0.5;\n    float ny = noise2(pNoise + float2(31.0)) - 0.5;\n\n    // Falloff vertical. Base (v=1 na convenção do motor, no chão) tem força\n    // total; topo (v=0, céu) desaparece.\n    float baseV = (inverter > 0.5) ? uv.y : (1.0 - uv.y);\n    float mask = pow(clamp(baseV, 0.0, 1.0), 1.0 + 4.0 * forcaBase);\n\n    float2 disp = float2(nx, ny) * forca * mask;\n\n    return _premul(_sample( clamp(uv + disp, 0.0, 1.0)));\n}"
 }

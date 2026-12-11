@@ -1,0 +1,378 @@
+{
+ "id": "univhs",
+ "name": "uni.VHS",
+ "category": "drawing",
+ "description": "Red Giant Universe's VHS: smeared, offset channels, blurry chroma, tape noise, pop lines, interlace, wrinkle and jitter — as in After Effects.",
+ "params": [
+  {
+   "id": "tapeStyle",
+   "label": "Tape Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "frameStyle",
+   "label": "Frame Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "imageOffset",
+   "label": "Image Offset",
+   "type": "float",
+   "default": 0.0,
+   "min": -500.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "colorControls",
+   "label": "Enable Color Controls",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "blackLevel",
+   "label": "Black Level",
+   "type": "float",
+   "default": 10.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "saturation",
+   "label": "Saturation",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 0.1
+  },
+  {
+   "id": "lumaBlur",
+   "label": "Luminance Blur",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.01
+  },
+  {
+   "id": "chromaBlur",
+   "label": "Chroma Blur",
+   "type": "float",
+   "default": 5.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "sharpenRadius",
+   "label": "Sharpen Radius",
+   "type": "float",
+   "default": 5.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "sharpenMix",
+   "label": "Sharpen Mix",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "chromaOffsetX",
+   "label": "Chroma Offset X",
+   "type": "float",
+   "default": 10.0,
+   "min": -200.0,
+   "max": 200.0,
+   "step": 0.1
+  },
+  {
+   "id": "chromaOffsetY",
+   "label": "Chroma Offset Y",
+   "type": "float",
+   "default": 0.0,
+   "min": -200.0,
+   "max": 200.0,
+   "step": 0.1
+  },
+  {
+   "id": "chromaWeaveX",
+   "label": "Chroma Weave X",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "chromaWeaveY",
+   "label": "Chroma Weave Y",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "speedX",
+   "label": "Speed X",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.01
+  },
+  {
+   "id": "speedY",
+   "label": "Speed Y",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.01
+  },
+  {
+   "id": "colorMix",
+   "label": "Color Mix",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "redOffset",
+   "label": "Red Offset",
+   "type": "float",
+   "default": 10.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "greenOffset",
+   "label": "Green Offset",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "blueOffset",
+   "label": "Blue Offset",
+   "type": "float",
+   "default": -10.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "redBlur",
+   "label": "Red Blur",
+   "type": "float",
+   "default": 25.0,
+   "min": 0.0,
+   "max": 300.0,
+   "step": 0.1
+  },
+  {
+   "id": "greenBlur",
+   "label": "Green Blur",
+   "type": "float",
+   "default": 55.0,
+   "min": 0.0,
+   "max": 300.0,
+   "step": 0.1
+  },
+  {
+   "id": "blueBlur",
+   "label": "Blue Blur",
+   "type": "float",
+   "default": 45.0,
+   "min": 0.0,
+   "max": 300.0,
+   "step": 0.1
+  },
+  {
+   "id": "tapeDamage",
+   "label": "Enable Tape Damage",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "popLines",
+   "label": "Pop Line Frequency",
+   "type": "float",
+   "default": 25.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "frameJitter",
+   "label": "Frame Jitter",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.01
+  },
+  {
+   "id": "interlace",
+   "label": "Interlace Error",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "interlaceScale",
+   "label": "Interlace Scale",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 0.01
+  },
+  {
+   "id": "interlaceColor1",
+   "label": "Interlace Color 1",
+   "type": "color",
+   "default": "#FFF01E7D"
+  },
+  {
+   "id": "interlaceColor2",
+   "label": "Interlace Color 2",
+   "type": "color",
+   "default": "#FF7EFFFF"
+  },
+  {
+   "id": "tapeNoiseType",
+   "label": "Tape Noise Type",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "tapeOffset",
+   "label": "Offset",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "tapeNoise",
+   "label": "Tape Noise",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 0.1
+  },
+  {
+   "id": "distortion",
+   "label": "Distortion",
+   "type": "float",
+   "default": 3.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.01
+  },
+  {
+   "id": "noiseScale",
+   "label": "Adjust Noise Scale",
+   "type": "float",
+   "default": 1.0,
+   "min": 1.0,
+   "max": 1.1,
+   "step": 0.001
+  },
+  {
+   "id": "wrinkle",
+   "label": "Wrinkle Distortion",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "scrollSpeed",
+   "label": "Scroll Speed",
+   "type": "float",
+   "default": 5.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 0.1
+  },
+  {
+   "id": "percentChance",
+   "label": "Percent Chance",
+   "type": "float",
+   "default": 40.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "wrinkleRadius",
+   "label": "Wrinkle Radius",
+   "type": "float",
+   "default": 5.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.01
+  },
+  {
+   "id": "randomSeed",
+   "label": "Random Seed",
+   "type": "float",
+   "default": 9300.0,
+   "min": 1000.0,
+   "max": 50000.0,
+   "step": 1.0
+  },
+  {
+   "id": "blend",
+   "label": "Blend with Original",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "postNoise",
+   "label": "Post Noise",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "renderAlpha",
+   "label": "Render Alpha",
+   "type": "switch",
+   "default": true
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float tapeStyle;\nuniform float frameStyle;\nuniform float imageOffset;\nuniform float colorControls;\nuniform float blackLevel;\nuniform float saturation;\nuniform float lumaBlur;\nuniform float chromaBlur;\nuniform float sharpenRadius;\nuniform float sharpenMix;\nuniform float chromaOffsetX;\nuniform float chromaOffsetY;\nuniform float chromaWeaveX;\nuniform float chromaWeaveY;\nuniform float speedX;\nuniform float speedY;\nuniform float colorMix;\nuniform float redOffset;\nuniform float greenOffset;\nuniform float blueOffset;\nuniform float redBlur;\nuniform float greenBlur;\nuniform float blueBlur;\nuniform float tapeDamage;\nuniform float popLines;\nuniform float frameJitter;\nuniform float interlace;\nuniform float interlaceScale;\nlayout(color) uniform half4 interlaceColor1;\nlayout(color) uniform half4 interlaceColor2;\nuniform float tapeNoiseType;\nuniform float tapeOffset;\nuniform float tapeNoise;\nuniform float distortion;\nuniform float noiseScale;\nuniform float wrinkle;\nuniform float scrollSpeed;\nuniform float percentChance;\nuniform float wrinkleRadius;\nuniform float randomSeed;\nuniform float blend;\nuniform float postNoise;\nuniform float renderAlpha;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

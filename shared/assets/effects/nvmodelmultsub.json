@@ -1,0 +1,21 @@
+{
+ "id": "nvmodelmultsub",
+ "name": "Model Mult Sub (NV)",
+ "category": "other",
+ "description": "NodeVideo effect 'NodeVideo/Model_mult_sub', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_tex_tiling0",
+   "label": "Tex Tiling0",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "_tex_offset0",
+   "label": "Tex Offset0",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 _tex_tiling0;\nlayout(color) uniform half4 _tex_offset0;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat2 u_xlat0;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy * _tex_tiling0.xy + _tex_offset0.xy;\n    u_xlat0.xy = fract(abs(u_xlat0.xy));\n    _fragColor = _sample( u_xlat0.xy);\n    return _premul(_fragColor);\n}"
+}

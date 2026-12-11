@@ -2,7 +2,7 @@
  "id": "blurrcolorkey",
  "name": "Color Key (Blurrr)",
  "category": "key",
- "description": "Transparency by color similarity \u2014 simple chroma key.",
+ "description": "Transparency by color similarity — simple chroma key.",
  "params": [
   {
    "id": "keyColor",
@@ -12,7 +12,7 @@
   },
   {
    "id": "tolerance",
-   "label": "Toler\u00e2ncia",
+   "label": "Tolerância",
    "type": "float",
    "default": 0.2,
    "min": 0.0,
@@ -35,5 +35,5 @@
    "default": false
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 keyColor;\nuniform float tolerance;\nuniform float softness;\nuniform float invert;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float d = length(src.rgb - float3(keyColor.rgb));\n    float mask = smoothstep(tolerance, tolerance + softness + 0.001, d);\n    if (invert) mask = 1.0 - mask;\n    return _premul(float4(src.rgb, src.a * mask));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 keyColor;\nuniform float tolerance;\nuniform float softness;\nuniform float invert;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float d = length(src.rgb - float3(keyColor.rgb));\n    float mask = smoothstep(tolerance, tolerance + softness + 0.001, d);\n    if (invert > 0.5) mask = 1.0 - mask;\n    return _premul(float4(src.rgb, src.a * mask));\n}"
 }

@@ -1,0 +1,42 @@
+{
+ "id": "novahexagons",
+ "name": "Hexagons",
+ "category": "drawing",
+ "description": "Tiles the image into a hexagonal mosaic.",
+ "params": [
+  {
+   "id": "cellSize",
+   "label": "Tamanho da célula",
+   "type": "float",
+   "default": 40.0,
+   "min": 6.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "rotation",
+   "label": "Rotação da grade",
+   "type": "float",
+   "default": 0.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "edgeWidth",
+   "label": "Contorno",
+   "type": "float",
+   "default": 0.05,
+   "min": 0.0,
+   "max": 0.4,
+   "step": 0.005
+  },
+  {
+   "id": "edgeColor",
+   "label": "Cor do contorno",
+   "type": "color",
+   "default": "#FF000000"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float cellSize;\nuniform float rotation;\nuniform float edgeWidth;\nlayout(color) uniform half4 edgeColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float SQRT3 = 1.7320508;\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float size = max(cellSize, 2.0) * 1.0;\n    float2 metade = acResolution * 0.5;\n\n    float ang = radians(rotation);\n    float2x2 turn = float2x2(cos(ang), -sin(ang), sin(ang), cos(ang));\n    float2 p = turn * ((coord / max(size, float2(1.0))) * acResolution - metade) + metade;\n\n    // Duas grades retangulares simples, uma deslocada meia célula da outra\n    // nos dois eixos — a união das duas É uma grade hexagonal.\n    float2 s = float2(size, size * SQRT3);\n    float2 candidateA = (floor(p / s) + 0.5) * s;\n    float2 q = p - s * 0.5;\n    float2 candidateB = (floor(q / s) + 0.5) * s + s * 0.5;\n\n    float dA = length(p - candidateA);\n    float dB = length(p - candidateB);\n    float2 center = dA < dB ? candidateA : candidateB;\n    float bestDist = min(dA, dB);\n    float secondDist = max(dA, dB);\n\n    // Desgira o centro achado pra amostrar no lugar certo da imagem original.\n    float2x2 turnBack = float2x2(cos(-ang), -sin(-ang), sin(-ang), cos(-ang));\n    float2 centerScreen = turnBack * (center - metade) + metade;\n    float4 hex = _sample( clamp(centerScreen / acResolution, 0.0, 1.0));\n\n    if (edgeWidth > 0.0) {\n        float border = smoothstep(0.0, max(edgeWidth, 0.001) * size, secondDist - bestDist);\n        hex.rgb = mix(edgeColor.rgb, hex.rgb, border);\n    }\n\n    _fragColor = hex;\n    return _premul(_fragColor);\n}"
+}

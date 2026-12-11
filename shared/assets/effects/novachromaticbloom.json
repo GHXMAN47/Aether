@@ -1,0 +1,45 @@
+{
+ "id": "novachromaticbloom",
+ "name": "Chromatic Bloom",
+ "category": "drawing",
+ "description": "Highlights bleeding with a chromatic fringe at the halo edge.",
+ "params": [
+  {
+   "id": "threshold",
+   "label": "Limiar da luz",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "radius",
+   "label": "Raio do bloom (px)",
+   "type": "float",
+   "default": 15.0,
+   "min": 1.0,
+   "max": 60.0,
+   "step": 0.5
+  },
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "chromaticSpread",
+   "label": "Separação de cor",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.02
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float threshold;\nuniform float radius;\nuniform float intensity;\nuniform float chromaticSpread;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int AMOSTRAS = 16;\nconst float TAU = 6.2831853;\n\n/** Luminância ITU-R BT.709. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\n/** Só o que está acima do limiar, suavizado. */\nfloat3 apenasAsLuzes(float3 c) {\n    float L = luma(c);\n    float f = smoothstep(threshold, threshold + 0.15, L);\n    return c * f;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float2 px = 1.0 / float2(int2(size));\n\n    // 16 amostras num círculo com raios diferentes por canal — as luzes de\n    // cada canal ficam em círculos diferentes, as bordas do halo se separam.\n    float3 bloom = float3(0.0);\n    for (int i = 0; i < AMOSTRAS; i++) {\n        float ang = TAU * (float(i) + 0.5) / float(AMOSTRAS);\n        float2 direcao = float2(cos(ang), sin(ang));\n\n        float raioR = radius * (1.0 + chromaticSpread * 0.5);\n        float raioG = radius;\n        float raioB = radius * (1.0 - chromaticSpread * 0.5);\n\n        bloom.r += apenasAsLuzes(_sample( (coord / max(size, float2(1.0))) + direcao * raioR * px).rgb).r;\n        bloom.g += apenasAsLuzes(_sample( (coord / max(size, float2(1.0))) + direcao * raioG * px).rgb).g;\n        bloom.b += apenasAsLuzes(_sample( (coord / max(size, float2(1.0))) + direcao * raioB * px).rgb).b;\n    }\n    bloom /= float(AMOSTRAS);\n\n    // Mistura por adição com peso de intensidade; clampa pra não saturar branco liso.\n    float3 cor = original.rgb + bloom * intensity;\n    cor = clamp(cor, 0.0, 1.0);\n\n    _fragColor = float4(cor, original.a);\n    return _premul(_fragColor);\n}"
+}

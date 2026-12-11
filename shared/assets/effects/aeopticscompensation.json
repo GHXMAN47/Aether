@@ -1,0 +1,42 @@
+{
+ "id": "aeopticscompensation",
+ "name": "Optics Compensation (AE)",
+ "category": "distort",
+ "description": "After Effects' Optics Compensation: adds or removes lens distortion by field of view (FOV).",
+ "params": [
+  {
+   "id": "fov",
+   "label": "Field Of View (FOV)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 179.0,
+   "step": 0.1
+  },
+  {
+   "id": "reverse",
+   "label": "Reverse Lens Distortion",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "fovOrientation",
+   "label": "FOV Orientation",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "viewCenter",
+   "label": "View Center",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float fov;\nuniform float reverse;\nuniform float fovOrientation;\nuniform float2 viewCenter;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/** Um ponto da camada, pré-multiplicado; fora dela, transparente. */\nfloat4 ponto(int2 p, int2 T) {\n    if (p.x < 0 || p.y < 0 || p.x >= T.x || p.y >= T.y) return float4(0.0);\n    float4 c = _sample((float2(p) + 0.5) / max(size, float2(1.0)));\n    return float4(c.rgb * c.a, c.a);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    int2 T = int2(size);\n    float2 tam = float2(T);\n    float2 pos = floor(min((coord / max(size, float2(1.0))) * tam, tam - 1.0)) + 0.5;\n    float2 centro = viewCenter * tam;\n    float2 d = pos - centro;\n\n    float2 lido = pos;\n    bool existe = true;\n    float a = radians(clamp(fov, 0.0, 179.99));\n    if (a > 0.0) {\n        float meia = fovOrientation == 0 ? 0.5 * tam.x : (fovOrientation == 1 ? 0.5 * tam.y : 0.5 * length(tam));\n        float f = meia / tan(0.5 * a);\n        float u2 = dot(d, d) / (f * f);\n        if (reverse > 0.5) lido = centro + d / sqrt(1.0 + u2);\n        else if (u2 < 1.0) lido = centro + d / sqrt(1.0 - u2);\n        else existe = false;\n    }\n    if (!existe) { _fragColor = float4(0.0); return _premul(_fragColor); }\n\n    // Bilinear na cor pré-multiplicada (medido: é como o AE lê).\n    float2 q = lido - 0.5;\n    int2 b = int2(floor(q));\n    float2 t = q - float2(b);\n    float4 c = mix(mix(ponto(b, T), ponto(b + int2(1, 0), T), t.x), mix(ponto(b + int2(0, 1), T), ponto(b + int2(1, 1), T), t.x), t.y);\n    _fragColor = c.a > 0.0 ? float4(min(c.rgb / c.a, float3(1.0)), c.a) : float4(0.0);\n    return _premul(_fragColor);\n}"
+}

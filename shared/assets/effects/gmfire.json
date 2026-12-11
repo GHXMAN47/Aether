@@ -3,6 +3,52 @@
  "name": "Procedural Fire",
  "category": "procedural",
  "description": "Rising fractal flames blended over the layer. Speed, scale and heat are all live.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmHash(float2 p){ return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }\nfloat gmNoise(float2 p){\n  float2 i = floor(p), f = fract(p);\n  float2 u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(gmHash(i), gmHash(i + float2(1.0, 0.0)), u.x),\n             mix(gmHash(i + float2(0.0, 1.0)), gmHash(i + float2(1.0, 1.0)), u.x), u.y);\n}\nfloat gmFbm(float2 p){\n  float a = 0.5, s = 0.0;\n  for (int i = 0; i < 5; i++){ s += a * gmNoise(p); p *= 2.03; a *= 0.5; }\n  return s;\n}\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float2 p = uv * scale;\n  p.y -= time * speed;\n  float n = gmFbm(p + float2(0.0, -uv.y * 3.0));\n  float flame = pow(clamp(1.0 - uv.y, 0.0, 1.0), 1.6) * n * heat;\n  float3 fire = mix(float3(1.0, 0.15, 0.0), float3(1.0, 0.95, 0.4), clamp(flame, 0.0, 1.0));\n  fire *= clamp(flame, 0.0, 1.5);\n  float3 col = c + fire * amount * mixAmt;\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"
+ "params": [
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "heat",
+   "label": "Heat",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "scale",
+   "label": "Scale",
+   "type": "float",
+   "default": 5.0,
+   "min": 0.1,
+   "max": 50.0,
+   "step": 0.1
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float heat;\nuniform float mixAmt;\nuniform float scale;\nuniform float speed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmHash(float2 p){ return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }\nfloat gmNoise(float2 p){\n  float2 i = floor(p), f = fract(p);\n  float2 u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(gmHash(i), gmHash(i + float2(1.0, 0.0)), u.x),\n             mix(gmHash(i + float2(0.0, 1.0)), gmHash(i + float2(1.0, 1.0)), u.x), u.y);\n}\nfloat gmFbm(float2 p){\n  float a = 0.5, s = 0.0;\n  for (int i = 0; i < 5; i++){ s += a * gmNoise(p); p *= 2.03; a *= 0.5; }\n  return s;\n}\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float2 p = uv * scale;\n  p.y -= time * speed;\n  float n = gmFbm(p + float2(0.0, -uv.y * 3.0));\n  float flame = pow(clamp(1.0 - uv.y, 0.0, 1.0), 1.6) * n * heat;\n  float3 fire = mix(float3(1.0, 0.15, 0.0), float3(1.0, 0.95, 0.4), clamp(flame, 0.0, 1.0));\n  fire *= clamp(flame, 0.0, 1.5);\n  float3 col = c + fire * amount * mixAmt;\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"
 }

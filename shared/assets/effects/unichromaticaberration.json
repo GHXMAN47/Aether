@@ -1,0 +1,207 @@
+{
+ "id": "unichromaticaberration",
+ "name": "uni.Chromatic Aberration",
+ "category": "distort",
+ "description": "Red Giant Universe's Chromatic Aberration: each channel distorted and scaled, radial and edge blur, lens texture — as in After Effects.",
+ "params": [
+  {
+   "id": "masterDistortion",
+   "label": "Master Distortion",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 8.0,
+   "step": 0.01
+  },
+  {
+   "id": "masterScale",
+   "label": "Master Scale",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "redDistortion",
+   "label": "Red Distortion",
+   "type": "float",
+   "default": 30.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "redScale",
+   "label": "Red Scale",
+   "type": "float",
+   "default": 1.01,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.001
+  },
+  {
+   "id": "greenDistortion",
+   "label": "Green Distortion",
+   "type": "float",
+   "default": 25.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "greenScale",
+   "label": "Green Scale",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.001
+  },
+  {
+   "id": "blueDistortion",
+   "label": "Blue Distortion",
+   "type": "float",
+   "default": 20.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "blueScale",
+   "label": "Blue Scale",
+   "type": "float",
+   "default": 0.99,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.001
+  },
+  {
+   "id": "lensDistortion",
+   "label": "Lens Distortion",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "flatten",
+   "label": "Flatten",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "edgeBlur",
+   "label": "Edge Blur",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 8.0,
+   "step": 0.01
+  },
+  {
+   "id": "radialBlur",
+   "label": "Radial Blur",
+   "type": "float",
+   "default": 3.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.01
+  },
+  {
+   "id": "edgeRadius",
+   "label": "Edge Radius",
+   "type": "float",
+   "default": 800.0,
+   "min": 0.01,
+   "max": 5000.0,
+   "step": 1.0
+  },
+  {
+   "id": "edgeFalloff",
+   "label": "Edge Falloff",
+   "type": "float",
+   "default": 800.0,
+   "min": 0.0,
+   "max": 2000.0,
+   "step": 1.0
+  },
+  {
+   "id": "aspect",
+   "label": "Aspect",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 4.0,
+   "step": 0.001
+  },
+  {
+   "id": "lensTexture",
+   "label": "Lens Texture",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "textureAmount",
+   "label": "Texture Amount",
+   "type": "float",
+   "default": 20.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "maskRadius",
+   "label": "Mask Radius",
+   "type": "float",
+   "default": 800.0,
+   "min": 0.01,
+   "max": 5000.0,
+   "step": 1.0
+  },
+  {
+   "id": "maskFalloff",
+   "label": "Mask Falloff",
+   "type": "float",
+   "default": 800.0,
+   "min": 0.0,
+   "max": 2000.0,
+   "step": 1.0
+  },
+  {
+   "id": "textureMask",
+   "label": "Texture Mask",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "linkAspect",
+   "label": "Link Aspect Ratios",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "maskAspect",
+   "label": "Mask Aspect",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 20.0,
+   "step": 0.01
+  },
+  {
+   "id": "stretchMap",
+   "label": "Stretch Map to Fit",
+   "type": "switch",
+   "default": true
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float masterDistortion;\nuniform float masterScale;\nuniform float redDistortion;\nuniform float redScale;\nuniform float greenDistortion;\nuniform float greenScale;\nuniform float blueDistortion;\nuniform float blueScale;\nuniform float lensDistortion;\nuniform float flatten;\nuniform float edgeBlur;\nuniform float radialBlur;\nuniform float edgeRadius;\nuniform float edgeFalloff;\nuniform float aspect;\nuniform float lensTexture;\nuniform float textureAmount;\nuniform float maskRadius;\nuniform float maskFalloff;\nuniform float textureMask;\nuniform float linkAspect;\nuniform float maskAspect;\nuniform float stretchMap;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

@@ -3,6 +3,34 @@
  "name": "Star Glow",
  "category": "color",
  "description": "A four-point cross flare over the highlights. Uses directional taps so it stays cheap.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float ar = size.x / max(size.y, 1.0);\n  float3 acc = float3(0.0);\n  for (int i = 0; i < 10; i++){\n    float t = float(i) / float(10 - 1);\n    float2 o = float2(t * length, 0.0);\n    acc += _sample( uv + o).rgb / max(_sample( uv + o).a, 1e-4);\n    acc += _sample( uv - o).rgb / max(_sample( uv - o).a, 1e-4);\n    float2 ov = float2(0.0, t * length);\n    acc += _sample( uv + ov).rgb / max(_sample( uv + ov).a, 1e-4);\n    acc += _sample( uv - ov).rgb / max(_sample( uv - ov).a, 1e-4);\n  }\n  acc /= float(10) * 4.0;\n  acc *= smoothstep(threshold, 1.0, gmLum(acc));\n  float3 col = c + acc * intensity * mixAmt;\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"
+ "params": [
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.05
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "threshold",
+   "label": "Threshold",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float intensity;\nuniform float mixAmt;\nuniform float threshold;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nfloat gmLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float ar = size.x / max(size.y, 1.0);\n  float3 acc = float3(0.0);\n  for (int i = 0; i < 10; i++){\n    float t = float(i) / float(10 - 1);\n    float2 o = float2(t * length, 0.0);\n    acc += _sample( uv + o).rgb / max(_sample( uv + o).a, 1e-4);\n    acc += _sample( uv - o).rgb / max(_sample( uv - o).a, 1e-4);\n    float2 ov = float2(0.0, t * length);\n    acc += _sample( uv + ov).rgb / max(_sample( uv + ov).a, 1e-4);\n    acc += _sample( uv - ov).rgb / max(_sample( uv - ov).a, 1e-4);\n  }\n  acc /= float(10) * 4.0;\n  acc *= smoothstep(threshold, 1.0, gmLum(acc));\n  float3 col = c + acc * intensity * mixAmt;\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"
 }

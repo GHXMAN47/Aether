@@ -2,11 +2,11 @@
  "id": "nvblurrrecho",
  "name": "Echo (Blurrr)",
  "category": "repeat",
- "description": "Offset fading copies \u2014 ghost trail.",
+ "description": "Offset fading copies — ghost trail.",
  "params": [
   {
    "id": "count",
-   "label": "C\u00f3pias",
+   "label": "Cópias",
    "type": "float",
    "default": 6.0,
    "min": 1.0,
@@ -24,7 +24,7 @@
   },
   {
    "id": "angle",
-   "label": "\u00c2ngulo",
+   "label": "Ângulo",
    "type": "angle",
    "default": 0.0,
    "min": 0.0,
@@ -41,5 +41,5 @@
    "step": 0.01
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float count;\nuniform float deslocamento;\nuniform float angle;\nuniform float decay;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float PI = 3.14159265;\nhalf4 main(float2 coord) {\n    float4 o = _sample( (coord / max(size, float2(1.0))));\n    int n = clamp(int(count), 1, 20);\n    float a = angle * PI / 180.0;\n    float2 d = float2(cos(a), sin(a));\n    d.x /= max((size.x / max(size.y, 1.0)), 1e-4);\n\n    float4 soma = o;\n    float peso = 1.0;\n    float w = 1.0;\n    for (int i = 1; i <= 20; i++) {\n        if (i > n) break;\n        w *= decay;\n        float2 uv = (coord / max(size, float2(1.0))) - d * deslocamento * float(i);\n        soma += _sample( uv) * w;\n        peso += w;\n    }\n    return _premul(soma / peso);\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float count;\nuniform float deslocamento;\nuniform float angle;\nuniform float decay;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float PI = 3.14159265;\nhalf4 main(float2 coord) {\n    float4 o = _sample( (coord / max(size, float2(1.0))));\n    int n = int(clamp(count, float(1), float(20)));\n    float a = angle * PI / 180.0;\n    float2 d = float2(cos(a), sin(a));\n    d.x /= max((size.x / max(size.y, 1.0)), 1e-4);\n\n    float4 soma = o;\n    float peso = 1.0;\n    float w = 1.0;\n    for (int i = 1; i <= 20; i++) {\n        if (i > n) break;\n        w *= decay;\n        float2 uv = (coord / max(size, float2(1.0))) - d * deslocamento * float(i);\n        soma += _sample( uv) * w;\n        peso += w;\n    }\n    return _premul(soma / peso);\n}"
 }

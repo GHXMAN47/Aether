@@ -1,0 +1,57 @@
+{
+ "id": "cctoner",
+ "name": "CC Toner",
+ "category": "color",
+ "description": "Maps the image's luminance onto two, three or five colours, or a single one, just like After Effects' CC Toner.",
+ "params": [
+  {
+   "id": "tones",
+   "label": "Tones",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "highlights",
+   "label": "Highlights",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "brights",
+   "label": "Brights",
+   "type": "color",
+   "default": "#FFC0AA78"
+  },
+  {
+   "id": "midtones",
+   "label": "Midtones",
+   "type": "color",
+   "default": "#FF806446"
+  },
+  {
+   "id": "darktones",
+   "label": "Darktones",
+   "type": "color",
+   "default": "#FF40320A"
+  },
+  {
+   "id": "shadows",
+   "label": "Shadows",
+   "type": "color",
+   "default": "#FF000000"
+  },
+  {
+   "id": "blendOriginal",
+   "label": "Blend w. Original",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float tones;\nlayout(color) uniform half4 highlights;\nlayout(color) uniform half4 brights;\nlayout(color) uniform half4 midtones;\nlayout(color) uniform half4 darktones;\nlayout(color) uniform half4 shadows;\nuniform float blendOriginal;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// `um` vale 1, mas o compilador não sabe (vem de `acIterationCount`, que é 1 neste efeito): (a·b)·um não se\n// funde com a soma seguinte num fma — cada produto arredonda sozinho, como no plugin.\nfloat um;\nfloat mul(float a, float b) { return (a * b) * um; }\n\nfloat3 nivel(float4 c) { return floor(clamp(c.rgb, 0.0, 1.0) * 255.0 + 0.5); }\n\n/** FUN_180002ee0: (float)(b − a)·t + (float)a, truncado. */\nfloat3 misturar(float3 a, float3 b, float t) {\n    return trunc(float3(mul(b.r - a.r, t), mul(b.g - a.g, t), mul(b.b - a.b, t)) + a);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    um = float(min(acIterationCount, 1));\n    float4 fonte = _sample( (coord / max(size, float2(1.0))));\n    float3 c = nivel(fonte);\n\n    float b = clamp(blendOriginal, 0.0, 1.0);\n    b = floor(b * 65536.0 + 0.5) / 65536.0;\n    if (b >= 1.0) { _fragColor = float4(c / 255.0, fonte.a); return _premul(_fragColor); }\n\n    // a paleta do escuro para o claro (o último par repete a última cor)\n    float3 p0, p1, p2, p3, p4;\n    int n;\n    float escala;\n    if (tones == 0) {          // Duotone\n        n = 2; escala = uintBitsToFloat(0x3b808081u);   // 1/255\n        p0 = nivel(shadows); p1 = nivel(highlights); p2 = p1; p3 = p1; p4 = p1;\n    } else if (tones == 2) {   // Pentone\n        n = 5; escala = uintBitsToFloat(0x3c808081u);   // 4/255\n        p0 = nivel(shadows); p1 = nivel(darktones); p2 = nivel(midtones); p3 = nivel(brights); p4 = nivel(highlights);\n    } else if (tones == 3) {   // Solid\n        n = 1; escala = 0.0;\n        p0 = nivel(midtones); p1 = p0; p2 = p0; p3 = p0; p4 = p0;\n    } else {                   // Tritone\n        n = 3; escala = uintBitsToFloat(0x3c008081u);   // 2/255\n        p0 = nivel(shadows); p1 = nivel(midtones); p2 = nivel(highlights); p3 = p2; p4 = p2;\n    }\n\n    float luma = (mul(c.r, uintBitsToFloat(0x3e991687u)) + mul(c.g, uintBitsToFloat(0x3f1645a2u)))\n               + mul(c.b, uintBitsToFloat(0x3de978d5u));\n    float f = mul(luma, escala);\n    int i = clamp(int(floor(f)), 0, max(n - 2, 0));\n    float t = f - float(i);\n    float3 a = i == 0 ? p0 : (i == 1 ? p1 : (i == 2 ? p2 : p3));\n    float3 z = i == 0 ? p1 : (i == 1 ? p2 : (i == 2 ? p3 : p4));\n    float3 cor = misturar(a, z, t);\n    if (b != 0.0) cor = misturar(cor, c, b);\n    _fragColor = float4(cor / 255.0, fonte.a);\n    return _premul(_fragColor);\n}"
+}

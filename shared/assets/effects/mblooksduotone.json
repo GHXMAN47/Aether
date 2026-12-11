@@ -1,0 +1,90 @@
+{
+ "id": "mblooksduotone",
+ "name": "Looks: Duotone",
+ "category": "color",
+ "description": "Magic Bullet Looks' Duotone tool: one color in the highlights and another in the shadows, keeping the pixel's luminance.",
+ "params": [
+  {
+   "id": "highlightR",
+   "label": "Highlight R",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.5,
+   "step": 0.001
+  },
+  {
+   "id": "highlightG",
+   "label": "Highlight G",
+   "type": "float",
+   "default": 0.8,
+   "min": 0.0,
+   "max": 2.5,
+   "step": 0.001
+  },
+  {
+   "id": "highlightB",
+   "label": "Highlight B",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 2.5,
+   "step": 0.001
+  },
+  {
+   "id": "highlightTint",
+   "label": "Highlight Tint",
+   "type": "float",
+   "default": 10.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "shadowR",
+   "label": "Shadow R",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 2.5,
+   "step": 0.001
+  },
+  {
+   "id": "shadowG",
+   "label": "Shadow G",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.0,
+   "max": 2.5,
+   "step": 0.001
+  },
+  {
+   "id": "shadowB",
+   "label": "Shadow B",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.5,
+   "step": 0.001
+  },
+  {
+   "id": "shadowTint",
+   "label": "Shadow Tint",
+   "type": "float",
+   "default": 25.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "balance",
+   "label": "Balance",
+   "type": "float",
+   "default": 65.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float highlightR;\nuniform float highlightG;\nuniform float highlightB;\nuniform float highlightTint;\nuniform float shadowR;\nuniform float shadowG;\nuniform float shadowB;\nuniform float shadowTint;\nuniform float balance;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

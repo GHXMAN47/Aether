@@ -3,6 +3,52 @@
  "name": "Cinematic Punch Pro",
  "category": "color",
  "description": "Aggressive blockbuster grade with hard teal-orange separation, strong contrast, saturation and a controlled edge crush.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float l = gmLum(c);\n  float sh = 1.0 - smoothstep(0.0, 0.58, l);\n  float hi = smoothstep(0.40, 1.0, l);\n  float3 grade = c;\n  grade = mix(grade, grade * float3(0.55, 1.05, 1.18) * 1.18, sh * split);\n  grade = mix(grade, grade * float3(1.30, 0.92, 0.62) * 1.16, hi * split);\n  grade = clamp((grade - 0.5) * contrast + 0.5, 0.0, 1.0);\n  grade = mix(float3(l), grade, saturation);\n  float2 p = (uv - 0.5) * float2(size.x / size.y, 1.0);\n  float edge = 1.0 - smoothstep(0.42, 0.82, length(p));\n  grade *= mix(1.0, edge, vignette);\n  float3 col = mix(c, grade, mixAmt);\n  return _premul(float4(clamp(col, 0.0, 1.0) * src.a, src.a));\n}"
+ "params": [
+  {
+   "id": "contrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "saturation",
+   "label": "Saturation",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "split",
+   "label": "Split Tone",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "vignette",
+   "label": "Vignette",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float contrast;\nuniform float mixAmt;\nuniform float saturation;\nuniform float split;\nuniform float vignette;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float l = gmLum(c);\n  float sh = 1.0 - smoothstep(0.0, 0.58, l);\n  float hi = smoothstep(0.40, 1.0, l);\n  float3 grade = c;\n  grade = mix(grade, grade * float3(0.55, 1.05, 1.18) * 1.18, sh * split);\n  grade = mix(grade, grade * float3(1.30, 0.92, 0.62) * 1.16, hi * split);\n  grade = clamp((grade - 0.5) * contrast + 0.5, 0.0, 1.0);\n  grade = mix(float3(l), grade, saturation);\n  float2 p = (uv - 0.5) * float2(size.x / size.y, 1.0);\n  float edge = 1.0 - smoothstep(0.42, 0.82, length(p));\n  grade *= mix(1.0, edge, vignette);\n  float3 col = mix(c, grade, mixAmt);\n  return _premul(float4(clamp(col, 0.0, 1.0) * src.a, src.a));\n}"
 }

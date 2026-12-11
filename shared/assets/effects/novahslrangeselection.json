@@ -24,7 +24,7 @@
   },
   {
    "id": "satMin",
-   "label": "Satura\u00e7\u00e3o m\u00ednima",
+   "label": "Saturação mínima",
    "type": "float",
    "default": 0.0,
    "min": 0.0,
@@ -33,7 +33,7 @@
   },
   {
    "id": "satMax",
-   "label": "Satura\u00e7\u00e3o m\u00e1xima",
+   "label": "Saturação máxima",
    "type": "float",
    "default": 1.0,
    "min": 0.0,
@@ -42,7 +42,7 @@
   },
   {
    "id": "lightMin",
-   "label": "Luminosidade m\u00ednima",
+   "label": "Luminosidade mínima",
    "type": "float",
    "default": 0.0,
    "min": 0.0,
@@ -51,7 +51,7 @@
   },
   {
    "id": "lightMax",
-   "label": "Luminosidade m\u00e1xima",
+   "label": "Luminosidade máxima",
    "type": "float",
    "default": 1.0,
    "min": 0.0,
@@ -69,16 +69,16 @@
   },
   {
    "id": "invert",
-   "label": "Inverter a sele\u00e7\u00e3o",
+   "label": "Inverter a seleção",
    "type": "switch",
    "default": false
   },
   {
    "id": "showMask",
-   "label": "Ver a sele\u00e7\u00e3o",
+   "label": "Ver a seleção",
    "type": "switch",
    "default": false
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float hue;\nuniform float hueRange;\nuniform float satMin;\nuniform float satMax;\nuniform float lightMin;\nuniform float lightMax;\nuniform float softness;\nuniform float invert;\nuniform float showMask;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// A mesma convers\u00e3o RGB\u2194HSV de `replace-color.xml` \u2014 provada ali, repetida\n// aqui porque cada efeito deste cat\u00e1logo \u00e9 autocontido (sem import entre\n// arquivos de shader).\nfloat3 paraHsv(float3 c) {\n    float4 K = float4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);\n    float4 p = mix(float4(c.bg, K.wz), float4(c.gb, K.xy), step(c.b, c.g));\n    float4 q = mix(float4(p.xyw, c.r), float4(c.r, p.yzx), step(p.x, c.r));\n    float d = q.x - min(q.w, q.y);\n    float e = 1.0e-10;\n    return float3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);\n}\n\n/** Uma faixa [min,max] com rampa suave nos dois lados, largura `soft`. */\nfloat faixaSuave(float valor, float minimo, float maximo, float suave) {\n    float rampa = max(suave, 0.001);\n    float subindo = smoothstep(minimo - rampa, minimo + rampa, valor);\n    float descendo = 1.0 - smoothstep(maximo - rampa, maximo + rampa, valor);\n    return clamp(subindo, 0.0, 1.0) * clamp(descendo, 0.0, 1.0);\n}\n\nhalf4 main(float2 coord) {\n    float4 cor = _sample( (coord / max(size, float2(1.0))));\n    float3 hsv = paraHsv(clamp(cor.rgb, 0.0, 1.0));\n\n    // Matiz: dist\u00e2ncia circular at\u00e9 o centro escolhido, em voltas (0..1).\n    float alvoHue = hue / 360.0;\n    float dh = abs(hsv.x - alvoHue);\n    dh = min(dh, 1.0 - dh);\n    float faixaHueNorm = clamp(hueRange, 0.0, 180.0) / 360.0;\n    float suaveHue = max(softness, 0.001) * 0.5;\n    float mHue = 1.0 - smoothstep(faixaHueNorm - suaveHue, faixaHueNorm + suaveHue, dh);\n\n    // Pixel pouco saturado: o matiz \u00e9 ru\u00eddo, ent\u00e3o a faixa de matiz para de\n    // opinar e a sele\u00e7\u00e3o passa a depender s\u00f3 de satura\u00e7\u00e3o/luminosidade.\n    mHue = mix(1.0, mHue, smoothstep(0.0, 0.15, hsv.y));\n\n    float mSat = faixaSuave(hsv.y, satMin, satMax, softness);\n    float mLight = faixaSuave(hsv.z, lightMin, lightMax, softness);\n\n    float selecao = clamp(mHue * mSat * mLight, 0.0, 1.0);\n    if (invert) selecao = 1.0 - selecao;\n\n    if (showMask) {\n        return _premul(float4(float3(selecao), 1.0));\n        return;\n    }\n\n    return _premul(float4(cor.rgb, cor.a * selecao));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float hue;\nuniform float hueRange;\nuniform float satMin;\nuniform float satMax;\nuniform float lightMin;\nuniform float lightMax;\nuniform float softness;\nuniform float invert;\nuniform float showMask;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// A mesma conversão RGB↔HSV de `replace-color.xml` — provada ali, repetida\n// aqui porque cada efeito deste catálogo é autocontido (sem import entre\n// arquivos de shader).\nfloat3 paraHsv(float3 c) {\n    float4 K = float4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);\n    float4 p = mix(float4(c.bg, K.wz), float4(c.gb, K.xy), step(c.b, c.g));\n    float4 q = mix(float4(p.xyw, c.r), float4(c.r, p.yzx), step(p.x, c.r));\n    float d = q.x - min(q.w, q.y);\n    float e = 1.0e-10;\n    return float3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);\n}\n\n/** Uma faixa [min,max] com rampa suave nos dois lados, largura `soft`. */\nfloat faixaSuave(float valor, float minimo, float maximo, float suave) {\n    float rampa = max(suave, 0.001);\n    float subindo = smoothstep(minimo - rampa, minimo + rampa, valor);\n    float descendo = 1.0 - smoothstep(maximo - rampa, maximo + rampa, valor);\n    return clamp(subindo, 0.0, 1.0) * clamp(descendo, 0.0, 1.0);\n}\n\nhalf4 main(float2 coord) {\n    float4 cor = _sample( (coord / max(size, float2(1.0))));\n    float3 hsv = paraHsv(clamp(cor.rgb, 0.0, 1.0));\n\n    // Matiz: distância circular até o centro escolhido, em voltas (0..1).\n    float alvoHue = hue / 360.0;\n    float dh = abs(hsv.x - alvoHue);\n    dh = min(dh, 1.0 - dh);\n    float faixaHueNorm = clamp(hueRange, 0.0, 180.0) / 360.0;\n    float suaveHue = max(softness, 0.001) * 0.5;\n    float mHue = 1.0 - smoothstep(faixaHueNorm - suaveHue, faixaHueNorm + suaveHue, dh);\n\n    // Pixel pouco saturado: o matiz é ruído, então a faixa de matiz para de\n    // opinar e a seleção passa a depender só de saturação/luminosidade.\n    mHue = mix(1.0, mHue, smoothstep(0.0, 0.15, hsv.y));\n\n    float mSat = faixaSuave(hsv.y, satMin, satMax, softness);\n    float mLight = faixaSuave(hsv.z, lightMin, lightMax, softness);\n\n    float selecao = clamp(mHue * mSat * mLight, 0.0, 1.0);\n    if (invert > 0.5) selecao = 1.0 - selecao;\n\n    if (showMask > 0.5) {\n        return _premul(float4(float3(selecao), 1.0));\n    }\n\n    return _premul(float4(cor.rgb, cor.a * selecao));\n}"
 }

@@ -1,0 +1,72 @@
+{
+ "id": "mblooksedgesoftness",
+ "name": "Looks: Edge Softness",
+ "category": "drawing",
+ "description": "Magic Bullet Looks' Edge Softness tool: the image edges blurred gradually, outward from an ellipse.",
+ "params": [
+  {
+   "id": "blurSize",
+   "label": "Blur Size",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.01
+  },
+  {
+   "id": "quality",
+   "label": "Quality",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 1.0
+  },
+  {
+   "id": "centerX",
+   "label": "Center X",
+   "type": "float",
+   "default": 0.0,
+   "min": -50.0,
+   "max": 50.0,
+   "step": 0.1
+  },
+  {
+   "id": "centerY",
+   "label": "Center Y",
+   "type": "float",
+   "default": 0.0,
+   "min": -50.0,
+   "max": 50.0,
+   "step": 0.1
+  },
+  {
+   "id": "radius",
+   "label": "Radius",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.001
+  },
+  {
+   "id": "spread",
+   "label": "Spread",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.001
+  },
+  {
+   "id": "aspect",
+   "label": "Aspect",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 3.0,
+   "step": 0.001
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float blurSize;\nuniform float quality;\nuniform float centerX;\nuniform float centerY;\nuniform float radius;\nuniform float spread;\nuniform float aspect;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

@@ -1,0 +1,81 @@
+{
+ "id": "nveffectchromakey",
+ "name": "Effect Chroma Key (NV)",
+ "category": "other",
+ "description": "NodeVideo effect 'NodeVideo/Effect_chroma_key', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_green_color",
+   "label": "Green Color",
+   "type": "color",
+   "default": "#FF0CCA2F"
+  },
+  {
+   "id": "_red_intensity",
+   "label": "Red Intensity",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_blue_intensity",
+   "label": "Blue Intensity",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_green_intensity",
+   "label": "Green Intensity",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_blue_color",
+   "label": "Blue Color",
+   "type": "color",
+   "default": "#FF0000FF"
+  },
+  {
+   "id": "_red_color",
+   "label": "Red Color",
+   "type": "color",
+   "default": "#FFFF0000"
+  },
+  {
+   "id": "_key_mode",
+   "label": "Key Mode",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 1.0
+  },
+  {
+   "id": "_invert",
+   "label": "Invert",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 1.0
+  },
+  {
+   "id": "_alpha_clip",
+   "label": "Alpha Clip",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 _green_color;\nuniform float _red_intensity;\nuniform float _blue_intensity;\nuniform float _green_intensity;\nlayout(color) uniform half4 _blue_color;\nlayout(color) uniform half4 _red_color;\nuniform float _key_mode;\nuniform float _invert;\nuniform float _alpha_clip;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat u_xlat0;\nbvec3 u_xlatb0;\nfloat4 u_xlat1;\nfloat4 u_xlat2;\nfloat4 u_xlat3;\nfloat3 u_xlat4;\nfloat u_xlat8;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0 = dot(_blue_color.xy, float2(_red_intensity, _green_intensity));\n    u_xlat0 = (-u_xlat0) + _blue_color.z;\n    u_xlat1 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat4.xyz = u_xlat1.xzy * float3(_red_intensity, _blue_intensity, _green_intensity);\n    u_xlat4.xyz = u_xlat4.yzz + u_xlat4.xxy;\n    u_xlat4.xyz = (-u_xlat4.xyz) + u_xlat1.yzx;\n    u_xlat0 = u_xlat4.y / u_xlat0;\n    u_xlat0 = clamp(u_xlat0, 0.0, 1.0);\n    u_xlat0 = (-u_xlat0) + 1.0;\n    u_xlat8 = (-u_xlat0) * u_xlat1.w + 1.0;\n    u_xlat2.w = u_xlat1.w * u_xlat0;\n    u_xlat2.xyz = (-_blue_color.xyz) * float3(u_xlat8) + u_xlat1.xyz;\n    u_xlat2.xyz = clamp(u_xlat2.xyz, 0.0, 1.0);\n    u_xlat0 = dot(u_xlat2.xy, float2(0.5, 0.5));\n    u_xlat2.z = min(u_xlat0, u_xlat2.z);\n    u_xlat0 = dot(_red_color.zy, float2(_blue_intensity, _green_intensity));\n    u_xlat0 = (-u_xlat0) + _red_color.x;\n    u_xlat0 = u_xlat4.z / u_xlat0;\n    u_xlat0 = clamp(u_xlat0, 0.0, 1.0);\n    u_xlat0 = (-u_xlat0) + 1.0;\n    u_xlat8 = (-u_xlat0) * u_xlat1.w + 1.0;\n    u_xlat3.w = u_xlat1.w * u_xlat0;\n    u_xlat3.xyz = (-_red_color.xyz) * float3(u_xlat8) + u_xlat1.xyz;\n    u_xlat3.xyz = clamp(u_xlat3.xyz, 0.0, 1.0);\n    u_xlat0 = dot(u_xlat3.zy, float2(0.5, 0.5));\n    u_xlat3.x = min(u_xlat0, u_xlat3.x);\n    u_xlatb0.xz = equal(int4(int(_key_mode), int(_key_mode), int(_invert), int(_key_mode)), int4(1, 0, 1, 0)).xz;\n    u_xlat2 = (u_xlatb0.x) ? u_xlat2 : u_xlat3;\n    u_xlat0 = dot(_green_color.xz, float2(_red_intensity, _blue_intensity));\n    u_xlat0 = (-u_xlat0) + _green_color.y;\n    u_xlat0 = u_xlat4.x / u_xlat0;\n    u_xlat0 = clamp(u_xlat0, 0.0, 1.0);\n    u_xlat0 = (-u_xlat0) + 1.0;\n    u_xlat4.x = (-u_xlat0) * u_xlat1.w + 1.0;\n    u_xlat3.w = u_xlat1.w * u_xlat0;\n    u_xlat3.xyz = (-_green_color.xyz) * u_xlat4.xxx + u_xlat1.xyz;\n    u_xlat3.xyz = clamp(u_xlat3.xyz, 0.0, 1.0);\n    u_xlat0 = dot(u_xlat3.xz, float2(0.5, 0.5));\n    u_xlat3.y = min(u_xlat0, u_xlat3.y);\n    u_xlat1 = (int(_key_mode) != 0) ? u_xlat2 : u_xlat3;\n    u_xlatb0.x = u_xlat1.w<_alpha_clip;\n    u_xlat1.w = (u_xlatb0.x) ? 0.0 : u_xlat1.w;\n    u_xlat2 = (-u_xlat1) + float4(1.0, 1.0, 1.0, 1.0);\n    _fragColor = (u_xlatb0.z) ? u_xlat2 : u_xlat1;\n    return _premul(_fragColor);\n}"
+}

@@ -3,6 +3,40 @@
  "name": "Parallax Depth",
  "category": "distort",
  "description": "Offsets the layer by luminance to fake depth. Bright areas push one way, dark the other.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float l = gmLum(src.rgb / a);\n  l = mix(l, 1.0 - l, invert);\n  float2 o = float2(amountX, amountY) * (l - 0.5) * 2.0 * mixAmt;\n  return _premul(_sample( uv + o));\n}"
+ "params": [
+  {
+   "id": "amountX",
+   "label": "Amount X",
+   "type": "float",
+   "default": 0.05,
+   "min": -0.5,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "amountY",
+   "label": "Amount Y",
+   "type": "float",
+   "default": 0.05,
+   "min": -0.5,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "invert",
+   "label": "Invert",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amountX;\nuniform float amountY;\nuniform float invert;\nuniform float mixAmt;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float l = gmLum(src.rgb / a);\n  l = mix(l, 1.0 - l, invert);\n  float2 o = float2(amountX, amountY) * (l - 0.5) * 2.0 * mixAmt;\n  return _premul(_sample( uv + o));\n}"
 }

@@ -1,0 +1,144 @@
+{
+ "id": "novatrapcodeshine",
+ "name": "Shine (Trapcode)",
+ "category": "color",
+ "description": "Trapcode Shine (Red Giant): light rays streaming from the bright areas toward the Source Point, with the plugin's colors, palettes and transfer modes, matching After Effects.",
+ "params": [
+  {
+   "id": "threshold",
+   "label": "Threshold",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 255.0,
+   "step": 1.0
+  },
+  {
+   "id": "useMask",
+   "label": "Use Mask",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "maskRadius",
+   "label": "Mask Radius",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 10000.0,
+   "step": 1.0
+  },
+  {
+   "id": "maskFeather",
+   "label": "Mask Feather",
+   "type": "float",
+   "default": 50.0,
+   "min": 0.0,
+   "max": 10000.0,
+   "step": 1.0
+  },
+  {
+   "id": "sourcePoint",
+   "label": "Source Point",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "rayLength",
+   "label": "Ray Length",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.1
+  },
+  {
+   "id": "boostLight",
+   "label": "Boost Light",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 50.0,
+   "step": 0.1
+  },
+  {
+   "id": "colorize",
+   "label": "Colorize",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "baseOn",
+   "label": "Base On",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "highlights",
+   "label": "Highlights",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "midHigh",
+   "label": "Mid High",
+   "type": "color",
+   "default": "#FFFFC800"
+  },
+  {
+   "id": "midtones",
+   "label": "Midtones",
+   "type": "color",
+   "default": "#FFFFA600"
+  },
+  {
+   "id": "midLow",
+   "label": "Mid Low",
+   "type": "color",
+   "default": "#FFFF6400"
+  },
+  {
+   "id": "shadows",
+   "label": "Shadows",
+   "type": "color",
+   "default": "#FFFF0000"
+  },
+  {
+   "id": "sourceOpacity",
+   "label": "Source Opacity",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "shineOpacity",
+   "label": "Shine Opacity",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "transferMode",
+   "label": "Transfer Mode",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float threshold;\nuniform float useMask;\nuniform float maskRadius;\nuniform float maskFeather;\nuniform float2 sourcePoint;\nuniform float rayLength;\nuniform float boostLight;\nuniform float colorize;\nuniform float baseOn;\nlayout(color) uniform half4 highlights;\nlayout(color) uniform half4 midHigh;\nlayout(color) uniform half4 midtones;\nlayout(color) uniform half4 midLow;\nlayout(color) uniform half4 shadows;\nuniform float sourceOpacity;\nuniform float shineOpacity;\nuniform float transferMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

@@ -1,0 +1,45 @@
+{
+ "id": "novapaintstrokes",
+ "name": "Paint Strokes",
+ "category": "drawing",
+ "description": "Repaints the image with short strokes following the shape's flow lines.",
+ "params": [
+  {
+   "id": "strokeLength",
+   "label": "Tamanho do traço (px)",
+   "type": "float",
+   "default": 10.0,
+   "min": 1.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "angleJitter",
+   "label": "Variação de direção (°)",
+   "type": "float",
+   "default": 8.0,
+   "min": 0.0,
+   "max": 45.0,
+   "step": 0.5
+  },
+  {
+   "id": "strength",
+   "label": "Mistura",
+   "type": "float",
+   "default": 0.9,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "detail",
+   "label": "Amostras por traço",
+   "type": "float",
+   "default": 8.0,
+   "min": 2.0,
+   "max": 16.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strokeLength;\nuniform float angleJitter;\nuniform float strength;\nuniform float detail;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int MAXIMO_DE_AMOSTRAS = 16;\n\n/** Luminância ITU-R BT.709. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\nfloat hash1(float2 c) {\n    return fract(sin(dot(c, float2(127.1, 311.7))) * 43758.5453);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 tam = float2(int2(size));\n    float2 px = 1.0 / tam;\n\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    // Gradiente da luma por diferenças centrais: ∂L/∂x = (L(x+1) - L(x-1)) / 2.\n    float lx = luma(_sample( (coord / max(size, float2(1.0))) + float2(px.x, 0.0)).rgb)\n             - luma(_sample( (coord / max(size, float2(1.0))) - float2(px.x, 0.0)).rgb);\n    float ly = luma(_sample( (coord / max(size, float2(1.0))) + float2(0.0, px.y)).rgb)\n             - luma(_sample( (coord / max(size, float2(1.0))) - float2(0.0, px.y)).rgb);\n\n    // Tangente = perpendicular ao gradiente. Uma área lisa (gradiente ~0) ganha uma\n    // direção padrão (horizontal) para o traço não desaparecer.\n    float2 tangente = float2(-ly, lx);\n    float magnitude = length(tangente);\n    tangente = magnitude > 1e-4 ? tangente / magnitude : float2(1.0, 0.0);\n\n    // Ruído por pixel: rotaciona o traço angleJitter graus para cada lado.\n    float semente = hash1(floor((coord / max(size, float2(1.0))) * tam / max(strokeLength, 1.0)));\n    float giro = radians((semente * 2.0 - 1.0) * angleJitter);\n    float cosG = cos(giro);\n    float sinG = sin(giro);\n    float2 t = float2(tangente.x * cosG - tangente.y * sinG, tangente.x * sinG + tangente.y * cosG);\n\n    int n = clamp(int(detail + 0.5), 2, MAXIMO_DE_AMOSTRAS);\n    int metade = n / 2;\n\n    // Média ao longo da tangente — isso é o \"borrão direcional\" que pinta o traço.\n    float3 soma = float3(0.0);\n    float peso = 0.0;\n    for (int i = -MAXIMO_DE_AMOSTRAS / 2; i <= MAXIMO_DE_AMOSTRAS / 2; i++) {\n        if (i < -metade || i > metade) continue;\n        float f = float(i) / float(metade);\n        float2 deslocamento = t * f * strokeLength * px;\n        float3 c = _sample( (coord / max(size, float2(1.0))) + deslocamento).rgb;\n        // Peso triangular: as pontas pesam menos, o miolo do traço mais.\n        float w = 1.0 - abs(f);\n        soma += c * w;\n        peso += w;\n    }\n    float3 pintado = soma / max(peso, 1e-4);\n\n    float3 cor = mix(original.rgb, pintado, strength);\n    _fragColor = float4(cor, original.a);\n    return _premul(_fragColor);\n}"
+}

@@ -1,0 +1,165 @@
+{
+ "id": "tctao",
+ "name": "Tao",
+ "category": "procedural",
+ "description": "A comet of light running along a 3D path (Lissajous, trefoil, spiral). Inspired by Trapcode Tao (preset paths).",
+ "params": [
+  {
+   "id": "center",
+   "label": "Center",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "pathType",
+   "label": "Path",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "radius",
+   "label": "Size (% height)",
+   "type": "float",
+   "default": 32.0,
+   "min": 1.0,
+   "max": 150.0,
+   "step": 0.5
+  },
+  {
+   "id": "freqA",
+   "label": "Lissajous A",
+   "type": "float",
+   "default": 3.0,
+   "min": 1.0,
+   "max": 9.0,
+   "step": 1.0
+  },
+  {
+   "id": "freqB",
+   "label": "Lissajous B",
+   "type": "float",
+   "default": 2.0,
+   "min": 1.0,
+   "max": 9.0,
+   "step": 1.0
+  },
+  {
+   "id": "freqC",
+   "label": "Lissajous C",
+   "type": "float",
+   "default": 5.0,
+   "min": 1.0,
+   "max": 9.0,
+   "step": 1.0
+  },
+  {
+   "id": "spiralTurns",
+   "label": "Spiral Turns",
+   "type": "float",
+   "default": 4.0,
+   "min": 1.0,
+   "max": 12.0,
+   "step": 1.0
+  },
+  {
+   "id": "speed",
+   "label": "Speed (loops/sec)",
+   "type": "float",
+   "default": 0.25,
+   "min": -3.0,
+   "max": 3.0,
+   "step": 0.01
+  },
+  {
+   "id": "trail",
+   "label": "Trail Length %",
+   "type": "float",
+   "default": 60.0,
+   "min": 1.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "spinY",
+   "label": "Spin Y (deg/sec)",
+   "type": "float",
+   "default": 30.0,
+   "min": -720.0,
+   "max": 720.0,
+   "step": 1.0
+  },
+  {
+   "id": "tilt",
+   "label": "Tilt X",
+   "type": "float",
+   "default": 25.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "camera",
+   "label": "Camera Distance",
+   "type": "float",
+   "default": 3.0,
+   "min": 1.2,
+   "max": 10.0,
+   "step": 0.05
+  },
+  {
+   "id": "width",
+   "label": "Width (% height)",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.05,
+   "max": 10.0,
+   "step": 0.05
+  },
+  {
+   "id": "glow",
+   "label": "Glow",
+   "type": "float",
+   "default": 90.0,
+   "min": 0.0,
+   "max": 400.0,
+   "step": 1.0
+  },
+  {
+   "id": "colorHead",
+   "label": "Head Color",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "colorTail",
+   "label": "Tail Color",
+   "type": "color",
+   "default": "#FFFF5A2E"
+  },
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "transferMode",
+   "label": "Transfer Mode",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float pathType;\nuniform float radius;\nuniform float freqA;\nuniform float freqB;\nuniform float freqC;\nuniform float spiralTurns;\nuniform float speed;\nuniform float trail;\nuniform float spinY;\nuniform float tilt;\nuniform float camera;\nuniform float width;\nuniform float glow;\nlayout(color) uniform half4 colorHead;\nlayout(color) uniform half4 colorTail;\nuniform float intensity;\nuniform float transferMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int NSEG = 120;\nconst float PI = 3.14159265;\n\nfloat3 curva(float t) {\n    float a = 2.0 * PI * t;\n    if (pathType == 1) {\n        return float3(sin(a) + 2.0 * sin(2.0 * a), cos(a) - 2.0 * cos(2.0 * a), -sin(3.0 * a)) / 3.0;\n    }\n    if (pathType == 2) {\n        float g = 2.0 * PI * spiralTurns * t;\n        return float3(t * cos(g), t * sin(g), (t - 0.5) * 1.6);\n    }\n    return float3(sin(freqA * a + 0.6), sin(freqB * a), sin(freqC * a + 1.3));\n}\n\nfloat3 gira(float3 v, float tx, float ty) {\n    float cy = cos(ty), sy = sin(ty);\n    v = float3(cy * v.x + sy * v.z, v.y, -sy * v.x + cy * v.z);\n    float cx = cos(tx), sx = sin(tx);\n    return float3(v.x, cx * v.y - sx * v.z, sx * v.y + cx * v.z);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    // 0. O caminho: cada pixel guarda o segmento mais forte, apagando para o rabo.\n    if (1 == 0) {\n        float2 asp = float2(acAspect, 1.0);\n        float2 p = (coord / max(size, float2(1.0))) * asp;\n        float2 c = center * asp;\n        float r = radius / 100.0;\n        float tx = radians(tilt);\n        float ty = radians(spinY * acTime);\n        float cabeca = fract(acTime * speed);\n        float rabo = max(trail / 100.0, 0.01);\n        int passo = acRascunho == 1 ? 2 : 1;\n\n        float melhor = 0.0;\n        float3 melhorCor = float3(0.0);\n\n        float3 a = gira(curva(0.0), tx, ty);\n        float2 pa = c + a.xy * r * (camera / (camera - a.z));\n\n        for (int i = passo; i <= NSEG; i += passo) {\n            float tb = float(i) / float(NSEG);\n            float3 b = gira(curva(tb), tx, ty);\n            float2 pb = c + b.xy * r * (camera / (camera - b.z));\n\n            float2 ab = pb - pa;\n            float h = clamp(dot(p - pa, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);\n            float d = length(p - pa - ab * h);\n            float tt = mix(float(i - passo), float(i), h) / float(NSEG);\n\n            // Há quanto tempo a cabeça passou por aqui (0 = agora), em voltas.\n            float idade = fract(cabeca - tt + 1.0);\n            if (idade < rabo) {\n                float k = idade / rabo;\n                float z = mix(a.z, b.z, h);\n                float prof = camera / (camera - z);\n                float w = max(width / 100.0 * prof * (1.0 - 0.7 * k), 0.0002);\n                float nucleo = 1.0 - smoothstep(w * 0.5, w, d);\n                float halo = exp(-d / (w * 3.0)) * glow / 100.0;\n                float v = (nucleo + halo) * (1.0 - k) * (1.0 - k * 0.3);\n                if (v > melhor) {\n                    melhor = v;\n                    melhorCor = mix(colorHead.rgb, colorTail.rgb, k);\n                }\n            }\n            a = b;\n            pa = pb;\n        }\n        _fragColor = float4(melhorCor * melhor, clamp(melhor, 0.0, 1.0));\n        return _premul(_fragColor);\n    }\n\n    // 1. A composição.\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    float4 s = _sample( (coord / max(size, float2(1.0))));\n    float3 luz = s.rgb * (intensity / 100.0);\n    float cobre = clamp(s.a * (intensity / 100.0), 0.0, 1.0);\n\n    float3 o = original.rgb;\n    float3 resultado;\n    if (transferMode == 1) {\n        resultado = 1.0 - (1.0 - o) * (1.0 - clamp(luz, 0.0, 1.0));\n    } else if (transferMode == 2) {\n        resultado = mix(o, clamp(luz / max(s.a * (intensity / 100.0), 0.0001), 0.0, 1.0), cobre);\n    } else if (transferMode == 3) {\n        resultado = luz;\n    } else {\n        resultado = o + luz;\n    }\n    float alfa = (transferMode == 3) ? cobre : max(original.a, cobre);\n    _fragColor = float4(clamp(resultado, 0.0, 1.0), alfa);\n    return _premul(_fragColor);\n}"
+}

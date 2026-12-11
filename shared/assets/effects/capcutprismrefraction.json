@@ -1,0 +1,18 @@
+{
+ "id": "capcutprismrefraction",
+ "name": "Prism Refraction (CapCut)",
+ "category": "other",
+ "description": "Gradient-driven RGB refraction.",
+ "params": [
+  {
+   "id": "strength",
+   "label": "Força",
+   "type": "float",
+   "default": 0.015,
+   "min": 0.0,
+   "max": 0.08,
+   "step": 0.0005
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strength;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float2 ts = (1.0 / max(size, float2(1.0)));\n    float dx = luma(_sample( uv + float2(ts.x, 0.0)).rgb) - luma(_sample( uv - float2(ts.x, 0.0)).rgb);\n    float dy = luma(_sample( uv + float2(0.0, ts.y)).rgb) - luma(_sample( uv - float2(0.0, ts.y)).rgb);\n    float2 grad = float2(dx, dy) * 40.0;\n    float4 col;\n    col.r = _sample( uv + grad * strength).r;\n    col.g = _sample( uv).g;\n    col.b = _sample( uv - grad * strength).b;\n    col.a = _sample( uv).a;\n    _fragColor = col;\n    return _premul(_fragColor);\n}"
+}

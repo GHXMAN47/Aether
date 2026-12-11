@@ -2,7 +2,7 @@
  "id": "novaunmult",
  "name": "Unmult",
  "category": "key",
- "description": "Turns black into alpha \u2014 the classic Knoll Unmult for fire, smoke and flares.",
+ "description": "Turns black into alpha — the classic Knoll Unmult for fire, smoke and flares.",
  "params": [
   {
    "id": "alphaFrom",
@@ -11,8 +11,8 @@
    "default": 0,
    "options": [
     "Canal mais forte",
-    "Lumin\u00e2ncia",
-    "M\u00e9dia dos canais"
+    "Luminância",
+    "Média dos canais"
    ]
   },
   {
@@ -46,5 +46,5 @@
    "default": true
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float alphaFrom;\nuniform float gain;\nuniform float blackClip;\nuniform float recoverColor;\nuniform float keepOriginalAlpha;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 camada = _sample( (coord / max(size, float2(1.0))));\n\n    // A cor que chega aqui \u00e9 \"reta\" (n\u00e3o pr\u00e9-multiplicada): \u00e9 assim que o motor\n    // guarda os buffers do encadeamento, e \u00e9 o que o compositor espera de volta.\n    // Ver a f\u00f3rmula de composi\u00e7\u00e3o em `drop-shadow.xml`, que faz a conta \u00e0 m\u00e3o.\n    float3 cor = camada.rgb;\n\n    float brilho;\n    if (alphaFrom == 1) brilho = dot(cor, float3(0.299, 0.587, 0.114));\n    else if (alphaFrom == 2) brilho = (cor.r + cor.g + cor.b) / 3.0;\n    else brilho = max(max(cor.r, cor.g), cor.b);\n\n    // O corte joga fora o p\u00e9 escuro da imagem \u2014 ru\u00eddo de sensor, cinza de\n    // compress\u00e3o \u2014 e reescala o resto, para o que sobrou n\u00e3o perder densidade.\n    if (blackClip > 0.0) {\n        brilho = (brilho - blackClip) / max(1.0 - blackClip, 1e-4);\n    }\n\n    float alfa = clamp(brilho * gain, 0.0, 1.0);\n    if (keepOriginalAlpha) alfa *= camada.a;\n\n    if (alfa < 1e-4) {\n        return _premul(float4(cor, 0.0));\n        return;\n    }\n\n    // Dividir pelo alfa devolve a cor \u00e0 satura\u00e7\u00e3o cheia. \u00c9 o que faz a conta\n    // fechar: compor `cor/alfa` com esse alfa sobre o fundo d\u00e1\n    // `fundo\u00b7(1-alfa) + cor`, o mesmo pixel que \"Tela\"/\"Adi\u00e7\u00e3o\" mostrava.\n    // Sem isso, o material fica com o alfa certo e a cor lavada.\n    float3 saida = recoverColor ? min(cor / alfa, float3(1.0)) : cor;\n\n    return _premul(float4(saida, alfa));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float alphaFrom;\nuniform float gain;\nuniform float blackClip;\nuniform float recoverColor;\nuniform float keepOriginalAlpha;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 camada = _sample( (coord / max(size, float2(1.0))));\n\n    // A cor que chega aqui é \"reta\" (não pré-multiplicada): é assim que o motor\n    // guarda os buffers do encadeamento, e é o que o compositor espera de volta.\n    // Ver a fórmula de composição em `drop-shadow.xml`, que faz a conta à mão.\n    float3 cor = camada.rgb;\n\n    float brilho;\n    if (alphaFrom == 1) brilho = dot(cor, float3(0.299, 0.587, 0.114));\n    else if (alphaFrom == 2) brilho = (cor.r + cor.g + cor.b) / 3.0;\n    else brilho = max(max(cor.r, cor.g), cor.b);\n\n    // O corte joga fora o pé escuro da imagem — ruído de sensor, cinza de\n    // compressão — e reescala o resto, para o que sobrou não perder densidade.\n    if (blackClip > 0.0) {\n        brilho = (brilho - blackClip) / max(1.0 - blackClip, 1e-4);\n    }\n\n    float alfa = clamp(brilho * gain, 0.0, 1.0);\n    if (keepOriginalAlpha > 0.5) alfa *= camada.a;\n\n    if (alfa < 1e-4) {\n        return _premul(float4(cor, 0.0));\n    }\n\n    // Dividir pelo alfa devolve a cor à saturação cheia. É o que faz a conta\n    // fechar: compor `cor/alfa` com esse alfa sobre o fundo dá\n    // `fundo·(1-alfa) + cor`, o mesmo pixel que \"Tela\"/\"Adição\" mostrava.\n    // Sem isso, o material fica com o alfa certo e a cor lavada.\n    float3 saida = (recoverColor > 0.5) ? min(cor / alfa, float3(1.0)) : cor;\n\n    return _premul(float4(saida, alfa));\n}"
 }

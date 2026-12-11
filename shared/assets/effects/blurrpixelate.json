@@ -1,0 +1,27 @@
+{
+ "id": "blurrpixelate",
+ "name": "Soft Pixelate (Blurrr)",
+ "category": "blur",
+ "description": "Square blocks with a soft edge between them.",
+ "params": [
+  {
+   "id": "size",
+   "label": "Tamanho do bloco",
+   "type": "float",
+   "default": 24.0,
+   "min": 2.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "softness",
+   "label": "Suavidade",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float size;\nuniform float softness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 res = float2(acAspect, 1.0);\n    float2 cell = float2(size) * (1.0 / max(size, float2(1.0))) * 1.0;\n    float2 q = floor((coord / max(size, float2(1.0))) / cell) * cell + cell * 0.5;\n\n    float4 bloco = _sample( q);\n    float4 real  = _sample( (coord / max(size, float2(1.0))));\n\n    // suaviza misturando a cor do bloco com a original pela distância ao centro\n    float2 f = fract((coord / max(size, float2(1.0))) / cell) - 0.5;\n    float d = max(abs(f.x), abs(f.y));\n    float k = smoothstep(0.5 - softness * 0.5, 0.5, d);\n    _fragColor = mix(bloco, real, k * softness);\n    return _premul(_fragColor);\n}"
+}

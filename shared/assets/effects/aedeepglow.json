@@ -1,0 +1,80 @@
+{
+ "id": "aedeepglow",
+ "name": "Deep Glow AE",
+ "category": "color",
+ "description": "After Effects style physically-based exponential multi-stage mip glow with chromatic aberration, gamma shaping, tinting, and blend modes.",
+ "params": [
+  {
+   "id": "blur",
+   "label": "Radius",
+   "type": "float",
+   "default": 80,
+   "min": 0,
+   "max": 500,
+   "step": 0.5
+  },
+  {
+   "id": "threshold",
+   "label": "Threshold",
+   "type": "float",
+   "default": 0.35,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "exposure",
+   "label": "Exposure / Intensity",
+   "type": "float",
+   "default": 1.0,
+   "min": 0,
+   "max": 8,
+   "step": 0.05
+  },
+  {
+   "id": "gamma",
+   "label": "Gamma",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.2,
+   "max": 3.0,
+   "step": 0.01
+  },
+  {
+   "id": "tint",
+   "label": "Tint Color",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "chromaticAberration",
+   "label": "Chromatic Aberration",
+   "type": "float",
+   "default": 0.0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "aspectRatio",
+   "label": "Aspect Ratio",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.25,
+   "max": 4.0,
+   "step": 0.01
+  },
+  {
+   "id": "blendMode",
+   "label": "Blend Mode",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Add",
+    "Screen",
+    "Glow Only"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform shader blurred;\nuniform shader wide;\nuniform shader wider;\nuniform float2 size;\nuniform float time;\nuniform float blur;\nuniform float threshold;\nuniform float exposure;\nuniform float gamma;\nlayout(color) uniform half4 tint;\nuniform float chromaticAberration;\nuniform float aspectRatio;\nuniform float blendMode;\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\nfloat3 softThresh(float3 c, float th) {\n    float l = luma(c);\n    float knee = 0.25;\n    float w = smoothstep(max(th - knee, 0.0), th + knee, l);\n    return c * w;\n}\n\nfloat3 sampleMipCA(shader s, float2 coord, float2 caOffset) {\n    float r = float(s.eval(coord + caOffset).r);\n    float g = float(s.eval(coord).g);\n    float b = float(s.eval(coord - caOffset).b);\n    return max(float3(r, g, b), 0.0);\n}\n\nhalf4 main(float2 coord) {\n    float4 src = float4(image.eval(coord));\n    float3 srcRgb = src.a > 0.0001 ? src.rgb / src.a : float3(0.0);\n\n    float2 res = max(size, float2(1.0));\n    float2 center = res * 0.5;\n    float2 dir = (coord - center) / max(res.x, res.y);\n    float asp = clamp(aspectRatio, 0.25, 4.0);\n    float2 aspectScale = float2(asp, 1.0 / asp);\n    float2 caOff = dir * aspectScale * chromaticAberration * max(blur, 1.0) * 0.35;\n\n    float3 m0 = softThresh(sampleMipCA(blurred, coord, caOff * 0.35), threshold);\n    float3 m1 = softThresh(sampleMipCA(wide, coord, caOff * 0.65), threshold);\n    float3 m2 = softThresh(sampleMipCA(wider, coord, caOff), threshold);\n\n    float2 spread = aspectScale * max(blur, 0.0) * 0.12;\n    float3 m3 = (\n        softThresh(sampleMipCA(wider, coord + float2(spread.x, 0.0), caOff), threshold) +\n        softThresh(sampleMipCA(wider, coord - float2(spread.x, 0.0), caOff), threshold) +\n        softThresh(sampleMipCA(wider, coord + float2(0.0, spread.y), caOff), threshold) +\n        softThresh(sampleMipCA(wider, coord - float2(0.0, spread.y), caOff), threshold)\n    ) * 0.25;\n\n    float3 glow = m0 * 0.42 + m1 * 0.29 + m2 * 0.19 + m3 * 0.10;\n    glow = pow(max(glow, 0.0), float3(1.0 / max(gamma, 0.05)));\n    glow *= max(exposure, 0.0) * float3(tint.rgb) * float(tint.a);\n\n    // Micro-dither to prevent 8-bit banding on wide falloffs.\n    float dither = fract(sin(dot(coord, float2(12.9898, 78.233))) * 43758.5453) - 0.5;\n    glow = max(glow + dither / 255.0, 0.0);\n\n    float3 outRgb;\n    float outA;\n    float glowA = clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0);\n    if (blendMode < 0.5) {\n        outRgb = src.rgb + glow;\n        outA = max(src.a, glowA);\n    } else if (blendMode < 1.5) {\n        float3 gClamped = clamp(glow, 0.0, 1.0);\n        outRgb = src.rgb + gClamped - src.rgb * gClamped;\n        outA = src.a + (1.0 - src.a) * glowA;\n    } else {\n        outRgb = glow;\n        outA = glowA;\n    }\n    float3 straight = outA > 0.0001 ? clamp(outRgb / outA, 0.0, 1.0) : float3(0.0);\n    return _premul(float4(straight, clamp(outA, 0.0, 1.0)));\n}"
+}

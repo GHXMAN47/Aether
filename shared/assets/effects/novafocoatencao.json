@@ -1,0 +1,63 @@
+{
+ "id": "novafocoatencao",
+ "name": "Attention Focus",
+ "category": "blur",
+ "description": "Keeps a point sharp and lets the rest recede with less sharpness, light and color.",
+ "params": [
+  {
+   "id": "centro",
+   "label": "Center",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "raio",
+   "label": "Radius",
+   "type": "float",
+   "default": 0.28,
+   "min": 0.05,
+   "max": 0.8,
+   "step": 0.01
+  },
+  {
+   "id": "suavidade",
+   "label": "Softness",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.02,
+   "max": 0.8,
+   "step": 0.01
+  },
+  {
+   "id": "desfoque",
+   "label": "Blur",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "escurecer",
+   "label": "Darken",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "dessaturar",
+   "label": "Desaturate",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 centro;\nuniform float raio;\nuniform float suavidade;\nuniform float desfoque;\nuniform float escurecer;\nuniform float dessaturar;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float TAPS = 8.0;              // anel de amostras do borrão (constante)\nconst float MAX_PX = 7.0;            // raio maximo do borrao, em pixels da composicao\n\n/** 0 dentro do raio, sobe ate 1 depois de `suavidade`. Aspecto corrigido. */\nfloat edgeMask(float2 uv) {\n    float2 d = (uv - centro) * float2(acAspect, 1.0);\n    float dist = length(d);\n    return smoothstep(raio, raio + max(suavidade, 1e-3), dist);\n}\n\n/** Anel de 8 amostras ao redor de `uv`; raio em UV. Devolve a media com o centro. */\nfloat4 ringBlur(float2 uv, float radiusUV) {\n    float4 soma = _sample( uv);\n    for (int i = 0; i < 8; i++) {\n        float a = (float(i) / TAPS) * 6.2831853;   // volta inteira\n        float2 off = float2(cos(a), sin(a)) * radiusUV;\n        soma += _sample( uv + off);\n    }\n    return soma / (TAPS + 1.0);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 cor = _sample( (coord / max(size, float2(1.0))));\n    float m = edgeMask((coord / max(size, float2(1.0))));           // 0 no assunto, 1 na borda\n\n    // Desfoque: so paga quando ha mascara e desfoque. Raio em UV, a partir de px.\n    float raioUV = MAX_PX * 1.0 * (1.0 / max(size, float2(1.0))).x * desfoque * m;\n    float3 rgb = (raioUV > 1e-5) ? ringBlur((coord / max(size, float2(1.0))), raioUV).rgb : cor.rgb;\n\n    // Dessaturar nas bordas (luma Rec.709).\n    float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));\n    rgb = mix(rgb, float3(luma), dessaturar * m);\n\n    // Escurecer nas bordas.\n    rgb *= 1.0 - escurecer * m;\n\n    _fragColor = float4(rgb, cor.a);\n    return _premul(_fragColor);\n}"
+}

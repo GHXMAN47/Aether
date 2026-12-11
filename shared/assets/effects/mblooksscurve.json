@@ -1,0 +1,60 @@
+{
+ "id": "mblooksscurve",
+ "name": "Looks: S Curve",
+ "category": "other",
+ "description": "Magic Bullet Looks' S Curve tool: an S-shaped contrast around the midpoint, with brightness and black/white points.",
+ "params": [
+  {
+   "id": "contrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 0.0,
+   "min": -5.0,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "midpoint",
+   "label": "Midpoint",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.001
+  },
+  {
+   "id": "brightness",
+   "label": "Brightness",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.001
+  },
+  {
+   "id": "blackPoint",
+   "label": "Black Point",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.001
+  },
+  {
+   "id": "whitePoint",
+   "label": "White Point",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.001
+  },
+  {
+   "id": "logMode",
+   "label": "Log",
+   "type": "switch",
+   "default": false
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float contrast;\nuniform float midpoint;\nuniform float brightness;\nuniform float blackPoint;\nuniform float whitePoint;\nuniform float logMode;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

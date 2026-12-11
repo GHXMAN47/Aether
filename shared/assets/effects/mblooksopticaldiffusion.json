@@ -1,0 +1,120 @@
+{
+ "id": "mblooksopticaldiffusion",
+ "name": "Looks: Optical Diffusion",
+ "category": "other",
+ "description": "Magic Bullet Looks' Optical Diffusion tool: the soft glow of the highlights, like a diffusion filter on the lens.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Density",
+   "type": "float",
+   "default": 25.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "size",
+   "label": "Size",
+   "type": "float",
+   "default": 300.0,
+   "min": 0.0,
+   "max": 2000.0,
+   "step": 1.0
+  },
+  {
+   "id": "falloff",
+   "label": "Falloff",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 300.0,
+   "step": 1.0
+  },
+  {
+   "id": "glow",
+   "label": "Glow",
+   "type": "float",
+   "default": 0.0,
+   "min": -3.0,
+   "max": 3.0,
+   "step": 0.01
+  },
+  {
+   "id": "highlightsOnly",
+   "label": "Highlights Only",
+   "type": "float",
+   "default": 50.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "luster",
+   "label": "Luster",
+   "type": "float",
+   "default": 50.0,
+   "min": 0.0,
+   "max": 120.0,
+   "step": 0.1
+  },
+  {
+   "id": "red",
+   "label": "Red",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.001
+  },
+  {
+   "id": "green",
+   "label": "Green",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.001
+  },
+  {
+   "id": "blue",
+   "label": "Blue",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.001
+  },
+  {
+   "id": "filterOn",
+   "label": "Filter",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "quality",
+   "label": "Quality",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "previewHighlights",
+   "label": "Preview Highlights",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "filterType",
+   "label": "Filter Type",
+   "type": "float",
+   "default": 3.0,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\nuniform float size;\nuniform float falloff;\nuniform float glow;\nuniform float highlightsOnly;\nuniform float luster;\nuniform float red;\nuniform float green;\nuniform float blue;\nuniform float filterOn;\nuniform float quality;\nuniform float previewHighlights;\nuniform float filterType;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

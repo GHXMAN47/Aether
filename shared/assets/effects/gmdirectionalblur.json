@@ -3,6 +3,34 @@
  "name": "Directional Blur (Gold Motion)",
  "category": "blur",
  "description": "Smears the image along a single direction. The clean way to fake motion on a still.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float rad = radians(angle);\n  float2 dir = float2(cos(rad), sin(rad));\n  float4 sum = float4(0.0);\n  for (int i = 0; i < 12; i++){\n    float t = (float(i) / float(12 - 1) - 0.5) * amount * mixAmt;\n    sum += _sample( uv + dir * t);\n  }\n  return _premul(sum / float(12));\n}"
+ "params": [
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "angle",
+   "label": "Angle",
+   "type": "float",
+   "default": 0.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float angle;\nuniform float mixAmt;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float rad = radians(angle);\n  float2 dir = float2(cos(rad), sin(rad));\n  float4 sum = float4(0.0);\n  for (int i = 0; i < 12; i++){\n    float t = (float(i) / float(12 - 1) - 0.5) * amount * mixAmt;\n    sum += _sample( uv + dir * t);\n  }\n  return _premul(sum / float(12));\n}"
 }

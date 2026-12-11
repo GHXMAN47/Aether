@@ -1,0 +1,54 @@
+{
+ "id": "novatiltshift",
+ "name": "Tilt-shift",
+ "category": "blur",
+ "description": "Sharp band with the rest blurring: the miniature effect.",
+ "params": [
+  {
+   "id": "focus",
+   "label": "Centro da faixa",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "band",
+   "label": "Largura da faixa nítida",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.02,
+   "max": 0.9,
+   "step": 0.01
+  },
+  {
+   "id": "softness",
+   "label": "Transição",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "maxBlur",
+   "label": "Desfoque máximo (px)",
+   "type": "float",
+   "default": 10.0,
+   "min": 0.5,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "angleDeg",
+   "label": "Ângulo (°)",
+   "type": "float",
+   "default": 0.0,
+   "min": -90.0,
+   "max": 90.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float focus;\nuniform float band;\nuniform float softness;\nuniform float maxBlur;\nuniform float angleDeg;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/**\n * A distância ao plano da faixa nítida, projetada no eixo perpendicular à faixa.\n * `angleDeg` gira a faixa — 0° deixa horizontal, 90° vertical.\n */\nfloat distanciaAoFoco(float2 uv) {\n    float2 centro = float2(0.5, focus);\n    float2 d = uv - centro;\n    float a = radians(angleDeg);\n    // Eixo perpendicular à faixa: a faixa segue cos/sin, a normal segue −sin/cos.\n    float2 normal = float2(-sin(a), cos(a));\n    return abs(dot(d, normal));\n}\n\n/**\n * 9 amostras em cruz (5 horizontais + 5 verticais, o centro conta duas vezes).\n * Dá um box blur aproximado controlado por `raioPx`.\n */\nfloat4 borrar(float2 uv, float raioPx) {\n    float2 tam = float2(int2(size));\n    float2 passo = raioPx / tam;\n\n    float4 soma = float4(0.0);\n    soma += _sample( uv + float2(-passo.x, 0.0));\n    soma += _sample( uv + float2(passo.x, 0.0));\n    soma += _sample( uv + float2(-passo.x * 0.5, 0.0));\n    soma += _sample( uv + float2(passo.x * 0.5, 0.0));\n    soma += _sample( uv + float2(0.0, -passo.y));\n    soma += _sample( uv + float2(0.0, passo.y));\n    soma += _sample( uv + float2(0.0, -passo.y * 0.5));\n    soma += _sample( uv + float2(0.0, passo.y * 0.5));\n    soma += _sample( uv) * 2.0;\n\n    return soma / 10.0;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float distancia = distanciaAoFoco((coord / max(size, float2(1.0))));\n\n    // Fora da banda nítida, o raio cresce com a distância, limitado em `maxBlur`.\n    float inicioDaFalta = band * 0.5;\n    float fimDaTransicao = inicioDaFalta + max(softness, 1e-4);\n    float t = smoothstep(inicioDaFalta, fimDaTransicao, distancia);\n    float raio = t * maxBlur;\n\n    float4 cor = raio < 0.01 ? _sample( (coord / max(size, float2(1.0)))) : borrar((coord / max(size, float2(1.0))), raio);\n\n    _fragColor = cor;\n    return _premul(_fragColor);\n}"
+}

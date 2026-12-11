@@ -1,0 +1,54 @@
+{
+ "id": "novasigpulse",
+ "name": "Pulse",
+ "category": "distort",
+ "description": "The layer grows and shrinks repeatedly, keyframeless (Signal preset).",
+ "params": [
+  {
+   "id": "minsize",
+   "label": "Shrink",
+   "type": "angle",
+   "default": 0.9,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "maxsize",
+   "label": "Grow",
+   "type": "angle",
+   "default": 1.1,
+   "min": 1.0,
+   "max": 4.0,
+   "step": 0.01
+  },
+  {
+   "id": "freq",
+   "label": "Frequency",
+   "type": "angle",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 16.0,
+   "step": 0.01
+  },
+  {
+   "id": "phase",
+   "label": "Phase",
+   "type": "angle",
+   "default": 0.0,
+   "min": -1000.0,
+   "max": 1000.0,
+   "step": 0.01
+  },
+  {
+   "id": "delay",
+   "label": "Delay",
+   "type": "angle",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 30.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float minsize;\nuniform float maxsize;\nuniform float freq;\nuniform float phase;\nuniform float delay;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

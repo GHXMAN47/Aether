@@ -9,7 +9,52 @@
    "label": "Ink Colour",
    "type": "color",
    "default": "#FF090909"
+  },
+  {
+   "id": "edge",
+   "label": "Edge",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "edgeWidth",
+   "label": "Edge Width",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.1,
+   "max": 10.0,
+   "step": 0.1
+  },
+  {
+   "id": "gamma",
+   "label": "Gamma",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.2,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "steps",
+   "label": "Steps",
+   "type": "float",
+   "default": 5.0,
+   "min": 2.0,
+   "max": 16.0,
+   "step": 1.0
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 inkColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float l0 = gmLum(c);\n  float2 px = float2(edgeWidth / max(size.x, 1.0), edgeWidth / max(size.y, 1.0));\n  float l1 = gmLum(_sample( uv + float2(px.x, 0.0)).rgb / max(_sample( uv + float2(px.x, 0.0)).a, 1e-4));\n  float l2 = gmLum(_sample( uv - float2(px.x, 0.0)).rgb / max(_sample( uv - float2(px.x, 0.0)).a, 1e-4));\n  float l3 = gmLum(_sample( uv + float2(0.0, px.y)).rgb / max(_sample( uv + float2(0.0, px.y)).a, 1e-4));\n  float l4 = gmLum(_sample( uv - float2(0.0, px.y)).rgb / max(_sample( uv - float2(0.0, px.y)).a, 1e-4));\n  float edgeAmt = smoothstep(0.04, 0.55, abs(l0 - l1) + abs(l0 - l2) + abs(l0 - l3) + abs(l0 - l4));\n  float3 toned = pow(clamp(c, 0.0, 1.0), float3(1.0 / max(gamma, 0.05)));\n  float n = max(steps, 2.0) - 1.0;\n  float3 poster = floor(toned * n + 0.5) / n;\n  poster = mix(poster, float3(inkColor.rgb), edgeAmt * edge);\n  float3 col = mix(c, poster, mixAmt);\n  return _premul(float4(clamp(col, 0.0, 1.0) * src.a, src.a));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float edge;\nuniform float edgeWidth;\nuniform float gamma;\nuniform float mixAmt;\nuniform float steps;\nlayout(color) uniform half4 inkColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float l0 = gmLum(c);\n  float2 px = float2(edgeWidth / max(size.x, 1.0), edgeWidth / max(size.y, 1.0));\n  float l1 = gmLum(_sample( uv + float2(px.x, 0.0)).rgb / max(_sample( uv + float2(px.x, 0.0)).a, 1e-4));\n  float l2 = gmLum(_sample( uv - float2(px.x, 0.0)).rgb / max(_sample( uv - float2(px.x, 0.0)).a, 1e-4));\n  float l3 = gmLum(_sample( uv + float2(0.0, px.y)).rgb / max(_sample( uv + float2(0.0, px.y)).a, 1e-4));\n  float l4 = gmLum(_sample( uv - float2(0.0, px.y)).rgb / max(_sample( uv - float2(0.0, px.y)).a, 1e-4));\n  float edgeAmt = smoothstep(0.04, 0.55, abs(l0 - l1) + abs(l0 - l2) + abs(l0 - l3) + abs(l0 - l4));\n  float3 toned = pow(clamp(c, 0.0, 1.0), float3(1.0 / max(gamma, 0.05)));\n  float n = max(steps, 2.0) - 1.0;\n  float3 poster = floor(toned * n + 0.5) / n;\n  poster = mix(poster, float3(inkColor.rgb), edgeAmt * edge);\n  float3 col = mix(c, poster, mixAmt);\n  return _premul(float4(clamp(col, 0.0, 1.0) * src.a, src.a));\n}"
 }

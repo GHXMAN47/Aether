@@ -1,0 +1,27 @@
+{
+ "id": "novavegaslinearblur",
+ "name": "Linear Blur (VEGAS)",
+ "category": "blur",
+ "description": "VEGAS Pro's Linear Blur: a gaussian streak in one direction, with the same measure.",
+ "params": [
+  {
+   "id": "angle",
+   "label": "Ângulo",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "amount",
+   "label": "Quantidade",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float angle;\nuniform float amount;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat4 ler(float2 uv) { return _sample( clamp(uv, 0.5 * (1.0 / max(size, float2(1.0))), 1.0 - 0.5 * (1.0 / max(size, float2(1.0))))); }\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float sigma = 0.31 * max(amount, 0.0) * max(acResolution.x, acResolution.y);\n    if (sigma < 0.2) { _fragColor = ler(uv); return _premul(_fragColor); }\n    float a = radians(angle);\n    // 1 px na direção, em UV: no conteúdo de camada a linha 0 é o topo (Y desce); na cena de pé, a base (Y sobe).\n    float2 passo = float2(cos(a), acEntradaDePe == 1 ? sin(a) : -sin(a)) * (1.0 / max(size, float2(1.0)));\n    // ±4σ em até 129 amostras: a ~1 px uma da outra até σ = 16 px; acima, mais espaçadas (a leitura bilinear cobre o meio).\n    int n = int(clamp(ceil(4.0 * sigma), 1.0, 64.0));\n    float d = 4.0 * sigma / float(n);\n    float4 soma = float4(0.0);\n    float peso = 0.0;\n    for (int i = -64; i <= 64; i++) {\n        if (i < -n || i > n) continue;\n        float x = float(i) * d;\n        float w = exp(-0.5 * x * x / (sigma * sigma));\n        soma += w * ler(uv + x * passo);\n        peso += w;\n    }\n    _fragColor = soma / peso;\n    return _premul(_fragColor);\n}"
+}

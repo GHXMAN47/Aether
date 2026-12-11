@@ -1,0 +1,78 @@
+{
+ "id": "novastreaks",
+ "name": "Streaks",
+ "category": "drawing",
+ "description": "Streaks light from the bright parts of the image — linear, spin or zoom.",
+ "params": [
+  {
+   "id": "mode",
+   "label": "Formato",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "center",
+   "label": "Centro",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "angle",
+   "label": "Direção (linear)",
+   "type": "float",
+   "default": 0.0,
+   "min": -90.0,
+   "max": 90.0,
+   "step": 1.0
+  },
+  {
+   "id": "threshold",
+   "label": "Threshold de brilho",
+   "type": "float",
+   "default": 0.75,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "strength",
+   "label": "Intensidade do rastro",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "quality",
+   "label": "Amostras",
+   "type": "float",
+   "default": 48.0,
+   "min": 4.0,
+   "max": 48.0,
+   "step": 1.0
+  },
+  {
+   "id": "intensity",
+   "label": "Ganho",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "streakColor",
+   "label": "Cor",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float mode;\nuniform float2 center;\nuniform float angle;\nuniform float threshold;\nuniform float strength;\nuniform float quality;\nuniform float intensity;\nlayout(color) uniform half4 streakColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int MAX_SAMPLES = 48;\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    int samples = clamp(int(quality + 0.5), 2, MAX_SAMPLES);\n\n    float2 toCenter = (coord / max(size, float2(1.0))) - center;\n    float rad = radians(angle);\n    // Em pixels da COMPOSIÇÃO: `1.0` converte para o buffer, e a prévia\n    // reduzida (o Auto da tela, o play) fica do tamanho da exportação (0.516.0).\n    float2 axis = float2(cos(rad), sin(rad)) * (1.0 / max(size, float2(1.0))) * (strength * 700.0 * 1.0);\n\n    float3 streak = float3(0.0);\n    float weightSum = 0.0;\n\n    for (int i = 0; i < MAX_SAMPLES; i++) {\n        if (i >= samples) break;\n        // Vai dos dois lados a partir do pixel: o rastro se estende pra\n        // frente e pra trás no caminho, como o Risco anamórfico já faz.\n        float t = (float(i) / float(samples - 1)) * 2.0 - 1.0;\n\n        float2 uv;\n        if (mode == 1) {\n            // Giro: a amostra gira em torno do centro — mesma trajetória do\n            // modo \"Giro\" de `radial-blur.xml`.\n            float ang = strength * 1.5708 * t;\n            float c = cos(ang);\n            float s = sin(ang);\n            uv = center + float2x2(c, -s, s, c) * toCenter;\n        } else if (mode == 2) {\n            // Zoom: a amostra anda na direção do centro (ou se afasta, do\n            // lado negativo de t) — mesma trajetória do modo \"Zoom\".\n            uv = center + toCenter * (1.0 - strength * t);\n        } else {\n            // Linear: acumula ao longo de um eixo fixo.\n            uv = (coord / max(size, float2(1.0))) + axis * t;\n        }\n\n        float4 texel = _sample( clamp(uv, 0.0, 1.0));\n        float luma = dot(texel.rgb, float3(0.299, 0.587, 0.114)) * texel.a;\n        float bright = smoothstep(threshold, min(threshold + 0.2, 1.0), luma);\n\n        // Peso caindo com a distância: sem isso o rastro tem a mesma força\n        // na ponta e no meio, e parece uma barra em vez de um brilho.\n        float weight = 1.0 - abs(t);\n        streak += texel.rgb * bright * weight;\n        weightSum += weight;\n    }\n\n    streak *= intensity / max(weightSum, 0.0001);\n\n    // Somado: luz se acumula por cima. Misturar deixaria a imagem lavada\n    // em vez de acesa.\n    float3 result = original.rgb + streak * streakColor.rgb * streakColor.a;\n    _fragColor = float4(clamp(result, 0.0, 1.0), original.a);\n    return _premul(_fragColor);\n}"
+}

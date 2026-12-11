@@ -1,0 +1,57 @@
+{
+ "id": "sapphiretimeslice",
+ "name": "S_TimeSlice",
+ "category": "drawing",
+ "description": "Sapphire's Time Slice: the image cut into slices, each showing a different frame of the layer.",
+ "params": [
+  {
+   "id": "sliceDirection",
+   "label": "Slice Direction",
+   "type": "float",
+   "default": -90.0,
+   "min": -32000.0,
+   "max": 32000.0,
+   "step": 1.0
+  },
+  {
+   "id": "sliceNumber",
+   "label": "Slice Number",
+   "type": "float",
+   "default": 12.0,
+   "min": 1.0,
+   "max": 500.0,
+   "step": 0.1
+  },
+  {
+   "id": "frameOffset",
+   "label": "Frame Offset",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "interpFrames",
+   "label": "Interp Frames",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "completarUltima",
+   "label": "Completar a última faixa",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "opacity",
+   "label": "Opacity",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float sliceDirection;\nuniform float sliceNumber;\nuniform float frameOffset;\nuniform float interpFrames;\nuniform float completarUltima;\nuniform float opacity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

@@ -1,0 +1,33 @@
+{
+ "id": "nvmodelblingmesh",
+ "name": "Model Blingmesh (NV)",
+ "category": "other",
+ "description": "NodeVideo effect 'NodeVideo/Model_blingmesh', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_angle",
+   "label": "Angle",
+   "type": "float",
+   "default": 0.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "_color",
+   "label": "Color",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _intensity;\nuniform float _angle;\nlayout(color) uniform half4 _color;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\nfloat4 u_xlat0;\nfloat3 u_xlat1;\nfloat2 u_xlat2;\nfloat u_xlat3;\nfloat u_xlat8;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.xy = (coord / max(size, float2(1.0))).xy + float2(-0.5, -0.5);\n    u_xlat0.xy = u_xlat0.xy * (acProporcaoDoNode).xy;\n    u_xlat8 = _angle * 0.0174532924;\n    u_xlat1.x = sin((-u_xlat8));\n    u_xlat2.x = sin(u_xlat8);\n    u_xlat3 = cos(u_xlat8);\n    u_xlat1.y = u_xlat3;\n    u_xlat1.z = u_xlat2.x;\n    u_xlat2.y = dot(u_xlat1.zy, u_xlat0.xy);\n    u_xlat2.x = dot(u_xlat1.yx, u_xlat0.xy);\n    u_xlat0.xy = u_xlat2.xy + float2(0.5, 0.5);\n    u_xlat0.xy = clamp(u_xlat0.xy, 0.0, 1.0);\n    u_xlat0 = _sample( u_xlat0.xy);\n    u_xlat0 = u_xlat0 * vs_COLOR0;\n    u_xlat0 = u_xlat0 * float4(float4(_intensity, _intensity, _intensity, _intensity));\n    _fragColor = u_xlat0 * _color;\n    return _premul(_fragColor);\n}"
+}

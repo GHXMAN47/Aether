@@ -1,0 +1,51 @@
+{
+ "id": "novapointillism",
+ "name": "Pointillism",
+ "category": "drawing",
+ "description": "Image repainted as a grid of colored dots, Seurat-style.",
+ "params": [
+  {
+   "id": "dotSize",
+   "label": "Tamanho do ponto (px)",
+   "type": "float",
+   "default": 10.0,
+   "min": 2.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "radius",
+   "label": "Raio máximo",
+   "type": "float",
+   "default": 0.75,
+   "min": 0.1,
+   "max": 1.2,
+   "step": 0.01
+  },
+  {
+   "id": "softness",
+   "label": "Suavidade",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "paperColor",
+   "label": "Cor do papel",
+   "type": "color",
+   "default": "#F5F0E0FF"
+  },
+  {
+   "id": "paperAlpha",
+   "label": "Opacidade do papel",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float dotSize;\nuniform float radius;\nuniform float softness;\nlayout(color) uniform half4 paperColor;\nuniform float paperAlpha;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/** Luminância ITU-R BT.709. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float2 tam = float2(int2(size));\n    float tamDaCelula = max(dotSize, 1.0);\n    float2 grade = tam / tamDaCelula;\n\n    float2 escalado = (coord / max(size, float2(1.0))) * grade;\n    float2 i = floor(escalado);\n    float2 f = fract(escalado) - 0.5;\n\n    // UV do centro da célula (lê a imagem UMA vez por célula, não por pixel).\n    float2 uvDoCentro = (i + 0.5) / grade;\n    float4 corDaCelula = _sample( uvDoCentro);\n\n    // O raio cresce com a luma: claro = ponto grande.\n    float r = luma(corDaCelula.rgb) * radius * 0.5;\n\n    // Desenha o ponto com anti-serrilhagem suave.\n    float d = length(f);\n    float ponto = 1.0 - smoothstep(r - max(softness * 0.25, 1e-4), r + max(softness * 0.25, 1e-4), d);\n\n    // Fundo: papel com opacidade controlada; o original passa onde o papel não cobre.\n    float4 fundo = mix(original, float4(paperColor.rgb, 1.0), paperAlpha * paperColor.a);\n\n    float4 saida = mix(fundo, float4(corDaCelula.rgb, 1.0), ponto);\n\n    _fragColor = saida;\n    return _premul(_fragColor);\n}"
+}

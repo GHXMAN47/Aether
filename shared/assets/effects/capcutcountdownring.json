@@ -1,0 +1,42 @@
+{
+ "id": "capcutcountdownring",
+ "name": "Countdown Ring (CapCut)",
+ "category": "other",
+ "description": "Circular progress ring.",
+ "params": [
+  {
+   "id": "center",
+   "label": "Centro",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "radius",
+   "label": "Raio",
+   "type": "float",
+   "default": 0.25,
+   "min": 0.05,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "thickness",
+   "label": "Espessura",
+   "type": "float",
+   "default": 0.02,
+   "min": 0.005,
+   "max": 0.1,
+   "step": 0.001
+  },
+  {
+   "id": "ringColor",
+   "label": "Cor",
+   "type": "color",
+   "default": "#FFFF4466"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float radius;\nuniform float thickness;\nlayout(color) uniform half4 ringColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float2 d = (uv - center) * float2(acAspect, 1.0);\n    float r = length(d);\n    float ang = atan(d.y, d.x) / 6.283 + 0.25;\n    ang = fract(ang);\n    float ring = smoothstep(thickness, thickness * 0.5, abs(r - radius));\n    float arc = step(ang, acProgress) * ring;\n    float3 col = mix(src.rgb, ringColor.rgb, arc);\n    _fragColor = float4(col, src.a);\n    return _premul(_fragColor);\n}"
+}

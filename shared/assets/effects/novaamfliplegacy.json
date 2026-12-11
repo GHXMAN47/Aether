@@ -1,0 +1,84 @@
+{
+ "id": "novaamfliplegacy",
+ "name": "Flip (Compatibility)",
+ "category": "3d",
+ "description": "Alight Motion's oldest Flip, from projects made before Flip Layer.",
+ "params": [
+  {
+   "id": "angle",
+   "label": "Ângulo",
+   "type": "angle",
+   "default": 0.0,
+   "min": -3600.0,
+   "max": 3600.0,
+   "step": 0.1
+  },
+  {
+   "id": "axis",
+   "label": "Eixo",
+   "type": "angle",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 3600.0,
+   "step": 1.0
+  },
+  {
+   "id": "crop",
+   "label": "Recortar",
+   "type": "angle",
+   "default": 1.0,
+   "min": 0.01,
+   "max": 2.0,
+   "step": 0.001
+  },
+  {
+   "id": "zdist",
+   "label": "Distância",
+   "type": "angle",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 0.001
+  },
+  {
+   "id": "enableLight",
+   "label": "Ativar iluminação",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "lightIntensity",
+   "label": "Intensidade",
+   "type": "angle",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.001
+  },
+  {
+   "id": "lightColor",
+   "label": "Cor",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "light",
+   "label": "Ângulo",
+   "type": "angle",
+   "default": 0.0,
+   "min": -3600.0,
+   "max": 3600.0,
+   "step": 0.1
+  },
+  {
+   "id": "lightDepth",
+   "label": "Elevação",
+   "type": "angle",
+   "default": 0.3,
+   "min": -5.0,
+   "max": 5.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float angle;\nuniform float axis;\nuniform float crop;\nuniform float zdist;\nuniform float enableLight;\nuniform float lightIntensity;\nlayout(color) uniform half4 lightColor;\nuniform float light;\nuniform float lightDepth;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat4 preMultiplicada(float4 c) { return float4(c.rgb * c.a, c.a); }\n\n// O filtro linear da GPU, à mão, sobre a camada PRÉ-multiplicada (a textura do AM é assim).\nfloat4 camadaNoPonto(float2 uv) {\n    int2 T = int2(size);\n    float2 q = uv * float2(T) - 0.5;\n    float2 i = floor(q);\n    float2 f = q - i;\n    int2 a = int2(i);\n    int2 m = T - 1;\n    float4 c00 = preMultiplicada(_sample((float2(clamp(a, int2(0), m)) + 0.5) / max(size, float2(1.0))));\n    float4 c10 = preMultiplicada(_sample((float2(clamp(a + int2(1, 0), int2(0), m)) + 0.5) / max(size, float2(1.0))));\n    float4 c01 = preMultiplicada(_sample((float2(clamp(a + int2(0, 1), int2(0), m)) + 0.5) / max(size, float2(1.0))));\n    float4 c11 = preMultiplicada(_sample((float2(clamp(a + int2(1, 1), int2(0), m)) + 0.5) / max(size, float2(1.0))));\n    return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);\n}\n\nfloat2 naCamada(float2 t) {\n    float3 c = inverse(acCamadaParaTela) * float3(t, 1.0);\n    return c.xy / c.z;\n}\n\n// O `texture2DCv(inputImg.texture, (float4(uv, 0, 1) * acLayerToScreen).xy)` do AM (ver `am-flip-layer.xml`).\nfloat4 camadaDoAm(float2 uv) {\n    float2 conteudo = max(acTamanhoDaCamada, float2(1e-6));\n    float2 b = 0.5 + (float2(uv.x, 1.0 - uv.y) - 0.5) * conteudo / acTamanhoDaTela;\n    float2 naTela = b;\n    if (acParaTela == float3x3(1.0)) {\n        float3 c = acCamadaParaTela * float3(b, 1.0);\n        bool afim = acCamadaParaTela[0].z == 0.0 && acCamadaParaTela[1].z == 0.0 && acCamadaParaTela[2].z == 1.0;\n        naTela = afim ? c.xy : c.xy / c.z;\n    }\n    bool foraDaConta = any(isinf(naTela)) || any(isnan(naTela));\n    return foraDaConta ? preMultiplicada(_sample( naTela)) : camadaNoPonto(naTela);\n}\n\n// ------------------------------------------------------------------ a conta do AM, na ordem dele\n\nfloat4 raioNaCaixa(float3 ro, float3 rd, float4x4 txx, float4x4 txi, float3 rad) {\n    float3 rdd = (txx*float4(rd,0.0)).xyz;\n    float3 roo = (txx*float4(ro,1.0)).xyz;\n\n    float3 m = 1.0/rdd;\n    float3 n = m*roo;\n    float3 k = abs(m)*rad;\n\n    float3 t1 = -n - k;\n    float3 t2 = -n + k;\n\n    float tN = max( max( t1.x, t1.y ), t1.z );\n    float tF = min( min( t2.x, t2.y ), t2.z );\n\n    if( tN > tF || tF < 0.0) return float4(-1.0);\n\n    float3 nor = -sign(rdd)*step(t1.yzx,t1.xyz)*step(t1.zxy,t1.xyz);\n    nor = (txi * float4(nor,0.0)).xyz;\n    return float4( tN, nor );\n}\n\nfloat sombraNaCaixa(float3 ro, float3 rd, float4x4 txx, float3 rad) {\n    float3 rdd = (txx*float4(rd,0.0)).xyz;\n    float3 roo = (txx*float4(ro,1.0)).xyz;\n\n    float3 m = 1.0/rdd;\n    float3 n = m*roo;\n    float3 k = abs(m)*rad;\n\n    float3 t1 = -n - k;\n    float3 t2 = -n + k;\n\n    float tN = max( max( t1.x, t1.y ), t1.z );\n    float tF = min( min( t2.x, t2.y ), t2.z );\n    if( tN > tF || tF < 0.0) return -1.0;\n\n    return tN;\n}\n\nfloat4x4 rotationAxisAngle( float3 v, float angle )\n{\n    float s = sin( angle );\n    float c = cos( angle );\n    float ic = 1.0 - c;\n\n    return float4x4( v.x*v.x*ic + c,     v.y*v.x*ic - s*v.z, v.z*v.x*ic + s*v.y, 0.0,\n                 v.x*v.y*ic + s*v.z, v.y*v.y*ic + c,     v.z*v.y*ic - s*v.x, 0.0,\n                 v.x*v.z*ic - s*v.y, v.y*v.z*ic + s*v.x, v.z*v.z*ic + c,     0.0,\n                 0.0,                0.0,                0.0,                1.0 );\n}\n\nfloat4x4 transladar( float3 v )\n{\n    return float4x4( 1.0, 0.0, 0.0, 0.0,\n                 0.0, 1.0, 0.0, 0.0,\n                 0.0, 0.0, 1.0, 0.0,\n                 v.x, v.y, v.z, 1.0 );\n}\n\n// A `inverse` do AM: a de um giro + translação (o giro transposto, a translação por −dot).\nfloat4x4 inversaRigida( float4x4 m )\n{\n    return float4x4(\n        m[0][0], m[1][0], m[2][0], 0.0,\n        m[0][1], m[1][1], m[2][1], 0.0,\n        m[0][2], m[1][2], m[2][2], 0.0,\n        -dot(m[0].xyz,m[3].xyz),\n        -dot(m[1].xyz,m[3].xyz),\n        -dot(m[2].xyz,m[3].xyz),\n        1.0 );\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 conteudo = max(acTamanhoDaCamada, float2(1e-6));\n    float2 acLayerNormAm = 0.5 + (naCamada(acTela((coord / max(size, float2(1.0))))) - 0.5) * acTamanhoDaTela / conteudo;\n    acLayerNormAm.y = 1.0 - acLayerNormAm.y;\n\n    float2 st = acLayerNormAm;\n    st -= 0.5;\n    st.x *= acTamanhoDaCamada.x/acTamanhoDaCamada.y;\n\n    float width;\n    float height;\n    if( acTamanhoDaCamada.x > acTamanhoDaCamada.y ) {\n        width = acTamanhoDaCamada.x/acTamanhoDaCamada.y;\n        height = 1.0;\n    } else {\n        height = acTamanhoDaCamada.y/acTamanhoDaCamada.x;\n        width = 1.0;\n    }\n\n    float depth = 0.01;\n\n    float2 p = st;\n\n    float3 ro = float3( 0.0, 0.0, 2.0 );\n    float3 ta = float3( 0.0, 0.0, 0.0 );\n    float3 ww = normalize( ta - ro );\n    float3 uu = normalize( cross(ww,float3(0.0,1.0,0.0) ) );\n    float3 vv = normalize( cross(uu,ww));\n    float3 rd = normalize( p.x*uu + p.y*vv + 2.0*ww );\n\n    float axisRad = axis * 3.14159 / 180.0;\n    float2x2 rotAxis = float2x2(\n        cos(axisRad), -sin(axisRad),\n        sin(axisRad), cos(axisRad)\n    );\n    float2 axisVec = float2(0.0,1.0) * rotAxis;\n    float4x4 orient = rotationAxisAngle(float3(axisVec,0.0),angle * 3.14159 / 180.0);\n    float4x4 tra = transladar( float3(0.0, 0.0, -zdist) );\n    float4x4 txi = tra * orient;\n    float4x4 txx = inversaRigida( txi );\n\n    float tmin = 10000.0;\n    float3 nor = float3(0.0);\n    float3 pos = float3(0.0);\n\n    float3 box = float3(width/2.,height/2.,depth/2.);\n    float4 res = raioNaCaixa( ro, rd, txx, txi, box );\n    if( res.x>0.0 && res.x<tmin ) {\n        tmin = res.x;\n        nor = res.yzw;\n    }\n\n    float4 saida = float4(0.0);\n    if( tmin<100.0 ) {\n        float lightAngle = light * 0.0174533;\n        float3 lig = normalize(float3(cos(lightAngle),-sin(lightAngle),lightDepth));\n        pos = ro + tmin*rd;\n\n        float occ = 1.0;\n        float3 mate = float3(1.0);\n        {\n            // As três faces levam a camada, cada uma pelo componente do normal no espaço da caixa.\n            float3 opos = (txx*float4(pos,1.0)).xyz;\n            float3 onor = (txx*float4(nor,0.0)).xyz;\n\n            mate = abs(onor.x)*camadaDoAm( mod(crop*0.5*opos.yz/box.yz+0.5,1.0) ).xyz +\n                   abs(onor.y)*camadaDoAm( mod(crop*0.5*opos.zx/box.zx+0.5,1.0) ).xyz +\n                   abs(onor.z)*camadaDoAm( mod(crop*0.5*opos.xy/box.xy+0.5,1.0) ).xyz;\n\n            occ = 0.6 + 0.4*nor.y;\n        }\n\n        float dif = clamp( dot(nor,lig), 0.0, 1.0 );\n        dif *= step( sombraNaCaixa( pos+0.01*nor, lig, txx, box ), 0.0 );\n        float3 col = lightColor.rgb*lightIntensity*occ*3.0 + 1.5*dif*lightColor.rgb*lightIntensity;\n\n        col *= mate;\n\n        col = mix( col, float3(0.9), 1.0-exp( -0.003*tmin*tmin ) );\n        col = sqrt( col );\n\n        if (enableLight <= 0.5) {\n            col = mate;\n        }\n\n        saida = float4( col, 1.0 );\n    }\n\n    // A saída do AM é opaca onde o raio acerta (alfa 1: a cor reta é a própria), num alvo de 8 bits.\n    _fragColor = clamp(saida, 0.0, 1.0);\n    return _premul(_fragColor);\n}"
+}

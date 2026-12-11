@@ -6,7 +6,7 @@
  "params": [
   {
    "id": "completion",
-   "label": "Transi\u00e7\u00e3o (%)",
+   "label": "Transição (%)",
    "type": "float",
    "default": 0.0,
    "min": 0.0,
@@ -15,7 +15,7 @@
   },
   {
    "id": "angle",
-   "label": "\u00c2ngulo",
+   "label": "Ângulo",
    "type": "angle",
    "default": 90.0,
    "min": -180.0,
@@ -38,5 +38,5 @@
    "default": false
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float completion;\nuniform float angle;\nuniform float feather;\nuniform float invertWipe;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 color = _sample( (coord / max(size, float2(1.0))));\n\n    float rad = radians(angle);\n    float2 axis = float2(cos(rad), sin(rad));\n    float2 centred = ((coord / max(size, float2(1.0))) - 0.5) * float2((size.x / max(size.y, 1.0)), 1.0);\n\n    // O alcance do ret\u00e2ngulo naquela dire\u00e7\u00e3o. Sem normalizar por ele, a mesma\n    // porcentagem revelaria mais na diagonal que na horizontal \u2014 e a cortina\n    // pareceria acelerar sozinha ao girar o \u00e2ngulo.\n    float support = max(0.5 * ((size.x / max(size.y, 1.0)) * abs(axis.x) + abs(axis.y)), 0.0001);\n    float position = (dot(centred, axis) + support) / (2.0 * support);\n\n    float cut = completion * 0.01;\n    float soft = max(feather, 0.0005);\n    float mask = smoothstep(cut - soft, cut + soft, position);\n\n    if (invertWipe) mask = 1.0 - mask;\n\n    return _premul(float4(color.rgb, color.a * mask));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float completion;\nuniform float angle;\nuniform float feather;\nuniform float invertWipe;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 color = _sample( (coord / max(size, float2(1.0))));\n\n    float rad = radians(angle);\n    float2 axis = float2(cos(rad), sin(rad));\n    float2 centred = ((coord / max(size, float2(1.0))) - 0.5) * float2((size.x / max(size.y, 1.0)), 1.0);\n\n    // O alcance do retângulo naquela direção. Sem normalizar por ele, a mesma\n    // porcentagem revelaria mais na diagonal que na horizontal — e a cortina\n    // pareceria acelerar sozinha ao girar o ângulo.\n    float support = max(0.5 * ((size.x / max(size.y, 1.0)) * abs(axis.x) + abs(axis.y)), 0.0001);\n    float position = (dot(centred, axis) + support) / (2.0 * support);\n\n    float cut = completion * 0.01;\n    float soft = max(feather, 0.0005);\n    float mask = smoothstep(cut - soft, cut + soft, position);\n\n    if (invertWipe > 0.5) mask = 1.0 - mask;\n\n    return _premul(float4(color.rgb, color.a * mask));\n}"
 }

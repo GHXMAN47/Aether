@@ -1,0 +1,117 @@
+{
+ "id": "mblooksmojoii",
+ "name": "Looks: Mojo II",
+ "category": "color",
+ "description": "Magic Bullet Looks' Mojo II tool: the blockbuster look — warm skin, cool shadows, with punch, bleach and fade.",
+ "params": [
+  {
+   "id": "mojo",
+   "label": "Mojo",
+   "type": "float",
+   "default": 25.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "tint",
+   "label": "Tint",
+   "type": "float",
+   "default": 50.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "punch",
+   "label": "Punch",
+   "type": "float",
+   "default": 25.0,
+   "min": -100.0,
+   "max": 150.0,
+   "step": 0.1
+  },
+  {
+   "id": "bleach",
+   "label": "Bleach",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 120.0,
+   "step": 0.1
+  },
+  {
+   "id": "fade",
+   "label": "Fade",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "blueSqueeze",
+   "label": "Blue Squeeze",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "skinSqueeze",
+   "label": "Skin Squeeze",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "exposure",
+   "label": "Exposure",
+   "type": "float",
+   "default": 0.0,
+   "min": -5.0,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "coolWarm",
+   "label": "Cool/Warm",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "greenMagenta",
+   "label": "Green/Magenta",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 200.0,
+   "step": 0.1
+  },
+  {
+   "id": "skinYellowPink",
+   "label": "Skin Yellow/Pink",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "strength",
+   "label": "Strength",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float mojo;\nuniform float tint;\nuniform float punch;\nuniform float bleach;\nuniform float fade;\nuniform float blueSqueeze;\nuniform float skinSqueeze;\nuniform float exposure;\nuniform float coolWarm;\nuniform float greenMagenta;\nuniform float skinYellowPink;\nuniform float strength;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

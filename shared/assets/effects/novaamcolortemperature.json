@@ -1,0 +1,27 @@
+{
+ "id": "novaamcolortemperature",
+ "name": "Color Temperature (AM)",
+ "category": "color",
+ "description": "Corrects a photo or video so it appears as if illuminated by a light source with a different color temperature (Alight Motion's Color Temperature).",
+ "params": [
+  {
+   "id": "temperature",
+   "label": "Temperatura",
+   "type": "angle",
+   "default": 6.5,
+   "min": 1.0,
+   "max": 40.0,
+   "step": 0.01
+  },
+  {
+   "id": "strength",
+   "label": "Intensidade",
+   "type": "angle",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.001
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float temperature;\nuniform float strength;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// A curva do AM (válida de 1000 a 40000 K, e 0 para o branco puro), em mediump como no AM (o padrão dele).\nmediump float3 colorTemperatureToRGB(const in mediump float temperature) {\n    mediump float3x3 m = (temperature <= 6500.0) ? float3x3(float3(0.0, -2902.1955373783176, -8257.7997278925690),\n                                                    float3(0.0, 1669.5803561666639, 2575.2827530017594),\n                                                    float3(1.0, 1.3302673723350029, 1.8993753891711275)) :\n                                               float3x3(float3(1745.0425298314172, 1216.6168361476490, -8257.7997278925690),\n                                                    float3(-2666.3474220535695, -2173.1012343082230, 2575.2827530017594),\n                                                    float3(0.55995389139931482, 0.70381203140554553, 1.8993753891711275));\n    return mix(clamp(float3(m[0] / (float3(clamp(temperature, 1000.0, 40000.0)) + m[1]) + m[2]), float3(0.0), float3(1.0)),\n               float3(1.0), smoothstep(1000.0, 0.0, temperature));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 camada = _sample( (coord / max(size, float2(1.0))));\n    // A camada do AM chega pré-multiplicada EM 8 BITS (o premul do Android); no opaco, o float da textura. A leitura\n    // dele é mediump.\n    float3 p = camada.a < 1.0 ? floor(camada.rgb * camada.a * 255.0 + 0.5) / 255.0 : camada.rgb;\n    mediump float4 texColor = float4(p, camada.a);\n    highp float3 rgb = texColor.rgb;\n    lowp float a = texColor.a;\n    // Os uniforms do AM são mediump (os do Nova nascem highp): a conta da temperatura começa em mediump, como lá.\n    mediump float temperaturaDoAm = temperature;\n    mediump float intensidadeDoAm = strength;\n    rgb = mix(rgb, rgb * colorTemperatureToRGB(temperaturaDoAm * 1000.0), intensidadeDoAm);\n    float3 saida = clamp(rgb, 0.0, 1.0);                            // o buffer de 8 bits do AM corta em 0 e 1\n    _fragColor = a > 0.0 ? float4(min(saida / a, float3(1.0)), a) : float4(0.0);\n    return _premul(_fragColor);\n}"
+}

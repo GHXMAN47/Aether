@@ -3,6 +3,61 @@
  "name": "Luma Curve",
  "category": "color",
  "description": "Exposure, contrast, gamma, lift and gain in one pass. The precise tonal control effect.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float3 g = c * pow(2.0, exposure);\n  g = clamp((g - 0.5) * contrast + 0.5, 0.0, 1.0);\n  g = pow(g, float3(1.0 / max(gamma, 0.05)));\n  g = g * gain;\n  g = lift + g * (1.0 - lift);\n  float3 col = mix(c, clamp(g, 0.0, 1.0), mixAmt);\n  return _premul(float4(col * a, a));\n}"
+ "params": [
+  {
+   "id": "contrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "exposure",
+   "label": "Exposure",
+   "type": "float",
+   "default": 0.0,
+   "min": -3.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "gain",
+   "label": "Gain",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "gamma",
+   "label": "Gamma",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.2,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "lift",
+   "label": "Lift",
+   "type": "float",
+   "default": 0.0,
+   "min": -0.5,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float contrast;\nuniform float exposure;\nuniform float gain;\nuniform float gamma;\nuniform float lift;\nuniform float mixAmt;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float3 g = c * pow(2.0, exposure);\n  g = clamp((g - 0.5) * contrast + 0.5, 0.0, 1.0);\n  g = pow(g, float3(1.0 / max(gamma, 0.05)));\n  g = g * gain;\n  g = lift + g * (1.0 - lift);\n  float3 col = mix(c, clamp(g, 0.0, 1.0), mixAmt);\n  return _premul(float4(col * a, a));\n}"
 }

@@ -1,0 +1,18 @@
+{
+ "id": "nvblitwatermark",
+ "name": "Blit Watermark (NV)",
+ "category": "other",
+ "description": "NodeVideo effect 'NodeVideo/blit_watermark', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_rt_size",
+   "label": "Rt Size",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 _rt_size;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat2 u_xlat0;\nfloat4 u_xlat1;\nfloat2 u_xlat4;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.x = dot(_rt_size.xy, _rt_size.xy);\n    u_xlat0.x = inversesqrt(u_xlat0.x);\n    u_xlat0.xy = u_xlat0.xx * _rt_size.xy;\n    u_xlat4.xy = (coord / max(size, float2(1.0))).xy * float2(1.07135487, 2.78672647);\n    u_xlat0.xy = u_xlat0.xy * u_xlat4.xy;\n    u_xlat1 = _rt_size.xyxy * float4(0.239999995, 0.239999995, 0.0335999988, 0.0527999997);\n    u_xlat0.xy = u_xlat0.xy * _rt_size.xy + u_xlat1.zw;\n    u_xlat0.xy = u_xlat0.xy / u_xlat1.xy;\n    u_xlat0.xy = clamp(u_xlat0.xy, 0.0, 1.0);\n    _fragColor = _sample( u_xlat0.xy);\n    return _premul(_fragColor);\n}"
+}

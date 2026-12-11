@@ -1,0 +1,78 @@
+{
+ "id": "novahologram",
+ "name": "Hologram",
+ "category": "drawing",
+ "description": "Holographic projection with scanlines, flicker, interference and edge glow.",
+ "params": [
+  {
+   "id": "hologramColor",
+   "label": "Cor do holograma",
+   "type": "color",
+   "default": "#66DDFFFF"
+  },
+  {
+   "id": "scanlineDensity",
+   "label": "Densidade das scanlines",
+   "type": "float",
+   "default": 200.0,
+   "min": 20.0,
+   "max": 800.0,
+   "step": 5.0
+  },
+  {
+   "id": "scanlineStrength",
+   "label": "Intensidade das scanlines",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.02
+  },
+  {
+   "id": "flickerStrength",
+   "label": "Flicker",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 0.6,
+   "step": 0.01
+  },
+  {
+   "id": "interferenceSpeed",
+   "label": "Velocidade da interferência",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "edgeStrength",
+   "label": "Força da borda",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 6.0,
+   "step": 0.1
+  },
+  {
+   "id": "darken",
+   "label": "Escurecer o original",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "seed",
+   "label": "Semente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 99.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 hologramColor;\nuniform float scanlineDensity;\nuniform float scanlineStrength;\nuniform float flickerStrength;\nuniform float interferenceSpeed;\nuniform float edgeStrength;\nuniform float darken;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash1(float x) {\n    return fract(sin(x * 127.1 + float(seed) * 13.7) * 43758.5453);\n}\n\n/** Luminância ITU-R BT.709. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\n/** Sobel: magnitude do gradiente da luma. */\nfloat sobelAqui(float2 uv) {\n    float2 px = 1.0 / float2(int2(size));\n    float tl = luma(_sample( uv + float2(-px.x,  px.y)).rgb);\n    float t  = luma(_sample( uv + float2( 0.0,   px.y)).rgb);\n    float tr = luma(_sample( uv + float2( px.x,  px.y)).rgb);\n    float l  = luma(_sample( uv + float2(-px.x,  0.0 )).rgb);\n    float r  = luma(_sample( uv + float2( px.x,  0.0 )).rgb);\n    float bl = luma(_sample( uv + float2(-px.x, -px.y)).rgb);\n    float b  = luma(_sample( uv + float2( 0.0,  -px.y)).rgb);\n    float br = luma(_sample( uv + float2( px.x, -px.y)).rgb);\n    float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;\n    float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;\n    return length(float2(gx, gy));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    // Monocromatiza o original pela luma e tinge na cor do holograma.\n    float L = luma(original.rgb);\n    float3 monocromado = hologramColor.rgb * L;\n\n    // 1. Scanlines: linhas finas horizontais pela densidade.\n    float scanline = 0.5 + 0.5 * sin((coord / max(size, float2(1.0))).y * scanlineDensity);\n    scanline = mix(1.0, scanline, scanlineStrength);\n    monocromado *= scanline;\n\n    // 2. Flicker: brilho global oscila.\n    float quadro = floor(acTime * 15.0);\n    float pisca = 1.0 + (hash1(quadro) - 0.5) * flickerStrength * 2.0;\n    monocromado *= pisca;\n\n    // 3. Interferência: faixas horizontais largas correndo.\n    float faixa = sin((coord / max(size, float2(1.0))).y * 8.0 - acTime * interferenceSpeed * 6.0);\n    float peso = smoothstep(0.7, 1.0, faixa);\n    monocromado *= mix(1.0, 1.4, peso);\n\n    // 4. Borda viva: Sobel acrescenta brilho na silhueta.\n    float borda = sobelAqui((coord / max(size, float2(1.0)))) * edgeStrength;\n    monocromado += hologramColor.rgb * borda;\n\n    // Fundo: o original escurecido (darken); soma com o holograma por cima.\n    float3 fundo = mix(original.rgb, float3(0.0), darken);\n    float3 cor = fundo + monocromado * hologramColor.a;\n    cor = clamp(cor, 0.0, 1.0);\n\n    _fragColor = float4(cor, original.a);\n    return _premul(_fragColor);\n}"
+}

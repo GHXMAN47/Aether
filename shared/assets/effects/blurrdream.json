@@ -1,0 +1,45 @@
+{
+ "id": "blurrdream",
+ "name": "Dream Blur (Blurrr)",
+ "category": "blur",
+ "description": "Soft blur added back on top — the image glows and dreams.",
+ "params": [
+  {
+   "id": "radius",
+   "label": "Raio",
+   "type": "float",
+   "default": 14.0,
+   "min": 0.0,
+   "max": 64.0,
+   "step": 0.5
+  },
+  {
+   "id": "threshold",
+   "label": "A partir de que brilho",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "strength",
+   "label": "Força do brilho",
+   "type": "float",
+   "default": 0.75,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "softness",
+   "label": "Suavidade",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float radius;\nuniform float threshold;\nuniform float strength;\nuniform float softness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int N = 9;\nfloat OFF_at(int _idx) {\n    if (_idx == 0) return -4.0;\n    if (_idx == 1) return -3.0;\n    if (_idx == 2) return -2.0;\n    if (_idx == 3) return -1.0;\n    if (_idx == 4) return 0.0;\n    if (_idx == 5) return 1.0;\n    if (_idx == 6) return 2.0;\n    if (_idx == 7) return 3.0;\n    return 4.0;\n}\nfloat WT_at(int _idx) {\n    if (_idx == 0) return 0.028;\n    if (_idx == 1) return 0.065;\n    if (_idx == 2) return 0.121;\n    if (_idx == 3) return 0.175;\n    if (_idx == 4) return 0.198;\n    if (_idx == 5) return 0.175;\n    if (_idx == 6) return 0.121;\n    if (_idx == 7) return 0.065;\n    return 0.028;\n}\nconst float3  LUMA   = float3(0.2126, 0.7152, 0.0722);\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    if (radius <= 0.0) { _fragColor = original; return _premul(_fragColor); }\n\n    float2 direction = (1 == 0) ? float2(1.0, 0.0) : float2(0.0, 1.0);\n    float2 passo = direction * (1.0 / max(size, float2(1.0))) * (radius * 1.0);\n\n    float4 soma = float4(0.0);\n    for (int i = 0; i < N; i++) {\n        float2 uv = (coord / max(size, float2(1.0))) + passo * OFF_at(int(i));\n        float4 c;\n        if (1 == 0) {\n            c = _sample( uv);\n            float luz = dot(c.rgb, LUMA);\n            float corte = smoothstep(threshold, threshold + 0.2, luz);\n            c.rgb *= mix(softness, 1.0, corte);\n        } else {\n            c = _sample( uv);\n        }\n        soma += c * WT_at(int(i));\n    }\n\n    if (1 == 0) {\n        _fragColor = soma;\n    } else {\n        float3 glow = soma.rgb * strength;\n        _fragColor = float4(original.rgb + glow * original.a, original.a);\n    }\n    return _premul(_fragColor);\n}"
+}

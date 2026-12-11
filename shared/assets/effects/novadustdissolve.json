@@ -1,0 +1,150 @@
+{
+ "id": "novadustdissolve",
+ "name": "Dust Dissolve",
+ "category": "key",
+ "description": "The layer tears apart along organic dust veins — not a gradient, not a block grid.",
+ "params": [
+  {
+   "id": "completion",
+   "label": "Transição (%)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.5
+  },
+  {
+   "id": "angle",
+   "label": "Direção da varredura",
+   "type": "float",
+   "default": 90.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "invert",
+   "label": "Inverter",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "dustScale",
+   "label": "Escala do veio",
+   "type": "float",
+   "default": 6.0,
+   "min": 1.0,
+   "max": 24.0,
+   "step": 0.5
+  },
+  {
+   "id": "turbulence",
+   "label": "Ramificação",
+   "type": "float",
+   "default": 0.65,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "grainSpread",
+   "label": "Largura da poeira",
+   "type": "float",
+   "default": 0.22,
+   "min": 0.0,
+   "max": 0.6,
+   "step": 0.005
+  },
+  {
+   "id": "grainDensity",
+   "label": "Densidade dos grãos",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "driftAngle",
+   "label": "Direção do vento",
+   "type": "float",
+   "default": -90.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "driftStrength",
+   "label": "Força do vento",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "gravityStrength",
+   "label": "Gravidade",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "distortionSpeed",
+   "label": "Ondulação viva",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "glowColor",
+   "label": "Cor na borda",
+   "type": "color",
+   "default": "#FFFF7A33"
+  },
+  {
+   "id": "colorFar",
+   "label": "Cor além da borda",
+   "type": "color",
+   "default": "#FFFFE9A8"
+  },
+  {
+   "id": "glowAmount",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "shineAmount",
+   "label": "Faíscas",
+   "type": "float",
+   "default": 0.25,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "shineDensity",
+   "label": "Densidade das faíscas",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "showMask",
+   "label": "Ver a máscara",
+   "type": "switch",
+   "default": false
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float completion;\nuniform float angle;\nuniform float invert;\nuniform float dustScale;\nuniform float turbulence;\nuniform float grainSpread;\nuniform float grainDensity;\nuniform float driftAngle;\nuniform float driftStrength;\nuniform float gravityStrength;\nuniform float distortionSpeed;\nlayout(color) uniform half4 glowColor;\nlayout(color) uniform half4 colorFar;\nuniform float glowAmount;\nuniform float shineAmount;\nuniform float shineDensity;\nuniform float showMask;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// hash/ruído — mesma técnica de `fractal-noise.xml`.\nfloat hash21(float2 p) {\n    p = fract(p * float2(127.1, 311.7));\n    p += dot(p, p + 34.23);\n    return fract(p.x * p.y);\n}\n\nfloat valueNoise(float2 p) {\n    float2 cell = floor(p);\n    float2 f = fract(p);\n    float2 w = f * f * (3.0 - 2.0 * f);\n    float a = hash21(cell);\n    float b = hash21(cell + float2(1.0, 0.0));\n    float c = hash21(cell + float2(0.0, 1.0));\n    float d = hash21(cell + float2(1.0, 1.0));\n    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);\n}\n\nconst int OITAVAS = 3;\nconst float ALCANCE_DO_VOO = 0.06;\n\n// A soma da série de amplitude do fbm (0,5 + 0,25 + 0,125, três oitavas\n// caindo pela metade) — o TETO exato que `fbm()` consegue alcançar, nunca\n// 1,0. Usado pra renormalizar o ruído de volta pra 0..1 de verdade — ver o\n// comentário grande perto de `distanciaDaBorda`.\nconst float TETO_DO_FBM = 0.875;\n\n// Quantas células de dither cabem na largura da tela — fixo, não depende de\n// `dustScale` nem da resolução de saída. Achado comparando com a referência:\n// fino o bastante pra ler como grão de poeira, grosso o bastante pra não\n// precisar de resolução de export pra aparecer na prévia.\nconst float GRAO_POR_TELA = 340.0;\n\nfloat fbm(float2 p) {\n    float soma = 0.0;\n    float amplitude = 0.5;\n    for (int i = 0; i < OITAVAS; i++) {\n        soma += amplitude * valueNoise(p);\n        p *= 2.03;\n        amplitude *= 0.5;\n    }\n    return soma;\n}\n\n/**\n * \"Domain warping\": desloca a ENTRADA de um fbm pelo RESULTADO de outros\n * dois — a técnica clássica (Inigo Quilez) para transformar ruído liso em\n * veios ramificados, tipo rachadura, fumaça ou mármore. `forca` controla o\n * quanto o deslocamento distorce; perto de zero o resultado quase não\n * ramifica, alto e vira uma rede de veios cruzados.\n */\nfloat ruidoOrganico(float2 p, float forca) {\n    float2 q = float2(fbm(p), fbm(p + float2(5.2, 1.3)));\n    float2 r = float2(\n        fbm(p + forca * q + float2(1.7, 9.2)),\n        fbm(p + forca * q + float2(8.3, 2.8))\n    );\n    return fbm(p + forca * r);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 cor = _sample( (coord / max(size, float2(1.0))));\n\n    // Direção base — mesma projeção normalizada de `linear-wipe.xml`.\n    float rad = radians(angle);\n    float2 eixo = float2(cos(rad), sin(rad));\n    float2 centrado = ((coord / max(size, float2(1.0))) - 0.5) * float2(acAspect, 1.0);\n    float alcance = max(0.5 * (acAspect * abs(eixo.x) + abs(eixo.y)), 0.0001);\n    float posicaoBase = (dot(centrado, eixo) + alcance) / (2.0 * alcance);\n\n    float progresso = clamp(completion * 0.01, 0.0, 1.0);\n\n    // Vento (qualquer direção) e gravidade (sempre pra BAIXO, Y+ neste\n    // motor) somam no deslocamento da amostragem do ruído — dois campos de\n    // força de verdade, não um \"deriva\" só fazendo as duas coisas.\n    float radVento = radians(driftAngle);\n    float2 eixoVento = float2(cos(radVento), sin(radVento));\n    float2 deslocVento = eixoVento * driftStrength * progresso * 0.6;\n    float2 deslocGravidade = float2(0.0, gravityStrength) * progresso * 0.6;\n    float2 deslocMovimento = deslocVento + deslocGravidade;\n\n    // Ondulação viva: a amostragem desliza sozinha no tempo, então o veio\n    // respira mesmo com o progresso parado — sem isto, a forma é uma\n    // fotografia congelada do ruído, só reagindo quando `completion` muda.\n    float2 deslocTempo = float2(1.0, 0.7) * acTime * distortionSpeed * 0.05;\n\n    float2 uvRuido = (coord / max(size, float2(1.0))) * dustScale + deslocMovimento + deslocTempo;\n    float forcaWarp = mix(0.4, 3.5, turbulence);\n    // Renormalizado pelo TETO_DO_FBM: sem isso, `ruido` nunca passa de 0,875\n    // (a soma da série de amplitude), e \"campo\" abaixo nunca alcança 1,0 nem\n    // no canto mais favorável da tela — ver o comentário grande adiante.\n    float ruido = ruidoOrganico(uvRuido, forcaWarp) / TETO_DO_FBM;\n\n    // Puro ruído pareceria aleatório demais; pura direção pareceria uma\n    // cortina lisa atrás de textura. A mistura dá \"segue essa direção, mas\n    // rasgando de um jeito orgânico\" — o veio, não a mancha.\n    float campo = mix(posicaoBase, ruido, 0.7);\n\n    /*\n     * ========================================================================\n     *  SEXTA RODADA: POEIRA DE VERDADE — REFERÊNCIA REAL, NÃO SÓ NOMES\n     * ========================================================================\n     *\n     * Desta vez o snow mandou uma referência de VERDADE: uma sequência de\n     * frames de um logo se desintegrando. Ampliando pixel a pixel (várias\n     * regiões, vários instantes), a granulação NÃO é feita de motas com\n     * forma/tamanho variável (o que a rodada anterior fazia) — é um DITHER\n     * ESTOCÁSTICO por pixel: cada pixel individual sobrevive ou não, na\n     * resolução nativa da imagem, SEM nenhum contorno suave de \"grão\" e SEM\n     * antialiasing nenhum — é exatamente esse aspecto \"serrilhado, granulado\"\n     * que faz ler como areia/poeira de verdade, e não como uma mancha lisa\n     * com uma borda tremida.\n     *\n     * A troca: em vez de uma faixa ESTREITA com motas redondas por célula (a\n     * rodada anterior), uma zona bem mais LARGA onde a PROBABILIDADE de cada\n     * pixel sobreviver cai suavemente com a distância além da frente\n     * (`distanciaDaBorda`) — testada contra um hash de ALTA frequência, na\n     * resolução da TELA (não da célula grossa do veio). Sem partícula\n     * geométrica nenhuma, sem buffer novo: é a mesma ideia de sempre\n     * (`hash21`, já existe no arquivo), só decidindo pixel a pixel em vez de\n     * célula a célula. Verificado por simulação em Python contra os frames\n     * de referência antes de escrever este shader.\n     */\n    /*\n     * ========================================================================\n     *  \"MESMO EM 100% AINDA FICA COM RESTOS\" (relato do snow, 26/09/2026)\n     * ========================================================================\n     *\n     * Bati na conta antes de mexer: mesmo com `ruido` renormalizado acima,\n     * `campo` só chega a EXATAMENTE 1,0 no pixel mais favorável da tela — e\n     * \"distanciaDaBorda == 0\" ali é o MEIO da zona de dither (50% de chance\n     * de sobreviver), não o fim dela. Faltava empurrar o progresso um pouco\n     * ALÉM de 1,0 — o tanto exato é METADE da largura da zona\n     * (`larguraDaZona`), que é a distância que falta pra `posicaoNaZona`\n     * zerar de vez. Por isso a folga é proporcional a `grainSpread` (o\n     * controle já existente, \"Largura da poeira\") e não um número fixo — se\n     * a pessoa aumentar a zona, a folga cresce junto, sozinha.\n     */\n    float larguraDaZona = max(grainSpread, 0.0001);\n    float progressoEfetivo = progresso * (1.0 + larguraDaZona * 0.5);\n    float distanciaDaBorda = campo - progressoEfetivo;\n    // 0 = já bem depois de ter sumido; 1 = ainda bem antes de começar a\n    // sumir. A ZONA de dither em si é a faixa intermediária, onde isto vai\n    // suavemente de 0 a 1.\n    float posicaoNaZona = clamp(distanciaDaBorda / larguraDaZona + 0.5, 0.0, 1.0);\n\n    // `grainDensity` dobra de função: mais densidade achata a curva (mais\n    // pixel aguenta por mais tempo, a nuvem fica \"cheia\"); menos densidade\n    // deixa a curva mais em pé (poucos pixels aguentam, dissolve rápido e\n    // ralo). 2,2 e 0,5 achados comparando lado a lado com a referência.\n    float curvaDaZona = mix(2.2, 0.5, clamp(grainDensity, 0.0, 1.0));\n    float probabilidade = pow(posicaoNaZona, curvaDaZona);\n\n    // Hash por PIXEL DE TELA — frequência FIXA, independente da resolução de\n    // saída, pra o grão parecer do mesmo tamanho na prévia (720p) e no\n    // export (4K), do mesmo jeito que qualquer outro parâmetro deste efeito\n    // já é resolução-independente.\n    float2 idPixel = floor((coord / max(size, float2(1.0))) * float2(acAspect, 1.0) * GRAO_POR_TELA);\n    float ruidoDoPixel = hash21(idPixel);\n\n    float mascara = step(ruidoDoPixel, probabilidade);\n\n    /*\n     * POEIRA VOANDO — a aproximação de \"partícula de verdade\" que dá pra\n     * fazer NUM fragment shader por pixel, sem estado entre quadros.\n     *\n     * O plugin original tem compute shader escrevendo num buffer de\n     * partícula (`DustTextured`) e desenhando cada floco como um quad\n     * (`DrawDustQuadIndexes`) — só nomes de recurso GPU, não o algoritmo\n     * (o próprio material é explícito: \"sem os dispatches, qualquer\n     * fórmula seria especulação\"). Esse desenho não existe neste motor —\n     * é um efeito por vez, um pixel de saída por vez, sem buffer que\n     * sobrevive de um quadro pro outro. E mesmo que existisse, simulação\n     * de física ITERATIVA (posição = velocidade acumulada quadro a quadro)\n     * não combina com um editor onde o cursor pula pra qualquer instante\n     * — não dá pra \"simular só até ali\" sem calcular tudo antes.\n     *\n     * O que dá pra fazer sem nenhuma das duas coisas: pra cada pixel bem\n     * perto de trás da fronteira (já devia estar 100% sumido), pergunta\n     * \"o que tinha um pouco ATRÁS na direção do vento/gravidade?\" e mostra\n     * aquilo aqui, esmaecendo com a distância — como se aquele pedaço\n     * tivesse literalmente voado pra cá. Sem simular nada: pra qualquer\n     * instante, a pergunta \"o que voou até aqui?\" tem resposta direta,\n     * então funciona igual parado, tocando ou com o cursor pulando.\n     */\n    float3 corDaPoeiraVoando = float3(0.0);\n    float alfaDaPoeiraVoando = 0.0;\n    float idadeVoando = clamp(-distanciaDaBorda, 0.0, ALCANCE_DO_VOO);\n    // Direção real do movimento em espaço de TELA — não a versão já\n    // multiplicada pela escala do ruído (`deslocMovimento`), que não tem\n    // relação direta com distância na tela.\n    float2 direcaoDoVoo = eixoVento * driftStrength + float2(0.0, gravityStrength);\n    float forcaDoVoo = length(direcaoDoVoo);\n    if (idadeVoando > 0.0 && forcaDoVoo > 0.0001) {\n        float2 uvVoo = (coord / max(size, float2(1.0))) - (direcaoDoVoo / forcaDoVoo) * idadeVoando * 3.0;\n        float4 amostraVoo = _sample( clamp(uvVoo, 0.0, 1.0));\n        corDaPoeiraVoando = amostraVoo.rgb;\n        alfaDaPoeiraVoando = amostraVoo.a * (1.0 - idadeVoando / ALCANCE_DO_VOO) * 0.6;\n    }\n    mascara = max(mascara, alfaDaPoeiraVoando);\n\n    if (invert > 0.5) mascara = 1.0 - mascara;\n\n    if (showMask > 0.5) {\n        _fragColor = float4(float3(mascara), 1.0);\n        return _premul(_fragColor);\n    }\n\n    float3 corSaida = cor.rgb;\n    if (alfaDaPoeiraVoando > 0.0) {\n        // Nesta faixa quem aparece é a poeira que voou pra cá — não a cor\n        // ORIGINAL deste pixel (que já devia estar sumida). Mostrar a cor\n        // original ali pareceria um bug ressurgindo, não uma partícula.\n        corSaida = corDaPoeiraVoando;\n    }\n\n    // Brilho: só bem perto da fronteira visível/sumido — `pow` estreita a\n    // faixa que acende, senão vira uma faixa larga em vez de uma linha de\n    // borda incandescente.\n    float proximidadeDaBorda = pow(clamp(1.0 - abs(mascara * 2.0 - 1.0), 0.0, 1.0), 3.0);\n    if (glowAmount > 0.0) {\n        // Gradiente, não cor única: bem na linha da fronteira usa\n        // `glowColor` (a mais quente); um pouco ALÉM dela (já no lado que\n        // sumiu) esfria pra `colorFar`. `distanciaDaBorda` já é negativa\n        // desse lado, então `-distanciaDaBorda` cresce indo pra dentro da\n        // área dissolvida.\n        float t = smoothstep(0.0, max(grainSpread, 0.0001) * 2.0, -distanciaDaBorda);\n        float3 corDaBorda = mix(glowColor.rgb, colorFar.rgb, clamp(t, 0.0, 1.0));\n        corSaida = mix(corSaida, corDaBorda, proximidadeDaBorda * glowAmount);\n    }\n\n    // Faíscas: pontos esparsos e brilhantes, só perto da borda, piscando —\n    // malha mais grossa que o grão fino, sorteada a cada fração de segundo\n    // com o mesmo \"quadro quantizado\" de `film-grain.xml`.\n    if (shineAmount > 0.0) {\n        float quadroDaFaisca = floor(acTime * 6.0);\n        float2 celulaDaFaisca = floor((coord / max(size, float2(1.0))) * acResolution / 1.0 * 0.12);\n        float sorteio = hash21(celulaDaFaisca + quadroDaFaisca * 17.0);\n        float achou = step(1.0 - shineDensity * 0.06, sorteio);\n        corSaida += achou * proximidadeDaBorda * shineAmount;\n    }\n\n    _fragColor = float4(corSaida, cor.a * mascara);\n    return _premul(_fragColor);\n}"
+}

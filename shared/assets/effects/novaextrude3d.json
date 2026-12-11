@@ -1,0 +1,138 @@
+{
+ "id": "novaextrude3d",
+ "name": "Extrude 3D",
+ "category": "drawing",
+ "description": "Turns text and images into a real solid with thickness that rotates with the layer, lit and seen by the camera.",
+ "params": [
+  {
+   "id": "depth",
+   "label": "Profundidade",
+   "type": "float",
+   "default": 80.0,
+   "min": 0.0,
+   "max": 800.0,
+   "step": 1.0
+  },
+  {
+   "id": "sideMode",
+   "label": "Cor dos lados",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "sideColor",
+   "label": "Cor sólida (e do verso)",
+   "type": "color",
+   "default": "#FF5B6CFF"
+  },
+  {
+   "id": "faceLight",
+   "label": "Luz na frente",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "lightAngle",
+   "label": "De onde vem a luz",
+   "type": "float",
+   "default": 135.0,
+   "min": 0.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "ambient",
+   "label": "Luz de ambiente",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "shine",
+   "label": "Brilho do reflexo",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "rim",
+   "label": "Contorno de luz",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "reflection",
+   "label": "Reflexo do ambiente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "metal",
+   "label": "Metal",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "ao",
+   "label": "Oclusão de ambiente",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "aoIntensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "aoRadius",
+   "label": "Raio",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.05,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "aoContact",
+   "label": "AO de contato",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "aoQuality",
+   "label": "Qualidade",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float depth;\nuniform float sideMode;\nlayout(color) uniform half4 sideColor;\nuniform float faceLight;\nuniform float lightAngle;\nuniform float ambient;\nuniform float shine;\nuniform float rim;\nuniform float reflection;\nuniform float metal;\nuniform float ao;\nuniform float aoIntensity;\nuniform float aoRadius;\nuniform float aoContact;\nuniform float aoQuality;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

@@ -9,7 +9,34 @@
    "label": "Grout Colour",
    "type": "color",
    "default": "#FF0A0A0A"
+  },
+  {
+   "id": "cells",
+   "label": "Cells",
+   "type": "float",
+   "default": 12.0,
+   "min": 2.0,
+   "max": 64.0,
+   "step": 1.0
+  },
+  {
+   "id": "grout",
+   "label": "Grout",
+   "type": "float",
+   "default": 0.08,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 groutColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmHash(float2 p){ return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float ar = size.x / max(size.y, 1.0);\n  float2 p = uv * float2(ar, 1.0) * cells;\n  float2 g = floor(p);\n  float d1 = 8.0, d2 = 8.0;\n  float2 best = float2(0.5);\n  for (int y = -1; y <= 1; y++){\n    for (int x = -1; x <= 1; x++){\n      float2 o = float2(float(x), float(y));\n      float2 pt = o + 0.5;\n      float d = length(pt - fract(p));\n      if (d < d1){ d2 = d1; d1 = d; best = (g + o + 0.5) / (float2(ar, 1.0) * cells); }\n      else if (d < d2){ d2 = d; }\n    }\n  }\n  float3 fill = _sample( best).rgb / max(_sample( best).a, 1e-4);\n  float edge = smoothstep(0.0, grout, d2 - d1);\n  float3 col = mix(float3(groutColor.rgb), fill, edge);\n  col = mix(c, col, mixAmt);\n  return _premul(float4(col * a, a));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float cells;\nuniform float grout;\nuniform float mixAmt;\nlayout(color) uniform half4 groutColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmHash(float2 p){ return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float ar = size.x / max(size.y, 1.0);\n  float2 p = uv * float2(ar, 1.0) * cells;\n  float2 g = floor(p);\n  float d1 = 8.0, d2 = 8.0;\n  float2 best = float2(0.5);\n  for (int y = -1; y <= 1; y++){\n    for (int x = -1; x <= 1; x++){\n      float2 o = float2(float(x), float(y));\n      float2 pt = o + 0.5;\n      float d = length(pt - fract(p));\n      if (d < d1){ d2 = d1; d1 = d; best = (g + o + 0.5) / (float2(ar, 1.0) * cells); }\n      else if (d < d2){ d2 = d; }\n    }\n  }\n  float3 fill = _sample( best).rgb / max(_sample( best).a, 1e-4);\n  float edge = smoothstep(0.0, grout, d2 - d1);\n  float3 col = mix(float3(groutColor.rgb), fill, edge);\n  col = mix(c, col, mixAmt);\n  return _premul(float4(col * a, a));\n}"
 }

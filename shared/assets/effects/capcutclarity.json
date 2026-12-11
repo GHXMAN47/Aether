@@ -1,0 +1,27 @@
+{
+ "id": "capcutclarity",
+ "name": "Clarity (CapCut)",
+ "category": "other",
+ "description": "Local contrast on textures.",
+ "params": [
+  {
+   "id": "amount",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "radius",
+   "label": "Raio",
+   "type": "float",
+   "default": 3.0,
+   "min": 1.0,
+   "max": 10.0,
+   "step": 0.5
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float radius;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float2 ts = (1.0 / max(size, float2(1.0))) * radius;\n\n    float3 blur = float3(0.0);\n    for (int x = -2; x <= 2; x++) {\n        for (int y = -2; y <= 2; y++) {\n            blur += _sample( uv + float2(float(x), float(y)) * ts).rgb;\n        }\n    }\n    blur /= 25.0;\n\n    float yBase = dot(src.rgb, float3(0.299, 0.587, 0.114));\n    float yBlur = dot(blur, float3(0.299, 0.587, 0.114));\n    float detail = yBase - yBlur;\n    float3 col = src.rgb + src.rgb * detail * amount;\n    _fragColor = float4(col, src.a);\n    return _premul(_fragColor);\n}"
+}

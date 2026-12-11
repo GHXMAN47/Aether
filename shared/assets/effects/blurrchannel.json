@@ -1,0 +1,45 @@
+{
+ "id": "blurrchannel",
+ "name": "Channel Blur (Blurrr)",
+ "category": "blur",
+ "description": "Per-channel Gaussian blur — chemical focus.",
+ "params": [
+  {
+   "id": "red",
+   "label": "R",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "green",
+   "label": "G",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "blue",
+   "label": "B",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "alpha",
+   "label": "A",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.5
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float red;\nuniform float green;\nuniform float blue;\nuniform float alpha;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int N = 11;\nfloat OFF_at(int _idx) {\n    if (_idx == 0) return -5.0;\n    if (_idx == 1) return -4.0;\n    if (_idx == 2) return -3.0;\n    if (_idx == 3) return -2.0;\n    if (_idx == 4) return -1.0;\n    if (_idx == 5) return 0.0;\n    if (_idx == 6) return 1.0;\n    if (_idx == 7) return 2.0;\n    if (_idx == 8) return 3.0;\n    if (_idx == 9) return 4.0;\n    return 5.0;\n}\nfloat WT_at(int _idx) {\n    if (_idx == 0) return 0.027;\n    if (_idx == 1) return 0.065;\n    if (_idx == 2) return 0.121;\n    if (_idx == 3) return 0.175;\n    if (_idx == 4) return 0.198;\n    if (_idx == 5) return 0.198;\n    if (_idx == 6) return 0.198;\n    if (_idx == 7) return 0.175;\n    if (_idx == 8) return 0.121;\n    if (_idx == 9) return 0.065;\n    return 0.027;\n}\n\nfloat4 gaussCanal(float2 uv, float2 d, float raio) {\n    if (raio <= 0.0) {\n        return (1 == 0) ? _sample( uv) : _sample( uv);\n    }\n    float2 passo = d * (1.0 / max(size, float2(1.0))) * (raio * 1.0);\n    float4 soma = float4(0.0);\n    float pesoTot = 0.0;\n    for (int i = 0; i < N; i++) {\n        float2 u = uv + passo * OFF_at(int(i));\n        float4 c = (1 == 0) ? _sample( u) : _sample( u);\n        soma += c * WT_at(int(i));\n        pesoTot += WT_at(int(i));\n    }\n    return soma / pesoTot;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 d = (1 == 0) ? float2(1.0, 0.0) : float2(0.0, 1.0);\n    float4 r = gaussCanal((coord / max(size, float2(1.0))), d, red);\n    float4 g = gaussCanal((coord / max(size, float2(1.0))), d, green);\n    float4 b = gaussCanal((coord / max(size, float2(1.0))), d, blue);\n    float4 a = gaussCanal((coord / max(size, float2(1.0))), d, alpha);\n    _fragColor = float4(r.r, g.g, b.b, a.a);\n    return _premul(_fragColor);\n}"
+}

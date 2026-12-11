@@ -1,0 +1,51 @@
+{
+ "id": "novacelshade",
+ "name": "Cel Shading",
+ "category": "drawing",
+ "description": "Flat colors in a few steps + dark outline: anime-style shading.",
+ "params": [
+  {
+   "id": "levels",
+   "label": "Níveis de cor",
+   "type": "float",
+   "default": 4.0,
+   "min": 2.0,
+   "max": 10.0,
+   "step": 1.0
+  },
+  {
+   "id": "smoothness",
+   "label": "Suavidade dos patamares",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.02
+  },
+  {
+   "id": "outlineColor",
+   "label": "Cor do contorno",
+   "type": "color",
+   "default": "#FF000000"
+  },
+  {
+   "id": "outlineStrength",
+   "label": "Força do contorno",
+   "type": "float",
+   "default": 3.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 0.1
+  },
+  {
+   "id": "outlineThreshold",
+   "label": "Limiar do contorno",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float levels;\nuniform float smoothness;\nlayout(color) uniform half4 outlineColor;\nuniform float outlineStrength;\nuniform float outlineThreshold;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/** Luminância ITU-R BT.709. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\n/** RGB → HSV (padrão IQ). */\nfloat3 rgb2hsv(float3 c) {\n    float4 K = float4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);\n    float4 p = mix(float4(c.bg, K.wz), float4(c.gb, K.xy), step(c.b, c.g));\n    float4 q = mix(float4(p.xyw, c.r), float4(c.r, p.yzx), step(p.x, c.r));\n    float d = q.x - min(q.w, q.y);\n    float e = 1.0e-10;\n    return float3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);\n}\n\n/** HSV → RGB. */\nfloat3 hsv2rgb(float3 c) {\n    float4 K = float4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);\n    float3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);\n    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);\n}\n\n/** Sobel: magnitude do gradiente da luma. */\nfloat sobelAqui(float2 uv) {\n    float2 px = 1.0 / float2(int2(size));\n    float tl = luma(_sample( uv + float2(-px.x,  px.y)).rgb);\n    float t  = luma(_sample( uv + float2( 0.0,   px.y)).rgb);\n    float tr = luma(_sample( uv + float2( px.x,  px.y)).rgb);\n    float l  = luma(_sample( uv + float2(-px.x,  0.0 )).rgb);\n    float r  = luma(_sample( uv + float2( px.x,  0.0 )).rgb);\n    float bl = luma(_sample( uv + float2(-px.x, -px.y)).rgb);\n    float b  = luma(_sample( uv + float2( 0.0,  -px.y)).rgb);\n    float br = luma(_sample( uv + float2( px.x, -px.y)).rgb);\n    float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;\n    float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;\n    return length(float2(gx, gy));\n}\n\n/** Quantiza `v` em `n` patamares, com transição `suavidade`. */\nfloat patamares(float v, int n, float suavidade) {\n    float escalado = v * float(n);\n    float base = floor(escalado);\n    float f = fract(escalado);\n    float s = mix(step(0.5, f), smoothstep(0.5 - suavidade * 0.5, 0.5 + suavidade * 0.5, f), suavidade);\n    return (base + s) / float(n);\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    int n = int(clamp(levels + 0.5, float(2), float(10)));\n\n    // Quantiza em HSV (mantém matiz, chapa brilho e saturação).\n    float3 hsv = rgb2hsv(original.rgb);\n    hsv.y = patamares(hsv.y, n, smoothness);\n    hsv.z = patamares(hsv.z, n, smoothness);\n    float3 chapada = hsv2rgb(hsv);\n\n    // Contorno: Sobel acima do limiar pinta por cima.\n    float borda = sobelAqui((coord / max(size, float2(1.0)))) * outlineStrength;\n    float traco = smoothstep(outlineThreshold, outlineThreshold + 0.1, borda);\n\n    float3 cor = mix(chapada, outlineColor.rgb, traco * outlineColor.a);\n\n    _fragColor = float4(cor, original.a);\n    return _premul(_fragColor);\n}"
+}

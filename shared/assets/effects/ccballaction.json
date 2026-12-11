@@ -1,0 +1,81 @@
+{
+ "id": "ccballaction",
+ "name": "CC Ball Action",
+ "category": "drawing",
+ "description": "Turns the layer into a grid of 3D balls that rotate, twist and scatter (CycoreFX), matching After Effects.",
+ "params": [
+  {
+   "id": "scatter",
+   "label": "Scatter",
+   "type": "float",
+   "default": 0.0,
+   "min": -1024.0,
+   "max": 1024.0,
+   "step": 0.1
+  },
+  {
+   "id": "rotationAxis",
+   "label": "Rotation Axis",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "rotation",
+   "label": "Rotation",
+   "type": "float",
+   "default": 0.0,
+   "min": -36000.0,
+   "max": 36000.0,
+   "step": 1.0
+  },
+  {
+   "id": "twistProperty",
+   "label": "Twist Property",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "twistAngle",
+   "label": "Twist Angle",
+   "type": "float",
+   "default": 0.0,
+   "min": -36000.0,
+   "max": 36000.0,
+   "step": 1.0
+  },
+  {
+   "id": "gridSpacing",
+   "label": "Grid Spacing",
+   "type": "float",
+   "default": 5.0,
+   "min": 0.0,
+   "max": 50.0,
+   "step": 1.0
+  },
+  {
+   "id": "ballSize",
+   "label": "Ball Size",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 2000.0,
+   "step": 0.1
+  },
+  {
+   "id": "instabilityState",
+   "label": "Instability State",
+   "type": "float",
+   "default": 0.0,
+   "min": -36000.0,
+   "max": 36000.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float scatter;\nuniform float rotationAxis;\nuniform float rotation;\nuniform float twistProperty;\nuniform float twistAngle;\nuniform float gridSpacing;\nuniform float ballSize;\nuniform float instabilityState;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

@@ -1,0 +1,27 @@
+{
+ "id": "blurredgesoftness",
+ "name": "Edge Softness (Blurrr)",
+ "category": "blur",
+ "description": "Alpha-only blur — edges melt while the inside stays sharp.",
+ "params": [
+  {
+   "id": "radius",
+   "label": "Raio da borda",
+   "type": "float",
+   "default": 6.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "amount",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float radius;\nuniform float amount;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int N = 11;\nfloat OFF_at(int _idx) {\n    if (_idx == 0) return -5.0;\n    if (_idx == 1) return -4.0;\n    if (_idx == 2) return -3.0;\n    if (_idx == 3) return -2.0;\n    if (_idx == 4) return -1.0;\n    if (_idx == 5) return 0.0;\n    if (_idx == 6) return 1.0;\n    if (_idx == 7) return 2.0;\n    if (_idx == 8) return 3.0;\n    if (_idx == 9) return 4.0;\n    return 5.0;\n}\nfloat WT_at(int _idx) {\n    if (_idx == 0) return 0.027;\n    if (_idx == 1) return 0.065;\n    if (_idx == 2) return 0.121;\n    if (_idx == 3) return 0.175;\n    if (_idx == 4) return 0.198;\n    if (_idx == 5) return 0.198;\n    if (_idx == 6) return 0.198;\n    if (_idx == 7) return 0.175;\n    if (_idx == 8) return 0.121;\n    if (_idx == 9) return 0.065;\n    return 0.027;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 cor = (1 == 0) ? _sample( (coord / max(size, float2(1.0)))) : _sample( (coord / max(size, float2(1.0))));\n    if (radius <= 0.0 || amount <= 0.0) { _fragColor = cor; return _premul(_fragColor); }\n\n    float2 d = (1 == 0) ? float2(1.0, 0.0) : float2(0.0, 1.0);\n    float2 passo = d * (1.0 / max(size, float2(1.0))) * (radius * 1.0);\n\n    float somaA = 0.0;\n    float pesoTot = 0.0;\n    for (int i = 0; i < N; i++) {\n        float2 u = (coord / max(size, float2(1.0))) + passo * OFF_at(int(i));\n        float a = (1 == 0) ? _sample( u).a : _sample( u).a;\n        somaA += a * WT_at(int(i));\n        pesoTot += WT_at(int(i));\n    }\n    float alphaSoft = somaA / pesoTot;\n    _fragColor = float4(cor.rgb, mix(cor.a, alphaSoft, amount));\n    return _premul(_fragColor);\n}"
+}

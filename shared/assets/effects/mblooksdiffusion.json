@@ -1,0 +1,90 @@
+{
+ "id": "mblooksdiffusion",
+ "name": "Looks: Diffusion",
+ "category": "other",
+ "description": "Magic Bullet Looks' Diffusion tool: the soft glow of a diffusion filter on the lens, spreading the highlights and softening the image.",
+ "params": [
+  {
+   "id": "size",
+   "label": "Size",
+   "type": "float",
+   "default": 30.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 0.1
+  },
+  {
+   "id": "grade",
+   "label": "Diffusion Grade",
+   "type": "float",
+   "default": 3.0,
+   "min": 0.0,
+   "max": 6.0,
+   "step": 0.005
+  },
+  {
+   "id": "glow",
+   "label": "Glow",
+   "type": "float",
+   "default": 50.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "highlightsOnly",
+   "label": "Highlights Only",
+   "type": "float",
+   "default": 75.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "highlightBias",
+   "label": "Highlight Bias",
+   "type": "float",
+   "default": 0.0,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.001
+  },
+  {
+   "id": "exposureCompensation",
+   "label": "Exposure Compensation",
+   "type": "float",
+   "default": 0.0,
+   "min": -6.0,
+   "max": 6.0,
+   "step": 0.01
+  },
+  {
+   "id": "tintRed",
+   "label": "Tint Red",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 8.0,
+   "step": 0.001
+  },
+  {
+   "id": "tintGreen",
+   "label": "Tint Green",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 8.0,
+   "step": 0.001
+  },
+  {
+   "id": "tintBlue",
+   "label": "Tint Blue",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 8.0,
+   "step": 0.001
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float size;\nuniform float grade;\nuniform float glow;\nuniform float highlightsOnly;\nuniform float highlightBias;\nuniform float exposureCompensation;\nuniform float tintRed;\nuniform float tintGreen;\nuniform float tintBlue;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

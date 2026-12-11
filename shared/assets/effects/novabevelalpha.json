@@ -1,0 +1,42 @@
+{
+ "id": "novabevelalpha",
+ "name": "Bevel Alpha (AE)",
+ "category": "drawing",
+ "description": "After Effects' Bevel Alpha: a lit bevel on the layer's alpha edge, with adjustable light direction and intensity.",
+ "params": [
+  {
+   "id": "edgeThickness",
+   "label": "Espessura da borda",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.5
+  },
+  {
+   "id": "lightAngle",
+   "label": "Ângulo da luz",
+   "type": "float",
+   "default": 135.0,
+   "min": -32000.0,
+   "max": 32000.0,
+   "step": 1.0
+  },
+  {
+   "id": "lightColor",
+   "label": "Cor da luz",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "lightIntensity",
+   "label": "Intensidade da luz",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float edgeThickness;\nuniform float lightAngle;\nlayout(color) uniform half4 lightColor;\nuniform float lightIntensity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float PI = 3.14159265;\n\n// Converte da fase (x·aspect, y) de volta para UV (x, y).\nfloat2 paraUv(float2 v) { return float2(v.x / max(acAspect, 1e-4), v.y); }\n\n/**\n * Coroa de 8 amostras ao redor de `ph` no raio `raio` (em unidades de fase,\n * onde 1 = altura da imagem). Devolve (rampa, normal.x, normal.y):\n *   rampa  — 1 no interior plano, ~0 exatamente na borda, 0 fora\n *   normal — direção \"para fora\" da superfície do chanfro (normalizada)\n */\nfloat3 bordaEm(float2 ph, float raio) {\n    float media = _sample( paraUv(ph)).a * 0.2;\n    float2 soma = float2(0.0);\n    for (int i = 0; i < 8; i++) {\n        float ang = float(i) * 0.78539816; // PI/4\n        float2 dir = float2(cos(ang), sin(ang));\n        float a = _sample( paraUv(ph + dir * raio)).a;\n        media += a * 0.1;\n        soma -= dir * a;\n    }\n    float comp = length(soma);\n    return float3(media, comp > 1e-5 ? soma / comp : float2(0.0));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    if (original.a <= 0.0) { _fragColor = original; return _premul(_fragColor); }\n\n    float2 ph = float2((coord / max(size, float2(1.0))).x * acAspect, (coord / max(size, float2(1.0))).y);\n\n    // edgeThickness em pixels → raio em unidades de fase (1 = altura)\n    float raio = max(edgeThickness, 0.5) * 1.0 * (1.0 / max(size, float2(1.0))).y;\n\n    float3 borda = bordaEm(ph, raio);\n    float rampa  = clamp(borda.x, 0.0, 1.0);\n    float2  normal = borda.yz;\n\n    // Inclinação triangular: 0 no platô e na borda dura, máximo na meia-borda.\n    float inclinacao = (1.0 - abs(rampa * 2.0 - 1.0)) * lightIntensity;\n\n    float ang = lightAngle * PI / 180.0;\n    float2 luz = float2(cos(ang), -sin(ang));\n    float voltado = dot(normal, luz);\n\n    float claro  = clamp(max( voltado, 0.0) * inclinacao, 0.0, 1.0);\n    float escuro = clamp(max(-voltado, 0.0) * inclinacao, 0.0, 1.0);\n\n    float3 cor = original.rgb;\n    cor = mix(cor, lightColor.rgb, claro);\n    cor = mix(cor, float3(0.0),      escuro);\n\n    _fragColor = float4(cor, original.a);\n    return _premul(_fragColor);\n}"
+}

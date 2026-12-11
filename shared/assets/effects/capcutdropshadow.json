@@ -1,0 +1,51 @@
+{
+ "id": "capcutdropshadow",
+ "name": "Drop Shadow (CapCut)",
+ "category": "other",
+ "description": "Drop shadow using alpha.",
+ "params": [
+  {
+   "id": "offsetX",
+   "label": "X",
+   "type": "float",
+   "default": 0.01,
+   "min": -0.1,
+   "max": 0.1,
+   "step": 0.001
+  },
+  {
+   "id": "offsetY",
+   "label": "Y",
+   "type": "float",
+   "default": 0.01,
+   "min": -0.1,
+   "max": 0.1,
+   "step": 0.001
+  },
+  {
+   "id": "softness",
+   "label": "Suavidade",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.5
+  },
+  {
+   "id": "shadowColor",
+   "label": "Cor",
+   "type": "color",
+   "default": "#FF000000"
+  },
+  {
+   "id": "opacity",
+   "label": "Opacidade",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float offsetX;\nuniform float offsetY;\nuniform float softness;\nlayout(color) uniform half4 shadowColor;\nuniform float opacity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float2 sampleUv = uv - float2(offsetX, offsetY);\n    float2 ts = (1.0 / max(size, float2(1.0))) * softness;\n\n    float a = 0.0;\n    for (int x = -2; x <= 2; x++) {\n        for (int y = -2; y <= 2; y++) {\n            a += _sample( clamp(sampleUv + float2(float(x), float(y)) * ts, 0.0, 1.0)).a;\n        }\n    }\n    a /= 25.0;\n    a *= opacity;\n\n    float3 col = src.rgb + shadowColor.rgb * a * (1.0 - src.a);\n    float alpha = clamp(src.a + a * (1.0 - src.a), 0.0, 1.0);\n    _fragColor = float4(col, alpha);\n    return _premul(_fragColor);\n}"
+}

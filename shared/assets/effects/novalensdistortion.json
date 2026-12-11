@@ -24,7 +24,7 @@
   },
   {
    "id": "zoom",
-   "label": "Aproxima\u00e7\u00e3o",
+   "label": "Aproximação",
    "type": "float",
    "default": 1.0,
    "min": 0.5,
@@ -38,5 +38,5 @@
    "default": "#00000000"
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strength;\nuniform float fine;\nuniform float zoom;\nlayout(color) uniform half4 edgeColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 offset = ((coord / max(size, float2(1.0))) - 0.5) * float2((size.x / max(size.y, 1.0)), 1.0) / max(zoom, 0.01);\n    float radius2 = dot(offset, offset);\n\n    float2 warped = offset * (1.0 + strength * radius2 + fine * radius2 * radius2);\n    warped /= float2((size.x / max(size.y, 1.0)), 1.0);\n    float2 sampleUv = warped + 0.5;\n\n    // Sem esta verifica\u00e7\u00e3o, o `clamp` esticaria o pixel da borda por toda a \u00e1rea\n    // que sobrou \u2014 o que parece um borr\u00e3o sujo em vez de uma imagem que acabou.\n    if (sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0) {\n        return _premul(edgeColor);\n        return;\n    }\n\n    return _premul(_sample( sampleUv));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strength;\nuniform float fine;\nuniform float zoom;\nlayout(color) uniform half4 edgeColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 offset = ((coord / max(size, float2(1.0))) - 0.5) * float2((size.x / max(size.y, 1.0)), 1.0) / max(zoom, 0.01);\n    float radius2 = dot(offset, offset);\n\n    float2 warped = offset * (1.0 + strength * radius2 + fine * radius2 * radius2);\n    warped /= float2((size.x / max(size.y, 1.0)), 1.0);\n    float2 sampleUv = warped + 0.5;\n\n    // Sem esta verificação, o `clamp` esticaria o pixel da borda por toda a área\n    // que sobrou — o que parece um borrão sujo em vez de uma imagem que acabou.\n    if (sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0) {\n        return _premul(edgeColor);\n    }\n\n    return _premul(_sample( sampleUv));\n}"
 }

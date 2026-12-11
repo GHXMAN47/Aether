@@ -1,0 +1,84 @@
+{
+ "id": "sapphiredistort",
+ "name": "S_Distort",
+ "category": "distort",
+ "description": "Sapphire's Distort: the image's own brightness warps it, like uneven glass, as in After Effects.",
+ "params": [
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 1.0,
+   "min": -5.0,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "fine",
+   "label": "Fine",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "blurLens",
+   "label": "Blur Lens",
+   "type": "float",
+   "default": 96.0,
+   "min": 0.0,
+   "max": 1000.0,
+   "step": 1.0
+  },
+  {
+   "id": "rotateWarpDir",
+   "label": "Rotate Warp Dir",
+   "type": "float",
+   "default": 0.0,
+   "min": -360.0,
+   "max": 360.0,
+   "step": 1.0
+  },
+  {
+   "id": "amountRelX",
+   "label": "Amount Rel X",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.01
+  },
+  {
+   "id": "amountRelY",
+   "label": "Amount Rel Y",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.01
+  },
+  {
+   "id": "wrapX",
+   "label": "Wrap X",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "wrapY",
+   "label": "Wrap Y",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "useFilter",
+   "label": "Filter",
+   "type": "switch",
+   "default": true
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float fine;\nuniform float blurLens;\nuniform float rotateWarpDir;\nuniform float amountRelX;\nuniform float amountRelY;\nuniform float wrapX;\nuniform float wrapY;\nuniform float useFilter;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

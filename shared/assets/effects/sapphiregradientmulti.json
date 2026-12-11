@@ -1,0 +1,288 @@
+{
+ "id": "sapphiregradientmulti",
+ "name": "S_GradientMulti",
+ "category": "procedural",
+ "description": "Sapphire's Gradient Multi: a gradient between up to six coloured points, with per-point softness and size and combine modes.",
+ "params": [
+  {
+   "id": "softness",
+   "label": "Softness",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.01,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "softnessFalloff",
+   "label": "Softness Falloff",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "enable1",
+   "label": "Point 1 Enable",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "color1",
+   "label": "Color 1",
+   "type": "color",
+   "default": "#FFFF0000"
+  },
+  {
+   "id": "point1",
+   "label": "Point 1",
+   "type": "point",
+   "default": [
+    0.01,
+    0.97
+   ]
+  },
+  {
+   "id": "softness1",
+   "label": "Softness 1",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "size1",
+   "label": "Size 1",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "enable2",
+   "label": "Point 2 Enable",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "color2",
+   "label": "Color 2",
+   "type": "color",
+   "default": "#FF00FF00"
+  },
+  {
+   "id": "point2",
+   "label": "Point 2",
+   "type": "point",
+   "default": [
+    0.01,
+    0.03
+   ]
+  },
+  {
+   "id": "softness2",
+   "label": "Softness 2",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "size2",
+   "label": "Size 2",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "enable3",
+   "label": "Point 3 Enable",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "color3",
+   "label": "Color 3",
+   "type": "color",
+   "default": "#FF0000FF"
+  },
+  {
+   "id": "point3",
+   "label": "Point 3",
+   "type": "point",
+   "default": [
+    0.98,
+    0.03
+   ]
+  },
+  {
+   "id": "softness3",
+   "label": "Softness 3",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "size3",
+   "label": "Size 3",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "enable4",
+   "label": "Point 4 Enable",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "color4",
+   "label": "Color 4",
+   "type": "color",
+   "default": "#FFFFFFFF"
+  },
+  {
+   "id": "point4",
+   "label": "Point 4",
+   "type": "point",
+   "default": [
+    0.98,
+    0.97
+   ]
+  },
+  {
+   "id": "softness4",
+   "label": "Softness 4",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "size4",
+   "label": "Size 4",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "enable5",
+   "label": "Point 5 Enable",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "color5",
+   "label": "Color 5",
+   "type": "color",
+   "default": "#FFFFFF00"
+  },
+  {
+   "id": "point5",
+   "label": "Point 5",
+   "type": "point",
+   "default": [
+    0.41,
+    0.5
+   ]
+  },
+  {
+   "id": "softness5",
+   "label": "Softness 5",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "size5",
+   "label": "Size 5",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "enable6",
+   "label": "Point 6 Enable",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "color6",
+   "label": "Color 6",
+   "type": "color",
+   "default": "#FF00FFFF"
+  },
+  {
+   "id": "point6",
+   "label": "Point 6",
+   "type": "point",
+   "default": [
+    0.58,
+    0.5
+   ]
+  },
+  {
+   "id": "softness6",
+   "label": "Softness 6",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "size6",
+   "label": "Size 6",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "bgBrightness",
+   "label": "Bg Brightness",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "combine",
+   "label": "Combine",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "outputOpacity",
+   "label": "Output Opacity",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float softness;\nuniform float softnessFalloff;\nuniform float enable1;\nlayout(color) uniform half4 color1;\nuniform float2 point1;\nuniform float softness1;\nuniform float size1;\nuniform float enable2;\nlayout(color) uniform half4 color2;\nuniform float2 point2;\nuniform float softness2;\nuniform float size2;\nuniform float enable3;\nlayout(color) uniform half4 color3;\nuniform float2 point3;\nuniform float softness3;\nuniform float size3;\nuniform float enable4;\nlayout(color) uniform half4 color4;\nuniform float2 point4;\nuniform float softness4;\nuniform float size4;\nuniform float enable5;\nlayout(color) uniform half4 color5;\nuniform float2 point5;\nuniform float softness5;\nuniform float size5;\nuniform float enable6;\nlayout(color) uniform half4 color6;\nuniform float2 point6;\nuniform float softness6;\nuniform float size6;\nuniform float bgBrightness;\nuniform float combine;\nuniform float outputOpacity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// O que (float)(x + 0,0001) anda em float32, por eixo: 0,0001 arredondado ao ulp de x (conta à mão, sem depender do\n// compilador manter (x + 1e-4) − x).\nfloat2 passo32(float2 x) {\n    float2 a = max(abs(x), float2(1e-30));\n    float2 ulp = exp2(floor(log2(a)) - 23.0);\n    return floor(1e-4 / ulp + 0.5) * ulp;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    int2 T = int2(size);\n    int2 pi = int2(min(floor((coord / max(size, float2(1.0))) * float2(T)), float2(T) - 1.0));\n    float4 fonte = _sample((float2(pi) + 0.5) / max(size, float2(1.0)));\n\n    // Conta no espaço da CAMADA, em unidades da altura dela (a escala comum some: só razões de distância contam).\n    // MEDIDO (tools/sgradientmulti, rodada 1, diferença 0,0): o pixel conta no CANTO (coordenada inteira) e o ponto\n    // fica 1 px acima do que o AE mostra — o mesmo que o pixel 1 px abaixo.\n    float2 L = float2(acAspect, 1.0);\n    float2 px = float2(pi) + float2(0.0, 1.0);\n    float2 q = acBufferNoPonto(px / float2(T)) * L;\n    // o desvio de 0,05 px que o plugin soma ao pixel nos ângulos (para não dividir por zero): direita e para baixo\n    float2 q2 = acBufferNoPonto((px + float2(0.05)) / float2(T)) * L;\n\n    bool on[6] = bool[6](enable1, enable2, enable3, enable4, enable5, enable6);\n    float2 pp_at(int _idx) {\n    if (_idx == 0) return point1;\n    if (_idx == 1) return point2;\n    if (_idx == 2) return point3;\n    if (_idx == 3) return point4;\n    if (_idx == 4) return point5;\n    return point6;\n}\n    float4 cc_at(int _idx) {\n    if (_idx == 0) return color1;\n    if (_idx == 1) return color2;\n    if (_idx == 2) return color3;\n    if (_idx == 3) return color4;\n    if (_idx == 4) return color5;\n    return color6;\n}\n    float ss_at(int _idx) {\n    if (_idx == 0) return softness1;\n    if (_idx == 1) return softness2;\n    if (_idx == 2) return softness3;\n    if (_idx == 3) return softness4;\n    if (_idx == 4) return softness5;\n    return softness6;\n}\n    float zz_at(int _idx) {\n    if (_idx == 0) return size1;\n    if (_idx == 1) return size2;\n    if (_idx == 2) return size3;\n    if (_idx == 3) return size4;\n    if (_idx == 4) return size5;\n    return size6;\n}\n\n    // os ligados, na ordem (a preparação 0x180ff9280)\n    // Pontos iguais: o seguinte anda 0,0001 px para a direita e para baixo (medido nos casos `iguais`/`iguais3`), somado\n    // em double e guardado em FLOAT32 na coordenada em px do plugin (x, y − 1): o passo vira o múltiplo do ulp mais\n    // perto e a DIREÇÃO entre os dois depende de x e y. Aqui o passo fica à parte (E, em px) e entra exato na direção\n    // entre os pontos (o ângulo); somar 0,0001 px na UV sumiria no float32.\n    float2 B[6]; float2 E[6]; float2 P[6]; float3 C[6]; float S[6]; float K[6];\n    int n = 0; float soma = 0.0;\n    for (int i = 0; i < 6; i++) {\n        if (!on[i]) continue;\n        float2 b = pp_at(int(i)) * L; float2 e = float2(0.0);\n        float2 bpx = pp_at(int(i)) * float2(T) - float2(0.0, 1.0);\n        for (int j = 0; j < n; j++) if (B[j] == b && E[j] == e) e += passo32(bpx + e);\n        B[n] = b; E[n] = e;\n        P[n] = b + e / float(T.y);\n        C[n] = floor(cc_at(int(i)).rgb * 255.0 + 0.5 + 1e-4) / 255.0;    // medido: as cores valem em 8 bits, meio para cima (0,7 -> 179)\n        S[n] = 1.0 / max(0.001, softness * ss_at(int(i)));\n        K[n] = zz_at(int(i));\n        soma += zz_at(int(i));\n        n++;\n    }\n\n    float3 tex = float3(0.0);\n    if (n > 0) {\n        float d[6]; float dmin = -1.0; int hit = -1;\n        for (int i = 0; i < n; i++) {\n            float r = length(q - P[i]);\n            d[i] = r / max(0.1, K[i] / soma);\n            if (dmin < 0.0 || d[i] < dmin) dmin = d[i];\n            // pixel em cima do ponto (distância 0 no plugin): a cor do primeiro ponto assim. Aqui a UV arredonda e a\n            // distância sai ~1e-8 em vez de 0: tolerância de 0,001 px.\n            if (r < 1e-3 / float(T.y)) { hit = i; break; }\n        }\n        if (hit >= 0) tex = C[hit];\n        else {\n            // Softness Falloff: o expoente cresce com a distância ao ponto mais perto (fração da diagonal da camada)\n            float f0 = 10.0 * softnessFalloff;\n            float t = dmin / length(L) - 0.1;\n            float F = (f0 <= 0.0 || t < 0.0) ? 1.0 : (t >= 0.05 ? f0 * (t - 0.0475) + 1.0 : f0 * t * t + 1.0);\n            float w[6]; float sw = 0.0;\n            for (int i = 0; i < n; i++) {\n                float wi = pow(dmin / d[i], F * S[i]);\n                for (int j = 0; j < n; j++) {\n                    if (j == i) continue;\n                    float2 u = P[j] - q2, v = (B[i] - B[j]) + (E[i] - E[j]) / float(T.y);\n                    float cs = dot(v, u) / (length(u) * length(v));\n                    wi *= 1.0 - (cs + 1.0) * 0.5;\n                }\n                w[i] = wi; sw += wi;\n            }\n            for (int i = 0; i < n; i++) tex += w[i] / sw * C[i];\n        }\n    }\n\n    float3 b = fonte.rgb * fonte.a * bgBrightness;\n    float3 cor;\n    if (combine == 1) cor = tex * b;\n    else if (combine == 2) cor = tex + b;\n    else if (combine == 3) cor = 1.0 - (1.0 - tex) * (1.0 - b);\n    else if (combine == 4) cor = abs(tex - b);\n    else if (combine == 5) cor = mix(1.0 - 2.0 * (1.0 - tex) * (1.0 - b), 2.0 * tex * b, float3(lessThan(b, float3(0.5))));\n    else cor = tex;\n\n    _fragColor = float4(clamp(cor, 0.0, 1.0), outputOpacity == 0 ? 1.0 : fonte.a);\n    return _premul(_fragColor);\n}"
+}

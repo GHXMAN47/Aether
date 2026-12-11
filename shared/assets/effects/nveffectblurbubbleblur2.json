@@ -1,0 +1,27 @@
+{
+ "id": "nveffectblurbubbleblur2",
+ "name": "Effect Blur Bubble Blur2 (NV)",
+ "category": "blur",
+ "description": "NodeVideo effect 'NodeVideo/Effect_Blur_bubble_blur2', decompiled do bundle .unity3d.",
+ "params": [
+  {
+   "id": "_size",
+   "label": "Size",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "_threshold",
+   "label": "Threshold",
+   "type": "float",
+   "default": 2.5,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float _size;\nuniform float _threshold;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// globais do Node ligados ao motor (tools/nodevideo/ligar_globais.py)\nfloat4 u_xlat0;\nfloat4 u_xlat1;\nfloat4 u_xlat2;\nfloat4 u_xlat3;\nfloat u_xlat4;\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    u_xlat0.x = _threshold * _size;\n    u_xlat4 = (acTamanhoDaTela).y * 0.5;\n    u_xlat0.x = u_xlat0.x / u_xlat4;\n    u_xlat1 = u_xlat0.xxxx * float4(1.25, 0.0, -1.25, 0.0) + (coord / max(size, float2(1.0))).xyxy;\n    u_xlat2 = _sample( u_xlat1.zw);\n    u_xlat1 = _sample( u_xlat1.xy);\n    u_xlat2 = u_xlat2 * float4(0.189999998, 0.189999998, 0.189999998, 0.189999998);\n    u_xlat1 = u_xlat1 * float4(0.189999998, 0.189999998, 0.189999998, 0.189999998) + u_xlat2;\n    u_xlat2 = u_xlat0.xxxx * float4(2.5, 0.0, -2.5, 0.0) + (coord / max(size, float2(1.0))).xyxy;\n    u_xlat3 = _sample( u_xlat2.xy);\n    u_xlat2 = _sample( u_xlat2.zw);\n    u_xlat1 = u_xlat3 * float4(0.170000002, 0.170000002, 0.170000002, 0.170000002) + u_xlat1;\n    u_xlat1 = u_xlat2 * float4(0.170000002, 0.170000002, 0.170000002, 0.170000002) + u_xlat1;\n    u_xlat2 = u_xlat0.xxxx * float4(3.75, 0.0, -3.75, 0.0) + (coord / max(size, float2(1.0))).xyxy;\n    u_xlat3 = _sample( u_xlat2.xy);\n    u_xlat2 = _sample( u_xlat2.zw);\n    u_xlat1 = u_xlat3 * float4(0.150000006, 0.150000006, 0.150000006, 0.150000006) + u_xlat1;\n    u_xlat1 = u_xlat2 * float4(0.150000006, 0.150000006, 0.150000006, 0.150000006) + u_xlat1;\n    u_xlat2 = u_xlat0.xxxx * float4(5.0, 0.0, -5.0, 0.0) + (coord / max(size, float2(1.0))).xyxy;\n    u_xlat3 = _sample( u_xlat2.xy);\n    u_xlat2 = _sample( u_xlat2.zw);\n    u_xlat1 = u_xlat3 * float4(0.129999995, 0.129999995, 0.129999995, 0.129999995) + u_xlat1;\n    u_xlat1 = u_xlat2 * float4(0.129999995, 0.129999995, 0.129999995, 0.129999995) + u_xlat1;\n    u_xlat2 = u_xlat0.xxxx * float4(6.25, 0.0, -6.25, 0.0) + (coord / max(size, float2(1.0))).xyxy;\n    u_xlat3 = _sample( u_xlat2.xy);\n    u_xlat2 = _sample( u_xlat2.zw);\n    u_xlat1 = u_xlat3 * float4(0.109999999, 0.109999999, 0.109999999, 0.109999999) + u_xlat1;\n    u_xlat1 = u_xlat2 * float4(0.109999999, 0.109999999, 0.109999999, 0.109999999) + u_xlat1;\n    u_xlat2 = u_xlat0.xxxx * float4(7.5, 0.0, -7.5, 0.0) + (coord / max(size, float2(1.0))).xyxy;\n    u_xlat3 = _sample( u_xlat2.xy);\n    u_xlat2 = _sample( u_xlat2.zw);\n    u_xlat1 = u_xlat3 * float4(0.0799999982, 0.0799999982, 0.0799999982, 0.0799999982) + u_xlat1;\n    u_xlat1 = u_xlat2 * float4(0.0799999982, 0.0799999982, 0.0799999982, 0.0799999982) + u_xlat1;\n    u_xlat2 = u_xlat0.xxxx * float4(8.75, 0.0, -8.75, 0.0) + (coord / max(size, float2(1.0))).xyxy;\n    u_xlat0 = u_xlat0.xxxx * float4(10.0, 0.0, -10.0, 0.0) + (coord / max(size, float2(1.0))).xyxy;\n    u_xlat3 = _sample( u_xlat2.xy);\n    u_xlat2 = _sample( u_xlat2.zw);\n    u_xlat1 = u_xlat3 * float4(0.0500000007, 0.0500000007, 0.0500000007, 0.0500000007) + u_xlat1;\n    u_xlat1 = u_xlat2 * float4(0.0500000007, 0.0500000007, 0.0500000007, 0.0500000007) + u_xlat1;\n    u_xlat2 = _sample( u_xlat0.xy);\n    u_xlat0 = _sample( u_xlat0.zw);\n    u_xlat1 = u_xlat2 * float4(0.0199999996, 0.0199999996, 0.0199999996, 0.0199999996) + u_xlat1;\n    u_xlat0 = u_xlat0 * float4(0.0199999996, 0.0199999996, 0.0199999996, 0.0199999996) + u_xlat1;\n    u_xlat1 = _sample( (coord / max(size, float2(1.0))).xy);\n    u_xlat0 = u_xlat1 * float4(0.200000003, 0.200000003, 0.200000003, 0.200000003) + u_xlat0;\n    _fragColor = u_xlat0 * float4(0.5, 0.5, 0.5, 0.5);\n    return _premul(_fragColor);\n}"
+}

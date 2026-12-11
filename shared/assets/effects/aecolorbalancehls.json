@@ -1,0 +1,36 @@
+{
+ "id": "aecolorbalancehls",
+ "name": "Color Balance (HLS)",
+ "category": "color",
+ "description": "AE's Color Balance (HLS): Hue/Lightness/Saturation adjustment in HLS. EXACT.",
+ "params": [
+  {
+   "id": "hue",
+   "label": "Hue (deg)",
+   "type": "float",
+   "default": 0.0,
+   "min": -180.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "lightness",
+   "label": "Lightness",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "saturation",
+   "label": "Saturation",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float hue;\nuniform float lightness;\nuniform float saturation;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat3 rgbToHSL(float3 c) {\n    float mx = max(max(c.r, c.g), c.b);\n    float mn = min(min(c.r, c.g), c.b);\n    float L = (mx + mn) * 0.5;\n    float d = mx - mn;\n    float S = d < 0.0001 ? 0.0 : d / (1.0 - abs(2.0 * L - 1.0));\n    float H = 0.0;\n    if (d > 0.0001) {\n        if (mx == c.r) H = mod((c.g - c.b) / d, 6.0);\n        else if (mx == c.g) H = (c.b - c.r) / d + 2.0;\n        else H = (c.r - c.g) / d + 4.0;\n        H /= 6.0;\n    }\n    return float3(H, S, L);\n}\nfloat hue2rgb(float p, float q, float t) {\n    if (t < 0.0) t += 1.0;\n    if (t > 1.0) t -= 1.0;\n    if (t < 1.0/6.0) return p + (q - p) * 6.0 * t;\n    if (t < 0.5)     return q;\n    if (t < 2.0/3.0) return p + (q - p) * (2.0/3.0 - t) * 6.0;\n    return p;\n}\nfloat3 hslToRGB(float3 hsl) {\n    float H = hsl.x, S = hsl.y, L = hsl.z;\n    if (S < 0.0001) return float3(L);\n    float q = L < 0.5 ? L * (1.0 + S) : L + S - L * S;\n    float p = 2.0 * L - q;\n    return float3(hue2rgb(p, q, H + 1.0/3.0), hue2rgb(p, q, H), hue2rgb(p, q, H - 1.0/3.0));\n}\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float3 hsl = rgbToHSL(src.rgb);\n    hsl.x = mod(hsl.x + hue / 360.0, 1.0);\n    hsl.z = clamp(hsl.z + lightness / 200.0, 0.0, 1.0);\n    hsl.y = clamp(hsl.y + saturation / 100.0, 0.0, 1.0);\n    _fragColor = float4(hslToRGB(hsl), src.a);\n    return _premul(_fragColor);\n}"
+}

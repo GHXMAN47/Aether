@@ -2,7 +2,7 @@
  "id": "novafractalnoise",
  "name": "Fractal Noise",
  "category": "procedural",
- "description": "Layered noise \u2014 smoke, clouds, texture, displacement source.",
+ "description": "Layered noise — smoke, clouds, texture, displacement source.",
  "params": [
   {
    "id": "cellSize",
@@ -33,7 +33,7 @@
   },
   {
    "id": "evolution",
-   "label": "Evolu\u00e7\u00e3o",
+   "label": "Evolução",
    "type": "float",
    "default": 0.0,
    "min": -20.0,
@@ -75,7 +75,7 @@
   },
   {
    "id": "ridged",
-   "label": "Nervurado (fuma\u00e7a)",
+   "label": "Nervurado (fumaça)",
    "type": "switch",
    "default": false
   },
@@ -92,5 +92,5 @@
    "default": "#FFFFFF"
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float cellSize;\nuniform float octaves;\nuniform float roughness;\nuniform float evolution;\nuniform float speed;\nuniform float contrast;\nuniform float brightness;\nuniform float invertNoise;\nuniform float ridged;\nlayout(color) uniform half4 lowColor;\nlayout(color) uniform half4 highColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n// Hash sem textura: barato e igual em qualquer GPU. Uma tabela de permuta\u00e7\u00e3o\n// daria ru\u00eddo de qualidade melhor, mas custaria uma textura extra por efeito.\nfloat hash21(float2 p) {\n    p = fract(p * float2(127.1, 311.7));\n    p += dot(p, p + 34.23);\n    return fract(p.x * p.y);\n}\n\nfloat valueNoise(float2 p) {\n    float2 cell = floor(p);\n    float2 f = fract(p);\n    // Suaviza\u00e7\u00e3o com curva S: sem ela as c\u00e9lulas do ru\u00eddo aparecem como\n    // losangos, porque a interpola\u00e7\u00e3o linear tem quina na fronteira.\n    float2 w = f * f * (3.0 - 2.0 * f);\n\n    float a = hash21(cell);\n    float b = hash21(cell + float2(1.0, 0.0));\n    float c = hash21(cell + float2(0.0, 1.0));\n    float d = hash21(cell + float2(1.0, 1.0));\n\n    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);\n}\n\nfloat fbm(float2 p, int levels, float gain) {\n    float sum = 0.0;\n    float amplitude = 1.0;\n    float norm = 0.0;\n\n    for (int i = 0; i < 8; i++) {\n        if (i >= levels) break;\n        float n = valueNoise(p);\n        if (ridged) {\n            // Dobrar o ru\u00eddo em torno do meio cria cristas afiadas em vez de\n            // manchas macias. \u00c9 o que d\u00e1 cara de fuma\u00e7a e de fogo.\n            n = 1.0 - abs(n * 2.0 - 1.0);\n        }\n        sum += n * amplitude;\n        norm += amplitude;\n        p *= 2.0;\n        amplitude *= gain;\n    }\n\n    return sum / max(norm, 0.0001);\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float2 p = (coord / max(size, float2(1.0))) * float2((size.x / max(size.y, 1.0)), 1.0) / max(cellSize, 0.01) * 4.0;\n    p += float2(evolution + time * speed, evolution * 0.7);\n\n    float n = fbm(p, clamp(int(octaves + 0.5), 1, 8), roughness);\n\n    if (invertNoise) n = 1.0 - n;\n    n = clamp((n - 0.5) * contrast + 0.5 + brightness, 0.0, 1.0);\n\n    float3 tinted = mix(float3(lowColor.rgb), float3(highColor.rgb), n);\n    float alpha = mix(float(lowColor.a), float(highColor.a), n);\n\n    // O gerador respeita o alfa da camada: aplicado num s\u00f3lido ele preenche\n    // tudo, aplicado num texto ele preenche s\u00f3 as letras.\n    return _premul(float4(tinted, alpha * original.a));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float cellSize;\nuniform float octaves;\nuniform float roughness;\nuniform float evolution;\nuniform float speed;\nuniform float contrast;\nuniform float brightness;\nuniform float invertNoise;\nuniform float ridged;\nlayout(color) uniform half4 lowColor;\nlayout(color) uniform half4 highColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n// Hash sem textura: barato e igual em qualquer GPU. Uma tabela de permutação\n// daria ruído de qualidade melhor, mas custaria uma textura extra por efeito.\nfloat hash21(float2 p) {\n    p = fract(p * float2(127.1, 311.7));\n    p += dot(p, p + 34.23);\n    return fract(p.x * p.y);\n}\n\nfloat valueNoise(float2 p) {\n    float2 cell = floor(p);\n    float2 f = fract(p);\n    // Suavização com curva S: sem ela as células do ruído aparecem como\n    // losangos, porque a interpolação linear tem quina na fronteira.\n    float2 w = f * f * (3.0 - 2.0 * f);\n\n    float a = hash21(cell);\n    float b = hash21(cell + float2(1.0, 0.0));\n    float c = hash21(cell + float2(0.0, 1.0));\n    float d = hash21(cell + float2(1.0, 1.0));\n\n    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);\n}\n\nfloat fbm(float2 p, int levels, float gain) {\n    float sum = 0.0;\n    float amplitude = 1.0;\n    float norm = 0.0;\n\n    for (int i = 0; i < 8; i++) {\n        if (i >= levels) break;\n        float n = valueNoise(p);\n        if (ridged > 0.5) {\n            // Dobrar o ruído em torno do meio cria cristas afiadas em vez de\n            // manchas macias. É o que dá cara de fumaça e de fogo.\n            n = 1.0 - abs(n * 2.0 - 1.0);\n        }\n        sum += n * amplitude;\n        norm += amplitude;\n        p *= 2.0;\n        amplitude *= gain;\n    }\n\n    return sum / max(norm, 0.0001);\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float2 p = (coord / max(size, float2(1.0))) * float2((size.x / max(size.y, 1.0)), 1.0) / max(cellSize, 0.01) * 4.0;\n    p += float2(evolution + time * speed, evolution * 0.7);\n\n    float n = fbm(p, int(clamp(octaves + 0.5, float(1), float(8))), roughness);\n\n    if (invertNoise > 0.5) n = 1.0 - n;\n    n = clamp((n - 0.5) * contrast + 0.5 + brightness, 0.0, 1.0);\n\n    float3 tinted = mix(float3(lowColor.rgb), float3(highColor.rgb), n);\n    float alpha = mix(float(lowColor.a), float(highColor.a), n);\n\n    // O gerador respeita o alfa da camada: aplicado num sólido ele preenche\n    // tudo, aplicado num texto ele preenche só as letras.\n    return _premul(float4(tinted, alpha * original.a));\n}"
 }

@@ -1,0 +1,45 @@
+{
+ "id": "capcuttwirl",
+ "name": "Twirl (CapCut)",
+ "category": "distort",
+ "description": "Spiral twirl distortion around a center point.",
+ "params": [
+  {
+   "id": "centerX",
+   "label": "Centro X",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "centerY",
+   "label": "Centro Y",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "radius",
+   "label": "Raio",
+   "type": "float",
+   "default": 0.45,
+   "min": 0.05,
+   "max": 1.2,
+   "step": 0.01
+  },
+  {
+   "id": "angle",
+   "label": "Ângulo",
+   "type": "float",
+   "default": 3.14,
+   "min": -9.42,
+   "max": 9.42,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float centerX;\nuniform float centerY;\nuniform float radius;\nuniform float angle;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float2 c = float2(centerX, centerY);\n    float2 d = uv - c;\n    float r = length(d) / radius;\n    if (r < 1.0) {\n        float t = angle * (1.0 - r) * (1.0 - r);\n        float co = cos(t);\n        float si = sin(t);\n        d = float2x2(co, -si, si, co) * d;\n        uv = c + d;\n    }\n    _fragColor = _sample( uv);\n    return _premul(_fragColor);\n}"
+}

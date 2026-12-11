@@ -1,0 +1,51 @@
+{
+ "id": "novainnerborder",
+ "name": "Inner Border",
+ "category": "drawing",
+ "description": "Outline drawn inside the layer's alpha.",
+ "params": [
+  {
+   "id": "borderColor",
+   "label": "Cor",
+   "type": "color",
+   "default": "#FF000000"
+  },
+  {
+   "id": "width",
+   "label": "Largura (px)",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.5,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "offset",
+   "label": "Afastar da quina (px)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.5
+  },
+  {
+   "id": "softness",
+   "label": "Suavidade",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.0,
+   "max": 12.0,
+   "step": 0.5
+  },
+  {
+   "id": "opacity",
+   "label": "Opacidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 borderColor;\nuniform float width;\nuniform float offset;\nuniform float softness;\nuniform float opacity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst int AMOSTRAS = 8;\n\n/** O alfa num pixel com deslocamento em px (vai pra UV pela textura de entrada). */\nfloat alfaEm(float2 uv, float2 deslocamentoPx) {\n    float2 tam = float2(int2(size));\n    return _sample( uv + deslocamentoPx / tam).a;\n}\n\n/** 1 = algum vizinho no raio dado (px) está transparente; 0 = tudo opaco em volta. */\nfloat foraNoRaio(float2 uv, float raio) {\n    float maximo = 0.0;\n    for (int i = 0; i < AMOSTRAS; i++) {\n        float a = 6.2831853 * (float(i) + 0.5) / float(AMOSTRAS);\n        float2 d = float2(cos(a), sin(a)) * raio;\n        maximo = max(maximo, 1.0 - alfaEm(uv, d));\n    }\n    return maximo;\n}\n\nconst int ANEIS = 24;\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    // Fora do alfa, o pixel não ganha borda.\n    if (original.a < 1e-3) {\n        _fragColor = original;\n        return _premul(_fragColor);\n    }\n\n    // A distância até a quina (px), medida em anéis cada vez maiores: o quanto se anda antes de ver o lado de fora.\n    // (28/11/2026: antes era a diferença de dois anéis, que quase sempre dava zero, e a borda não aparecia.)\n    float suave = max(softness, 0.0);\n    float alcance = max(offset, 0.0) + max(width, 0.5) + suave + 1.0;\n    float passo = alcance / float(ANEIS);\n    float distancia = 0.0;\n    float dentro = 1.0;\n    for (int k = 1; k <= ANEIS; k++) {\n        dentro *= 1.0 - foraNoRaio((coord / max(size, float2(1.0))), float(k) * passo);\n        distancia += passo * dentro;\n        if (dentro < 1e-3) break;\n    }\n\n    // A faixa vai de `offset` a `offset + width` da quina, com `softness` px de rampa em cada ponta (a de fora\n    // só quando há `offset`: sem ele a faixa começa colada na quina).\n    float de = max(offset, 0.0);\n    float ate = de + max(width, 0.5);\n    float entra = de > 0.0 ? smoothstep(de - suave - 1e-3, de, distancia) : 1.0;\n    float sai = 1.0 - smoothstep(ate, ate + suave + 1e-3, distancia);\n    float noAnel = clamp(entra * sai, 0.0, 1.0);\n\n    // A borda sempre pinta sobre o alfa original (não transborda).\n    float forca = noAnel * opacity * original.a * borderColor.a;\n    _fragColor = float4(mix(original.rgb, borderColor.rgb, forca), original.a);\n    return _premul(_fragColor);\n}"
+}

@@ -9,7 +9,52 @@
    "label": "Ray Colour",
    "type": "color",
    "default": "#FFFFE6B0"
+  },
+  {
+   "id": "centerX",
+   "label": "Center X",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "centerY",
+   "label": "Center Y",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "decay",
+   "label": "Decay",
+   "type": "float",
+   "default": 0.9,
+   "min": 0.1,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.05
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 rayColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float2 light = float2(centerX, centerY);\n  float2 delta = (uv - light) / float(24);\n  float2 p = uv;\n  float w = 1.0;\n  float3 acc = float3(0.0);\n  for (int i = 0; i < 24; i++){\n    p -= delta;\n    float4 s = _sample( p);\n    acc += (s.rgb / max(s.a, 1e-4)) * w;\n    w *= decay;\n  }\n  acc /= float(24);\n  float3 col = c + acc * float3(rayColor.rgb) * intensity * mixAmt;\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float centerX;\nuniform float centerY;\nuniform float decay;\nuniform float intensity;\nuniform float mixAmt;\nlayout(color) uniform half4 rayColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float2 light = float2(centerX, centerY);\n  float2 delta = (uv - light) / float(24);\n  float2 p = uv;\n  float w = 1.0;\n  float3 acc = float3(0.0);\n  for (int i = 0; i < 24; i++){\n    p -= delta;\n    float4 s = _sample( p);\n    acc += (s.rgb / max(s.a, 1e-4)) * w;\n    w *= decay;\n  }\n  acc /= float(24);\n  float3 col = c + acc * float3(rayColor.rgb) * intensity * mixAmt;\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"
 }

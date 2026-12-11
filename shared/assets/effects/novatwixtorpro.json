@@ -1,0 +1,108 @@
+{
+ "id": "novatwixtorpro",
+ "name": "Twixtor Pro",
+ "category": "other",
+ "description": "After Effects' Twixtor Pro: Speed % from -10000 to 10000 (negative plays backwards), Motion Vectors, Frame Interp, Warping and Motion Blur Compensation with the same options and defaults.",
+ "params": [
+  {
+   "id": "motionVectors",
+   "label": "Vetores de movimento",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "imagePrep",
+   "label": "Preparo da imagem",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "timeRemapMode",
+   "label": "Modo do tempo",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "frameNum",
+   "label": "Número do quadro",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 3000.0,
+   "step": 1.0
+  },
+  {
+   "id": "inputFrameRate",
+   "label": "Taxa de entrada (fps)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 120.0,
+   "step": 0.001
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade %",
+   "type": "float",
+   "default": 100.0,
+   "min": -1000.0,
+   "max": 2000.0,
+   "step": 1.0
+  },
+  {
+   "id": "frameInterpAe",
+   "label": "Entre quadros",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "warpingAe",
+   "label": "Warping",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "motionBlurComp",
+   "label": "Compensação de motion blur",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "displayAe",
+   "label": "Ver",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Default"
+   ]
+  },
+  {
+   "id": "bgSensitivity",
+   "label": "Sensibilidade do movimento",
+   "type": "float",
+   "default": 70.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float motionVectors;\nuniform float imagePrep;\nuniform float timeRemapMode;\nuniform float frameNum;\nuniform float inputFrameRate;\nuniform float speed;\nuniform float frameInterpAe;\nuniform float warpingAe;\nuniform float motionBlurComp;\nuniform float displayAe;\nuniform float bgSensitivity;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+}

@@ -3,6 +3,52 @@
  "name": "Holo Depth Pro",
  "category": "3d",
  "description": "Deep red-cyan separation with holographic cyan tint, moving scanlines, flicker and hard luminance glow.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float l = gmLum(c);\n  float o = depth * (l - 0.5) * 2.0 * mixAmt;\n  float r = _sample( uv + float2(o, 0.0)).r;\n  float g = _sample( uv).g;\n  float b = _sample( uv - float2(o, 0.0)).b;\n  float3 stereo = float3(r, g, b);\n  float3 holo = float3(l * 0.12, l * 1.20 + 0.035, l * 1.42 + 0.075) * a;\n  float scan = 1.0 - scanlines * (0.5 + 0.5 * sin((uv.y * size.y + time * speed * 42.0) * 3.1415926));\n  float flicker = 0.92 + 0.08 * sin(time * 37.0 + uv.y * 4.0);\n  float3 glow = float3(max(l - 0.52, 0.0) * 0.95) * a;\n  float3 strong = (mix(stereo, holo, cyanTint) + glow) * scan * flicker;\n  float3 finalColor = mix(stereo, clamp(strong, 0.0, 1.0), mixAmt);\n  return _premul(float4(finalColor, a));\n}"
+ "params": [
+  {
+   "id": "cyanTint",
+   "label": "Cyan Tint",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "depth",
+   "label": "Depth",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "scanlines",
+   "label": "Scanlines",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float cyanTint;\nuniform float depth;\nuniform float mixAmt;\nuniform float scanlines;\nuniform float speed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat gmLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float l = gmLum(c);\n  float o = depth * (l - 0.5) * 2.0 * mixAmt;\n  float r = _sample( uv + float2(o, 0.0)).r;\n  float g = _sample( uv).g;\n  float b = _sample( uv - float2(o, 0.0)).b;\n  float3 stereo = float3(r, g, b);\n  float3 holo = float3(l * 0.12, l * 1.20 + 0.035, l * 1.42 + 0.075) * a;\n  float scan = 1.0 - scanlines * (0.5 + 0.5 * sin((uv.y * size.y + time * speed * 42.0) * 3.1415926));\n  float flicker = 0.92 + 0.08 * sin(time * 37.0 + uv.y * 4.0);\n  float3 glow = float3(max(l - 0.52, 0.0) * 0.95) * a;\n  float3 strong = (mix(stereo, holo, cyanTint) + glow) * scan * flicker;\n  float3 finalColor = mix(stereo, clamp(strong, 0.0, 1.0), mixAmt);\n  return _premul(float4(finalColor, a));\n}"
 }

@@ -1,0 +1,33 @@
+{
+ "id": "capcutedgeglow",
+ "name": "Edge Glow (CapCut)",
+ "category": "color",
+ "description": "Detected edges lit in color.",
+ "params": [
+  {
+   "id": "edgeColor",
+   "label": "Cor da borda",
+   "type": "color",
+   "default": "#FF55F7FF"
+  },
+  {
+   "id": "strength",
+   "label": "Força",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.01
+  },
+  {
+   "id": "dim",
+   "label": "Escurecer original",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 edgeColor;\nuniform float strength;\nuniform float dim;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float2 ts = (1.0 / max(size, float2(1.0)));\n\n    float tl = luma(_sample( uv + ts * float2(-1, -1)).rgb);\n    float t  = luma(_sample( uv + ts * float2( 0, -1)).rgb);\n    float tr = luma(_sample( uv + ts * float2( 1, -1)).rgb);\n    float l  = luma(_sample( uv + ts * float2(-1,  0)).rgb);\n    float r  = luma(_sample( uv + ts * float2( 1,  0)).rgb);\n    float bl = luma(_sample( uv + ts * float2(-1,  1)).rgb);\n    float bt = luma(_sample( uv + ts * float2( 0,  1)).rgb);\n    float br = luma(_sample( uv + ts * float2( 1,  1)).rgb);\n\n    float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;\n    float gy = -tl - 2.0*t - tr + bl + 2.0*bt + br;\n    float g = sqrt(gx*gx + gy*gy) * strength;\n\n    float3 base = src.rgb * (1.0 - dim);\n    float3 col = base + edgeColor.rgb * g;\n    _fragColor = float4(col, src.a);\n    return _premul(_fragColor);\n}"
+}

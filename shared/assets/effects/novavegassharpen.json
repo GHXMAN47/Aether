@@ -1,0 +1,18 @@
+{
+ "id": "novavegassharpen",
+ "name": "Sharpen (VEGAS)",
+ "category": "blur",
+ "description": "VEGAS Pro's Sharpen: the same 3×3 kernel and the same Amount curve.",
+ "params": [
+  {
+   "id": "amount",
+   "label": "Quantidade",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat WA_at(int _idx) {\n    if (_idx == 0) return 0.0;\n    if (_idx == 1) return 0.05;\n    if (_idx == 2) return 0.10;\n    if (_idx == 3) return 0.15;\n    if (_idx == 4) return 0.20;\n    return 0.25;\n}\nfloat WW_at(int _idx) {\n    if (_idx == 0) return 0.0;\n    if (_idx == 1) return 0.0156;\n    if (_idx == 2) return 0.0208;\n    if (_idx == 3) return 0.0347;\n    if (_idx == 4) return 0.0486;\n    return 0.076923;\n}\n\nfloat peso(float a) {\n    if (a <= 0.0) return 0.0;\n    if (a >= 0.25) return 1.0 / (1.0 + 16.0 * (1.0 - min(a, 1.0)));\n    for (int i = 1; i < 6; i++) {\n        if (a <= WA_at(int(i))) return mix(WW_at(int(i - 1)), WW_at(int(i)), (a - WA_at(int(i - 1))) / (WA_at(int(i)) - WA_at(int(i - 1))));\n    }\n    return WW_at(int(5));\n}\n\nfloat4 ler(int2 p) { return _sample((float2(clamp(p, int2(0), int2(size) - 1)) + 0.5) / max(size, float2(1.0))); }\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    int2 p = int2(floor((coord / max(size, float2(1.0))) * float2(int2(size))));\n    float4 c = ler(p);\n    float w = peso(amount);\n    if (w <= 0.0) { _fragColor = c; return _premul(_fragColor); }\n    float3 viz = ler(p + int2(-1, -1)).rgb + ler(p + int2(1, -1)).rgb + ler(p + int2(-1, 1)).rgb + ler(p + int2(1, 1)).rgb\n        + 2.0 * (ler(p + int2(0, -1)).rgb + ler(p + int2(0, 1)).rgb + ler(p + int2(-1, 0)).rgb + ler(p + int2(1, 0)).rgb);\n    _fragColor = float4(clamp(c.rgb + w * (12.0 * c.rgb - viz), 0.0, 1.0), c.a);\n    return _premul(_fragColor);\n}"
+}

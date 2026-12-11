@@ -3,6 +3,43 @@
  "name": "Radial Focus",
  "category": "distort",
  "description": "Keeps the centre sharp and blurs outward in a ring. Simulates a shallow depth of field.",
- "params": [],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float ar = size.x / max(size.y, 1.0);\n  float d = length((uv - float2(0.5)) * float2(ar, 1.0));\n  float amt = smoothstep(focusRadius, focusRadius + falloff, d) * strength * mixAmt;\n  float r = amt * 0.035;\n  float4 sum = _sample( uv);\n  for (int i = 0; i < 8; i++){\n    float ang = float(i) * 6.2831853 / float(8);\n    float2 o = float2(cos(ang), sin(ang)) * r;\n    sum += _sample( uv + o);\n  }\n  return _premul(sum / float(8 + 1));\n}"
+ "params": [
+  {
+   "id": "falloff",
+   "label": "Falloff",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "focusRadius",
+   "label": "Focus Radius",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "mixAmt",
+   "label": "Mix",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "strength",
+   "label": "Strength",
+   "type": "float",
+   "default": 0.5,
+   "min": -2.0,
+   "max": 2.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float falloff;\nuniform float focusRadius;\nuniform float mixAmt;\nuniform float strength;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float ar = size.x / max(size.y, 1.0);\n  float d = length((uv - float2(0.5)) * float2(ar, 1.0));\n  float amt = smoothstep(focusRadius, focusRadius + falloff, d) * strength * mixAmt;\n  float r = amt * 0.035;\n  float4 sum = _sample( uv);\n  for (int i = 0; i < 8; i++){\n    float ang = float(i) * 6.2831853 / float(8);\n    float2 o = float2(cos(ang), sin(ang)) * r;\n    sum += _sample( uv + o);\n  }\n  return _premul(sum / float(8 + 1));\n}"
 }

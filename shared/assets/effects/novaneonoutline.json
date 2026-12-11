@@ -1,0 +1,51 @@
+{
+ "id": "novaneonoutline",
+ "name": "Neon Outline",
+ "category": "drawing",
+ "description": "Sobel edge detection turned into a glowing neon sign.",
+ "params": [
+  {
+   "id": "tubeColor",
+   "label": "Cor do neon",
+   "type": "color",
+   "default": "#FF55DDFF"
+  },
+  {
+   "id": "edgeStrength",
+   "label": "Força da borda",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.1,
+   "max": 8.0,
+   "step": 0.1
+  },
+  {
+   "id": "haloRadius",
+   "label": "Raio do halo (px)",
+   "type": "float",
+   "default": 8.0,
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.5
+  },
+  {
+   "id": "haloStrength",
+   "label": "Intensidade do halo",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "darken",
+   "label": "Escurecer o fundo",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 tubeColor;\nuniform float edgeStrength;\nuniform float haloRadius;\nuniform float haloStrength;\nuniform float darken;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nconst float TAU = 6.2831853;\n\n/** Luminância ITU-R BT.709. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\n/** Sobel: magnitude do gradiente da luma com um kernel 3×3. */\nfloat sobelAqui(float2 uv) {\n    float2 px = 1.0 / float2(int2(size));\n\n    float tl = luma(_sample( uv + float2(-px.x,  px.y)).rgb);\n    float t  = luma(_sample( uv + float2( 0.0,   px.y)).rgb);\n    float tr = luma(_sample( uv + float2( px.x,  px.y)).rgb);\n    float l  = luma(_sample( uv + float2(-px.x,  0.0 )).rgb);\n    float r  = luma(_sample( uv + float2( px.x,  0.0 )).rgb);\n    float bl = luma(_sample( uv + float2(-px.x, -px.y)).rgb);\n    float b  = luma(_sample( uv + float2( 0.0,  -px.y)).rgb);\n    float br = luma(_sample( uv + float2( px.x, -px.y)).rgb);\n\n    float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;\n    float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;\n    return length(float2(gx, gy));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float borda = sobelAqui((coord / max(size, float2(1.0)))) * edgeStrength;\n    borda = clamp(borda, 0.0, 1.0);\n\n    // Halo: média do sobel em volta, num círculo de 8 amostras.\n    float halo = 0.0;\n    float2 px = 1.0 / float2(int2(size));\n    for (int i = 0; i < 8; i++) {\n        float a = TAU * float(i) / 8.0;\n        float2 d = float2(cos(a), sin(a)) * haloRadius * px;\n        halo += sobelAqui((coord / max(size, float2(1.0))) + d) * edgeStrength;\n    }\n    halo = clamp(halo / 8.0, 0.0, 1.0) * haloStrength;\n\n    float3 fundo = mix(original.rgb, float3(0.0), darken);\n    float3 cor = fundo + tubeColor.rgb * (borda + halo);\n    cor = clamp(cor, 0.0, 1.0);\n\n    _fragColor = float4(cor, original.a);\n    return _premul(_fragColor);\n}"
+}

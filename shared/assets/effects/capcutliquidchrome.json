@@ -1,0 +1,27 @@
+{
+ "id": "capcutliquidchrome",
+ "name": "Liquid Chrome (CapCut)",
+ "category": "distort",
+ "description": "Liquid chrome metallic finish with specular rim.",
+ "params": [
+  {
+   "id": "contrast",
+   "label": "Contraste",
+   "type": "float",
+   "default": 1.3,
+   "min": 0.5,
+   "max": 2.5,
+   "step": 0.01
+  },
+  {
+   "id": "rim",
+   "label": "Borda especular",
+   "type": "float",
+   "default": 0.8,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float contrast;\nuniform float rim;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat lum(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 uv = (coord / max(size, float2(1.0)));\n    float2 px = 1.0 / float2(int2(size));\n    float4 c = _sample( uv);\n    float g = lum(c.rgb);\n    g = clamp((g - 0.5) * contrast + 0.5, 0.0, 1.0);\n\n    float3 lo = float3(0.08, 0.09, 0.12);\n    float3 mid = float3(0.35, 0.42, 0.55);\n    float3 hi = float3(0.95, 0.97, 1.0);\n    float3 chrome = g < 0.5\n        ? mix(lo, mid, g * 2.0)\n        : mix(mid, hi, (g - 0.5) * 2.0);\n\n    float gx = lum(_sample( uv + float2(px.x, 0.0)).rgb) - lum(_sample( uv - float2(px.x, 0.0)).rgb);\n    float gy = lum(_sample( uv + float2(0.0, px.y)).rgb) - lum(_sample( uv - float2(0.0, px.y)).rgb);\n    float edge = clamp(sqrt(gx * gx + gy * gy) * 4.0, 0.0, 1.0);\n    chrome += edge * rim;\n\n    _fragColor = float4(chrome, c.a);\n    return _premul(_fragColor);\n}"
+}

@@ -1,0 +1,45 @@
+{
+ "id": "novapalette8bit",
+ "name": "8-bit Palette",
+ "category": "drawing",
+ "description": "Rasterizes to big pixels and quantizes with ordered dithering.",
+ "params": [
+  {
+   "id": "cellSize",
+   "label": "Tamanho do pixel (px)",
+   "type": "float",
+   "default": 4.0,
+   "min": 1.0,
+   "max": 20.0,
+   "step": 0.5
+  },
+  {
+   "id": "levels",
+   "label": "Níveis por canal",
+   "type": "float",
+   "default": 3.0,
+   "min": 2.0,
+   "max": 8.0,
+   "step": 1.0
+  },
+  {
+   "id": "dither",
+   "label": "Dithering",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "saturation",
+   "label": "Saturação",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float cellSize;\nuniform float levels;\nuniform float dither;\nuniform float saturation;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/** Luminância ITU-R BT.709. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\n/** Matriz de Bayer 4×4 (valores 0..15 / 16): o dithering ordenado clássico. */\nfloat BAYER_at(int _idx) {\n    if (_idx == 0) return 0.0 / 16.0;\n    if (_idx == 1) return 8.0 / 16.0;\n    if (_idx == 2) return 2.0 / 16.0;\n    if (_idx == 3) return 10.0 / 16.0;\n    if (_idx == 4) return 12.0 / 16.0;\n    if (_idx == 5) return 4.0 / 16.0;\n    if (_idx == 6) return 14.0 / 16.0;\n    if (_idx == 7) return 6.0 / 16.0;\n    if (_idx == 8) return 3.0 / 16.0;\n    if (_idx == 9) return 11.0 / 16.0;\n    if (_idx == 10) return 1.0 / 16.0;\n    if (_idx == 11) return 9.0 / 16.0;\n    if (_idx == 12) return 15.0 / 16.0;\n    if (_idx == 13) return 7.0 / 16.0;\n    if (_idx == 14) return 13.0 / 16.0;\n    return 5.0 / 16.0;\n}\n\nfloat bayerEm(int2 p) {\n    int x = p.x - (p.x / 4) * 4;\n    int y = p.y - (p.y / 4) * 4;\n    return BAYER_at(int(y * 4 + x));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float2 tam = float2(int2(size));\n    float lado = max(cellSize, 1.0);\n\n    // 1. Rasteriza em pixels grandes.\n    float2 pixelado = floor((coord / max(size, float2(1.0))) * tam / lado) * lado / tam + (lado * 0.5) / tam;\n    float4 original = _sample( pixelado);\n\n    // 2. Satura antes de quantizar (pra puxar as cores ao perfil retrô).\n    float3 cinza = float3(luma(original.rgb));\n    float3 saturada = mix(cinza, original.rgb, saturation);\n\n    // 3. Dithering ordenado + quantização.\n    int n = int(clamp(levels + 0.5, float(2), float(8)));\n    float passo = 1.0 / float(n - 1);\n    int2 p = int2((coord / max(size, float2(1.0))) * tam / lado);\n    float d = (bayerEm(p) - 0.5) * passo * dither;\n\n    float3 quantizada = clamp(saturada + float3(d), 0.0, 1.0);\n    quantizada = floor(quantizada * float(n - 1) + 0.5) / float(n - 1);\n\n    _fragColor = float4(quantizada, original.a);\n    return _premul(_fragColor);\n}"
+}

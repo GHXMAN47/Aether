@@ -1,0 +1,54 @@
+{
+ "id": "blurrvhs",
+ "name": "VHS (Blurrr)",
+ "category": "blur",
+ "description": "Horizontal bleed + chroma + rolling lines — old tape.",
+ "params": [
+  {
+   "id": "bleed",
+   "label": "Sangria",
+   "type": "float",
+   "default": 0.008,
+   "min": 0.0,
+   "max": 0.05,
+   "step": 0.0005
+  },
+  {
+   "id": "chroma",
+   "label": "Separação cromática",
+   "type": "float",
+   "default": 0.004,
+   "min": 0.0,
+   "max": 0.03,
+   "step": 0.0005
+  },
+  {
+   "id": "lines",
+   "label": "Linhas",
+   "type": "float",
+   "default": 400.0,
+   "min": 50.0,
+   "max": 1000.0,
+   "step": 10.0
+  },
+  {
+   "id": "rollSpeed",
+   "label": "Rolagem",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.05
+  },
+  {
+   "id": "jitter",
+   "label": "Tremor horizontal",
+   "type": "float",
+   "default": 0.003,
+   "min": 0.0,
+   "max": 0.02,
+   "step": 0.0005
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float bleed;\nuniform float chroma;\nuniform float lines;\nuniform float rollSpeed;\nuniform float jitter;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    float linha = floor((coord / max(size, float2(1.0))).y * lines);\n    float j = (hash(float2(linha, floor(acTime * 30.0))) - 0.5) * 2.0 * jitter;\n    float2 uv = (coord / max(size, float2(1.0))) + float2(j, 0.0);\n\n    // sangria horizontal: média de várias amostras laterais\n    float3 bl = float3(0.0);\n    for (int i = -4; i <= 4; i++) {\n        float w = 1.0 - abs(float(i)) / 4.0;\n        bl += _sample( uv + float2(float(i) * bleed * 0.25, 0.0)).rgb * w;\n    }\n    bl /= 5.0;\n\n    // separação RG / B\n    float r = _sample( uv + float2(chroma, 0.0)).r;\n    float g = bl.g;\n    float b = _sample( uv - float2(chroma, 0.0)).b;\n\n    // linhas rolando\n    float roll = 0.5 + 0.5 * sin((coord / max(size, float2(1.0))).y * lines * 0.5 + acTime * rollSpeed * 10.0);\n    float3 cor = float3(r, g, b) * mix(0.85, 1.15, roll);\n\n    float a = _sample( uv).a;\n    _fragColor = float4(cor, a);\n    return _premul(_fragColor);\n}"
+}
