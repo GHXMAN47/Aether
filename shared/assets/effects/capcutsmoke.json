@@ -1,0 +1,33 @@
+{
+ "id": "capcutsmoke",
+ "name": "Smoke (CapCut)",
+ "category": "distort",
+ "description": "Rising smoke from fBm noise.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.05
+  },
+  {
+   "id": "smokeColor",
+   "label": "Cor",
+   "type": "color",
+   "default": "#DDDDDD"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\nuniform float speed;\nlayout(color) uniform half4 smokeColor;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }\nfloat noise(float2 p) {\n    float2 i = floor(p); float2 f = fract(p); f = f*f*(3.0-2.0*f);\n    return mix(mix(hash(i), hash(i+float2(1,0)), f.x),\n               mix(hash(i+float2(0,1)), hash(i+float2(1,1)), f.x), f.y);\n}\nfloat fbm(float2 p) {\n    float v = 0.0; float a = 0.5;\n    for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.0; a *= 0.5; }\n    return v;\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float2 p = uv * float2(3.0, 2.0);\n    p.y -= time * speed;\n    float f = fbm(p + fbm(p * 1.5));\n    float smoke = smoothstep(0.35, 0.8, f) * density * (1.0 - uv.y * 0.5);\n    float3 col = mix(src.rgb, float3(smokeColor.rgb), smoke);\n    return _premul(float4(col, src.a));\n}"
+}

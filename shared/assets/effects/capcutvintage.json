@@ -1,0 +1,27 @@
+{
+ "id": "capcutvintage",
+ "name": "Vintage (CapCut)",
+ "category": "color",
+ "description": "Faded sepia with yellow vignette.",
+ "params": [
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "fade",
+   "label": "Desbotamento",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float intensity;\nuniform float fade;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float3 rgb = src.rgb;\n\n    float gray = dot(rgb, float3(0.299, 0.587, 0.114));\n    float3 sepia = float3(gray) * float3(1.15, 0.95, 0.70);\n\n    float3 mixed = mix(rgb, sepia, 0.65);\n    mixed = mixed + float3(0.08, 0.05, 0.0) * fade;\n    mixed = mix(mixed, float3(0.70, 0.60, 0.45), fade * 0.25);\n\n    // Vinheta amarela leve\n    float2 c = ((coord / max(size, float2(1.0))) - 0.5) * float2((size.x / max(size.y, 1.0)), 1.0) * 2.0;\n    float d = length(c);\n    float vig = 1.0 - smoothstep(0.6, 1.3, d) * 0.4;\n    mixed *= vig;\n\n    return _premul(float4(mix(rgb, mixed, intensity), src.a));\n}"
+}

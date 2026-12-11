@@ -1,0 +1,8 @@
+{
+ "id": "capcutthermal",
+ "name": "Thermal (CapCut)",
+ "category": "color",
+ "description": "Thermal false color (infrared).",
+ "params": [],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float y = dot(src.rgb, float3(0.299, 0.587, 0.114));\n    float3 col;\n    if (y < 0.25) col = mix(float3(0.0, 0.0, 0.3), float3(0.3, 0.0, 0.6), y / 0.25);\n    else if (y < 0.5) col = mix(float3(0.3, 0.0, 0.6), float3(0.9, 0.1, 0.1), (y - 0.25) / 0.25);\n    else if (y < 0.75) col = mix(float3(0.9, 0.1, 0.1), float3(1.0, 0.7, 0.0), (y - 0.5) / 0.25);\n    else col = mix(float3(1.0, 0.7, 0.0), float3(1.0, 1.0, 0.8), (y - 0.75) / 0.25);\n    return _premul(float4(col, src.a));\n}"
+}

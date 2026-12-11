@@ -1,0 +1,27 @@
+{
+ "id": "capcutsnow",
+ "name": "Snow Fall (CapCut)",
+ "category": "distort",
+ "description": "Falling snow in layers.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.0,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\nuniform float speed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }\nfloat snoise(float2 p) {\n    float2 i = floor(p); float2 f = fract(p); f = f * f * (3.0 - 2.0 * f);\n    return mix(mix(hash(i), hash(i + float2(1,0)), f.x),\n               mix(hash(i + float2(0,1)), hash(i + float2(1,1)), f.x), f.y);\n}\n\nfloat layer(float2 uv, float t, float scale) {\n    uv *= scale;\n    uv.y -= t;\n    uv.x += sin(uv.y * 0.5 + t) * 0.3;\n    float2 i = floor(uv); float2 f = fract(uv);\n    float r = hash(i);\n    float d = distance(f, float2(hash(i + 1.0) * 0.7 + 0.15, hash(i + 2.0) * 0.5 + 0.25));\n    return smoothstep(0.05, 0.0, d) * step(0.75, r);\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 uv = (coord / max(size, float2(1.0))) * float2((size.x / max(size.y, 1.0)), 1.0);\n    float t = time * speed;\n\n    float snow = layer(uv, t * 1.5, 20.0) + layer(uv, t * 2.5, 30.0) * 0.8 + layer(uv, t * 3.5, 50.0) * 0.6;\n    snow *= density;\n\n    float3 col = src.rgb + float3(snow);\n    return _premul(float4(col, src.a));\n}"
+}

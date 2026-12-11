@@ -1,0 +1,27 @@
+{
+ "id": "capcuttwinklestars",
+ "name": "Twinkle Stars (CapCut)",
+ "category": "distort",
+ "description": "Twinkling stars in three layers.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.0,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\nuniform float speed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }\n\nfloat stars(float2 uv, float scale, float seed) {\n    uv *= scale;\n    float2 i = floor(uv);\n    float2 f = fract(uv) - 0.5;\n    float r = hash(i + seed);\n    float t = sin(time * speed * (1.0 + r * 3.0) + r * 20.0) * 0.5 + 0.5;\n    float d = length(f);\n    return smoothstep(0.08, 0.0, d) * step(0.92, r) * t;\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0))) * float2((size.x / max(size.y, 1.0)), 1.0);\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float s = stars(uv, 40.0, 1.0) + stars(uv, 60.0, 2.0) * 0.8 + stars(uv, 90.0, 3.0) * 0.6;\n    s *= density;\n    float3 col = src.rgb + float3(1.0, 1.0, 0.95) * s;\n    return _premul(float4(col, src.a));\n}"
+}

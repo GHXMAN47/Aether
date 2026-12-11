@@ -1,0 +1,18 @@
+{
+ "id": "capcutvoronoi",
+ "name": "Voronoi (CapCut)",
+ "category": "distort",
+ "description": "Voronoi-cell mosaic.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 25.0,
+   "min": 4.0,
+   "max": 80.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }\nfloat2 hash2(float2 p) { return fract(sin(float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)))) * 43758.5453); }\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0))) * float2((size.x / max(size.y, 1.0)), 1.0) * density;\n    float2 i = floor(uv); float2 f = fract(uv);\n    float2 nearest = float2(0.0);\n    float md = 10.0;\n    for (int x = -1; x <= 1; x++) {\n        for (int y = -1; y <= 1; y++) {\n            float2 g = float2(float(x), float(y));\n            float2 o = hash2(i + g);\n            float d = distance(f, g + o);\n            if (d < md) { md = d; nearest = i + g + o; }\n        }\n    }\n    float2 cellUv = nearest / density / float2((size.x / max(size.y, 1.0)), 1.0);\n    return _premul(_sample( clamp(cellUv, 0.0, 1.0)));\n}"
+}

@@ -1,0 +1,27 @@
+{
+ "id": "capcuttemperature",
+ "name": "Temperature (CapCut)",
+ "category": "distort",
+ "description": "Warms or cools the color balance.",
+ "params": [
+  {
+   "id": "temp",
+   "label": "Temperatura",
+   "type": "float",
+   "default": 0.0,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "tint",
+   "label": "Verde/Magenta",
+   "type": "float",
+   "default": 0.0,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float temp;\nuniform float tint;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float3 col = src.rgb;\n    col.r += temp * 0.15;\n    col.b -= temp * 0.15;\n    col.g += tint * 0.15;\n    col.rb -= tint * 0.075;\n    return _premul(float4(clamp(col, 0.0, 1.0), src.a));\n}"
+}
