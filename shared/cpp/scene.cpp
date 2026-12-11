@@ -475,6 +475,18 @@ void LinkAnims(Layer& l, const std::function<void(Anim&)>& visit) {
         p.anim.linkOwner = l.id;
         visit(p.anim);
     }
+    for (auto& a : l.textAnimators) {
+        for (Anim* r : {&a.range.start, &a.range.end, &a.range.offset, &a.range.easeHigh, &a.range.easeLow}) {
+            r->linkRole = 11;
+            r->linkOwner = l.id;
+            visit(*r);
+        }
+        for (auto& p : a.props) {
+            p.anim.linkRole = 11;
+            p.anim.linkOwner = l.id;
+            visit(p.anim);
+        }
+    }
     l.steps.linkRole = 18;
     l.steps.linkOwner = l.id;
     visit(l.steps);
@@ -608,6 +620,7 @@ bool ParseLayer(const XmlNode& node, int fps, Layer* out) {
     l.endTime = std::max(l.startTime, IntAttr(*n, "endTime", 0));
     l.hidden = StrAttr(*n, "hidden") == "true";
     l.force3d = StrAttr(*n, "threeD") == "true";
+    l.perChar3d = StrAttr(*n, "perChar3D") == "true";
     l.mixPieces = StrAttr(*n, "mixPieces") != "false";
     if (const XmlNode* t = n->child("transform")) {
         l.location = ParseAnim(t->child("location"));
@@ -679,6 +692,34 @@ bool ParseLayer(const XmlNode& node, int fps, Layer* out) {
                 break;
             }
             l.effects.push_back(std::move(effect));
+            continue;
+        }
+        if (c->name == "animator") {
+            TextAnimator anim;
+            anim.name = StrAttr(*c, "name");
+            if (const XmlNode* sel = c->child("selector")) {
+                anim.range.basedOn = IntAttr(*sel, "basedOn", 0);
+                anim.range.shape = IntAttr(*sel, "shape", 0);
+                anim.range.randomizeOrder = StrAttr(*sel, "randomize") == "true";
+                anim.range.randomSeed = IntAttr(*sel, "seed", 1);
+                anim.range.start = ParseAnim(sel->child("start"));
+                anim.range.end = ParseAnim(sel->child("end"));
+                anim.range.offset = ParseAnim(sel->child("offset"));
+                anim.range.easeHigh = ParseAnim(sel->child("easeHigh"));
+                anim.range.easeLow = ParseAnim(sel->child("easeLow"));
+            }
+            if (const XmlNode* propsNode = c->child("properties")) {
+                for (const auto& p : propsNode->children) {
+                    std::string text = StrAttr(*p, "value");
+                    if (!p->attr("value")) {
+                        const auto key = std::find_if(p->children.begin(), p->children.end(), [](const auto& k) { return k->name == "kf" && k->attr("v"); });
+                        if (key != p->children.end()) text = (*key)->attr("v");
+                    }
+                    anim.props.push_back({p->name, StrAttr(*p, "type"), ParseAnim(p.get()), std::move(text)});
+                }
+            }
+            l.textAnimators.push_back(std::move(anim));
+            continue;
         }
         if (c->name != "property") continue;
         l.props.push_back({StrAttr(*c, "name"), StrAttr(*c, "type"), ParseAnim(c.get())});

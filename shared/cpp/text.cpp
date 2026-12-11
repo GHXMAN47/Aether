@@ -670,8 +670,12 @@ struct Glyph {
     SkRect bounds;
     int offset, line;
     SkMatrix matrix = SkMatrix::I();
-    float alpha = 1, blur = 0;
+    SkM44 m44 = SkM44();
+    bool has3d = false;
+    float alpha = 1, blur = 0, blurX = 0, blurY = 0;
     SkColor4f tint = {0, 0, 0, 0};
+    SkColor4f strokeColor = {0, 0, 0, 0};
+    float strokeWidth = 0;
     float advance = 0;
     SkPath piece;
     int part = -1;
@@ -872,6 +876,236 @@ void Type(const LayerEffect& e, float t, float seconds, const std::string& shown
     }
 }
 
+float AnimatorWeight(const TextAnimatorRange& r, float t, int rank, int count) {
+    if (count <= 0) return 0.0f;
+    const float start = r.start.get(0, t, 0.0f) / 100.0f;
+    const float end = r.end.get(0, t, 100.0f) / 100.0f;
+    const float offset = r.offset.get(0, t, 0.0f) / 100.0f;
+    const float lo = std::min(start, end) + offset;
+    const float hi = std::max(start, end) + offset;
+    const int shape = std::clamp(r.shape, 0, 5);
+    float w = textanim::RangeWeight(shape, rank, count, lo, hi);
+    const float eHigh = std::clamp(r.easeHigh.get(0, t, 0.0f) / 100.0f, -1.0f, 1.0f);
+    const float eLow = std::clamp(r.easeLow.get(0, t, 0.0f) / 100.0f, -1.0f, 1.0f);
+    if (w > 0.0f && w < 1.0f) {
+        if (std::fabs(eLow) > 1e-4f) w = std::pow(w, 1.0f + 0.8f * eLow);
+        if (std::fabs(eHigh) > 1e-4f) w = 1.0f - std::pow(1.0f - w, 1.0f + 0.8f * eHigh);
+    }
+    return std::clamp(w, 0.0f, 1.0f);
+}
+
+std::vector<int> AnimatorUnits(const std::vector<Glyph>& glyphs, const std::string& shown, const textanim::Segments& seg, int basedOn, int* count) {
+    // basedOn: 0 = Characters, 1 = Characters Excluding Spaces, 2 = Words, 3 = Lines
+    std::vector<int> unit(glyphs.size(), -1);
+    for (size_t i = 0; i < glyphs.size(); i++) {
+        const int o = glyphs[i].offset;
+        if (basedOn == 3) {
+            unit[i] = glyphs[i].line;
+        } else if (o >= 0 && o < (int)seg.character.size()) {
+            if (basedOn == 2) {
+                unit[i] = seg.word[o];
+            } else if (basedOn == 1) {
+                if (seg.word[o] >= 0) unit[i] = seg.character[o];
+            } else {
+                unit[i] = seg.character[o];
+            }
+        }
+    }
+    std::vector<int> ids(unit);
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    if (!ids.empty() && ids.front() < 0) ids.erase(ids.begin());
+    for (int& u : unit) u = u < 0 ? -1 : (int)(std::lower_bound(ids.begin(), ids.end(), u) - ids.begin());
+    *count = (int)ids.size();
+    (void)shown;
+    return unit;
+}
+
+SkM44 BuildGlyph3D(const SkPoint& c, float ax, float ay, float az,
+                   float px, float py, float pz,
+                   float sx, float sy, float sz,
+                   float skewDeg, float skewAxisDeg,
+                   float rxDeg, float ryDeg, float rzDeg,
+                   bool perChar3d) {
+    SkM44 m;
+    m.postTranslate(-c.fX - ax, -c.fY - ay, -az);
+    if (std::fabs(skewDeg) > 1e-4f) {
+        const float k = std::tan(std::clamp(skewDeg, -85.0f, 85.0f) * 0.01745329252f);
+        SkM44 sk;
+        const float sa = skewAxisDeg * 0.01745329252f;
+        if (std::fabs(skewAxisDeg) > 1e-4f) sk.postRotate({0, 0, 1}, -sa);
+        SkMatrix sk2;
+        sk2.setSkew(k, 0);
+        sk.postConcat(SkM44(sk2));
+        if (std::fabs(skewAxisDeg) > 1e-4f) sk.postRotate({0, 0, 1}, sa);
+        m.postConcat(sk);
+    }
+    m.postScale(sx, sy, sz);
+    if (std::fabs(rzDeg) > 1e-4f) m.postRotate({0, 0, 1}, rzDeg * 0.01745329252f);
+    if (perChar3d || std::fabs(ryDeg) > 1e-4f) m.postRotate({0, 1, 0}, ryDeg * 0.01745329252f);
+    if (perChar3d || std::fabs(rxDeg) > 1e-4f) m.postRotate({1, 0, 0}, rxDeg * 0.01745329252f);
+    const float safePz = std::clamp(pz, -900.0f, 800.0f);
+    m.postTranslate(px, py, safePz);
+    if (perChar3d || std::fabs(rxDeg) > 1e-4f || std::fabs(ryDeg) > 1e-4f || std::fabs(pz) > 1e-4f) {
+        SkM44 persp;
+        persp.setRC(3, 2, -1.0f / 1200.0f);
+        m.postConcat(persp);
+    }
+    SkM44 out;
+    out.setTranslate(c.fX + ax, c.fY + ay, 0);
+    out.preConcat(m);
+    return out;
+}
+
+uint32_t Utf8At(const std::string& s, int offset) {
+    if (offset < 0 || offset >= (int)s.size()) return 0;
+    const unsigned char b = (unsigned char)s[offset];
+    if (b < 0x80) return b;
+    const int len = (b >> 5) == 6 ? 2 : (b >> 4) == 14 ? 3 : (b >> 3) == 30 ? 4 : 1;
+    if (offset + len > (int)s.size()) return b;
+    uint32_t c = b & (0x7F >> len);
+    for (int k = 1; k < len; k++) c = (c << 6) | ((unsigned char)s[offset + k] & 0x3F);
+    return c;
+}
+
+void ApplyTextAnimators(const Layer& l, float t, const std::string& shown, const textanim::Segments& seg, std::vector<Glyph>* glyphs) {
+    for (const TextAnimator& anim : l.textAnimators) {
+        int count = 0;
+        const std::vector<int> unit = AnimatorUnits(*glyphs, shown, seg, anim.range.basedOn, &count);
+        if (count <= 0) continue;
+        std::vector<int> rank(count);
+        if (anim.range.randomizeOrder) {
+            rank = textanim::ShuffledRanks(count, (float)anim.range.randomSeed);
+        } else {
+            for (int u = 0; u < count; u++) rank[u] = u;
+        }
+        std::vector<SkRect> box(count, SkRect::MakeEmpty());
+        std::vector<SkPoint> fallback(count);
+        for (size_t i = 0; i < glyphs->size(); i++) {
+            if (unit[i] < 0) continue;
+            box[unit[i]].join((*glyphs)[i].bounds);
+            fallback[unit[i]] = (*glyphs)[i].at;
+        }
+
+        const float ax = anim.value("anchorPoint", 0, t, 0.0f);
+        const float ay = anim.value("anchorPoint", 1, t, 0.0f);
+        const float az = anim.value("anchorPoint", 2, t, 0.0f);
+        const float px = anim.value("position", 0, t, 0.0f);
+        const float py = anim.value("position", 1, t, 0.0f);
+        const float pz = anim.value("position", 2, t, 0.0f);
+        const float sxVal = anim.value("scale", 0, t, 100.0f) / 100.0f;
+        const float syVal = anim.value("scale", 1, t, 100.0f) / 100.0f;
+        const float szVal = anim.value("scale", 2, t, 100.0f) / 100.0f;
+        const float skewVal = anim.value("skew", 0, t, 0.0f);
+        const float skewAxisVal = anim.value("skewAxis", 0, t, 0.0f);
+        const float rxVal = anim.value("rotation", 0, t, 0.0f);
+        const float ryVal = anim.value("rotation", 1, t, 0.0f);
+        const float rzVal = anim.value("rotation", 2, t, 0.0f);
+        const float opacityVal = std::clamp(anim.value("opacity", 0, t, 100.0f) / 100.0f, 0.0f, 1.0f);
+        const bool hasFill = anim.prop("fillColor") != nullptr;
+        const float fillBlend = std::clamp(anim.value("fillBlend", 0, t, 100.0f) / 100.0f, 0.0f, 1.0f);
+        SkColor4f fillCol = {1, 1, 1, 0};
+        if (hasFill) {
+            const Property* fp = anim.prop("fillColor");
+            fillCol = {fp->anim.get(1, t, 1), fp->anim.get(2, t, 1), fp->anim.get(3, t, 1), std::clamp(fp->anim.get(0, t, 1), 0.0f, 1.0f)};
+        }
+        const bool hasStroke = anim.prop("strokeColor") != nullptr || anim.prop("strokeWidth") != nullptr;
+        SkColor4f strokeCol = {0, 0, 0, 1};
+        if (const Property* sp = anim.prop("strokeColor")) {
+            strokeCol = {sp->anim.get(1, t, 0), sp->anim.get(2, t, 0), sp->anim.get(3, t, 0), std::clamp(sp->anim.get(0, t, 1), 0.0f, 1.0f)};
+        }
+        const float strokeW = std::max(0.0f, anim.value("strokeWidth", 0, t, 0.0f));
+        const float tracking = anim.value("tracking", 0, t, 0.0f);
+        const float charOff = anim.value("charOffset", 0, t, 0.0f);
+        const float blurX = std::max(0.0f, anim.value("blur", 0, t, 0.0f));
+        const float blurY = std::max(0.0f, anim.value("blur", 1, t, 0.0f));
+
+        const bool use3d = l.perChar3d || std::fabs(rxVal) > 1e-4f || std::fabs(ryVal) > 1e-4f ||
+                           std::fabs(pz) > 1e-4f || std::fabs(az) > 1e-4f || std::fabs(szVal - 1.0f) > 1e-4f;
+        const float midU = 0.5f * (float)(count - 1);
+
+        std::vector<float> weights(count, 0.0f);
+        std::vector<SkMatrix> m2d(count, SkMatrix::I());
+        std::vector<SkM44> m3d(count);
+        for (int u = 0; u < count; u++) {
+            const float w = AnimatorWeight(anim.range, t, rank[u], count);
+            weights[u] = w;
+            if (w <= 1e-4f) continue;
+            const SkPoint c = box[u].isEmpty() ? fallback[u] : box[u].center();
+            const float trackDx = ((float)u - midU) * tracking * w;
+            const float curPx = px * w + trackDx;
+            const float curPy = py * w;
+            const float curPz = pz * w;
+            const float curSx = 1.0f + (sxVal - 1.0f) * w;
+            const float curSy = 1.0f + (syVal - 1.0f) * w;
+            const float curSz = 1.0f + (szVal - 1.0f) * w;
+            if (use3d) {
+                m3d[u] = BuildGlyph3D(c, ax * w, ay * w, az * w, curPx, curPy, curPz,
+                                      curSx, curSy, curSz, skewVal * w, skewAxisVal,
+                                      rxVal * w, ryVal * w, rzVal * w, l.perChar3d);
+            } else {
+                SkMatrix m = SkMatrix::Translate(-c.fX - ax * w, -c.fY - ay * w);
+                if (std::fabs(skewVal * w) > 1e-4f) {
+                    const float k = std::tan(std::clamp(skewVal * w, -85.0f, 85.0f) * 0.01745329252f);
+                    if (std::fabs(skewAxisVal) > 1e-4f) m.postRotate(-skewAxisVal);
+                    m.postSkew(k, 0);
+                    if (std::fabs(skewAxisVal) > 1e-4f) m.postRotate(skewAxisVal);
+                }
+                m.postScale(curSx, curSy);
+                m.postRotate(rzVal * w);
+                m.postTranslate(c.fX + ax * w + curPx, c.fY + ay * w + curPy);
+                m2d[u] = m;
+            }
+        }
+        for (size_t i = 0; i < glyphs->size(); i++) {
+            const int u = unit[i];
+            if (u < 0) continue;
+            const float w = weights[u];
+            if (w <= 1e-4f) continue;
+            Glyph& g = (*glyphs)[i];
+            if (use3d) {
+                if (!g.has3d) {
+                    g.m44 = SkM44(g.matrix);
+                    g.has3d = true;
+                }
+                g.m44.postConcat(m3d[u]);
+            } else if (g.has3d) {
+                g.m44.postConcat(SkM44(m2d[u]));
+            } else {
+                g.matrix.postConcat(m2d[u]);
+            }
+            g.alpha *= (1.0f + (opacityVal - 1.0f) * w);
+            g.blurX = std::max(g.blurX, blurX * w * 0.5f);
+            g.blurY = std::max(g.blurY, blurY * w * 0.5f);
+            if (hasFill) {
+                SkColor4f tinted = fillCol;
+                tinted.fA *= fillBlend * w;
+                if (tinted.fA > 0.001f) g.tint = Blend(g.tint, tinted);
+            }
+            if (hasStroke && strokeW * w > 0.05f) {
+                g.strokeWidth = std::max(g.strokeWidth, strokeW * w);
+                g.strokeColor = strokeCol;
+            }
+            const int delta = (int)std::lround(charOff * w);
+            if (delta != 0 && g.part < 0) {
+                const uint32_t cp = Utf8At(shown, g.offset);
+                if (cp >= 33 && !textanim::Space(cp)) {
+                    uint32_t nextCp = cp;
+                    if (cp >= 33 && cp <= 126) {
+                        int shifted = ((int)cp - 33 + delta) % 94;
+                        if (shifted < 0) shifted += 94;
+                        nextCp = (uint32_t)(33 + shifted);
+                    } else {
+                        nextCp = (uint32_t)std::max(33, (int)cp + delta);
+                    }
+                    const SkGlyphID nid = g.font.unicharToGlyph((SkUnichar)nextCp);
+                    if (nid != 0) g.id = nid;
+                }
+            }
+        }
+    }
+}
+
 void Apply(const Layer& l, float t, float seconds, const std::string& shown, const textanim::Segments& seg, std::vector<Glyph>* glyphs) {
     const LayerEffect* blips = nullptr;
     for (const LayerEffect& e : l.effects) {
@@ -937,6 +1171,7 @@ void Apply(const Layer& l, float t, float seconds, const std::string& shown, con
             if (k.tint.fA > 0) g.tint = Blend(g.tint, k.tint);
         }
     }
+    if (!l.textAnimators.empty()) ApplyTextAnimators(l, t, shown, seg, glyphs);
 }
 
 const LayerEffect* PathEffect(const Layer& l) {
@@ -1200,10 +1435,31 @@ void DrawGlyphs(SkCanvas* canvas, const std::vector<Glyph>& glyphs, SkColor4f co
             paint.setColorFilter(plain);
         }
         paint.setAlphaf(std::min(g.alpha, 1.0f));
-        if (g.blur > 0.05f && colored) paint.setImageFilter(SkImageFilters::Blur(g.blur, g.blur, nullptr));
-        else if (g.blur > 0.05f) paint.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, g.blur));
+        const float bx = std::max(g.blur, g.blurX);
+        const float by = std::max(g.blur, g.blurY);
+        if (bx > 0.05f || by > 0.05f) {
+            paint.setImageFilter(SkImageFilters::Blur(bx, by, nullptr));
+        }
         canvas->save();
-        canvas->concat(g.matrix);
+        if (g.has3d) canvas->concat(g.m44);
+        else canvas->concat(g.matrix);
+        if (g.strokeWidth > 0.05f && !colored) {
+            SkPaint sp;
+            sp.setAntiAlias(true);
+            sp.setStyle(SkPaint::kStroke_Style);
+            sp.setStrokeWidth(g.strokeWidth);
+            sp.setStrokeJoin(SkPaint::kRound_Join);
+            sp.setColor4f({g.strokeColor.fR, g.strokeColor.fG, g.strokeColor.fB, g.strokeColor.fA * std::min(g.alpha, 1.0f)});
+            if (bx > 0.05f || by > 0.05f) sp.setImageFilter(SkImageFilters::Blur(bx, by, nullptr));
+            if (g.part >= 0) {
+                canvas->save();
+                canvas->translate(g.at.fX, g.at.fY);
+                canvas->drawPath(g.piece, sp);
+                canvas->restore();
+            } else {
+                canvas->drawGlyphs({&g.id, 1}, {&g.at, 1}, {0, 0}, g.font, sp);
+            }
+        }
         if (g.part >= 0) {
             canvas->translate(g.at.fX, g.at.fY);
             canvas->drawPath(g.piece, paint);
@@ -1219,7 +1475,7 @@ bool TextEffect(const std::string& id) {
     return std::any_of(std::begin(kTextIds), std::end(kTextIds), [&](const char* k) { return id == k; });
 }
 bool TextAnimated(const Layer& layer) {
-    return layer.text && std::any_of(layer.effects.begin(), layer.effects.end(), [](const LayerEffect& e) { return !e.hidden && TextEffect(e.id) && e.id != "absent.fontweight" && e.id != "absent.textspacing"; });
+    return layer.text && (!layer.textAnimators.empty() || std::any_of(layer.effects.begin(), layer.effects.end(), [](const LayerEffect& e) { return !e.hidden && TextEffect(e.id) && e.id != "absent.fontweight" && e.id != "absent.textspacing"; }));
 }
 SkPath TextGlyphPath(const Layer& layer, float t, int fps) {
     auto& text = *layer.text;

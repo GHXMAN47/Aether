@@ -1405,6 +1405,7 @@
     <string name="mask_cut_to_layer">Cut Selection to New Layer</string>
     <string name="layer_tool_edit_group">Edit Group</string>
     <string name="layer_tool_frame">Frame</string>
+    <string name="layer_tool_text_animator">Text Animator</string>
     <string name="layer_tool_ungroup">Ungroup</string>
     <string name="group_leave">Leave group</string>
     <string name="ungroup_loses_style">Ungrouping removes the group\'s own effects, speed, opacity and blending. Its layers keep their place and look.</string>
@@ -2191,6 +2192,7 @@
     <string name="edit_panel_fill_color">Fill &amp; Color</string>
     <string name="edit_panel_shape_options">Shape Options</string>
     <string name="edit_panel_edit_text">Edit Text</string>
+    <string name="edit_panel_text_animator">Text Animator</string>
     <string name="edit_panel_frame_shadow">Frame &amp; Shadow</string>
     <string name="edit_panel_opacity_blend">Opacity</string>
     <string name="edit_panel_effects">Effects</string>

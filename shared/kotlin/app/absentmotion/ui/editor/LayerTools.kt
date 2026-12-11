@@ -59,6 +59,7 @@ import app.absentmotion.model.FrameRef
 import app.absentmotion.model.formatFloats
 import app.absentmotion.model.shownFrame
 import app.absentmotion.model.speedable
+import app.absentmotion.model.textAnimators
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -287,6 +288,7 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
             } else null,
             if (still?.paintable == true) Tile(DrawOnLayer) { state.paintOnLayer() } else null,
             if (still != null && still.keyframedRefs().isNotEmpty()) Tile(LoopTool) { state.loopOpen = true } else null,
+            if (kind == "text") Tile(TextAnimatorTool, active = still.textAnimators.isNotEmpty()) { state.panel = EditorPanel.TextAnimator } else null,
         ) + rememberToolButtons(state, still).map { button -> Tile(Tool(0, button.icon, 19.4f, button.label), enabled = !button.busy, onClick = button.press) }
         if (side) (rows.flatten() + more).let { tiles -> sideColumns(tiles.size, LocalSideHeight.current).let { TileRows(tiles.chunked(it), it) } }
         else if (more.isEmpty()) TileRows(rows, null)
@@ -428,6 +430,7 @@ private val ReverseTool = Tool(R.string.speed_reverse, PanelIcons.Reverse, 19.4f
 private val ScreenshotTool = Tool(R.string.layer_tool_screenshot, PanelIcons.Screenshot, 19.4f)
 private val TexturesTool = Tool(R.string.model_textures, PanelIcons.Textures, 19.4f)
 private val PoseTool = Tool(R.string.model_pose, PanelIcons.Bone, 19.4f)
+private val TextAnimatorTool = Tool(R.string.layer_tool_text_animator, PanelIcons.Animate, 19.4f)
 
 @Composable
 private fun SmallTool(icon: ImageVector, description: String, modifier: Modifier, shape: RoundedCornerShape, enabled: Boolean = true, iconSize: Dp = 24.dp, onClick: () -> Unit = {}) {
@@ -483,6 +486,10 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
     val layer = selected
     if (panel == EditorPanel.Effects) {
         key(selected.id) { app.absentmotion.ui.editor.panels.EffectsPanel(state, modifier) }
+        return
+    }
+    if (panel == EditorPanel.TextAnimator) {
+        key(selected.id) { app.absentmotion.ui.editor.panels.TextAnimatorPanel(state, modifier) }
         return
     }
     if (panel == EditorPanel.Crop) {
@@ -568,7 +575,7 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
             EditorPanel.Frame -> app.absentmotion.ui.editor.panels.FramePanel(state, layer, Modifier.fillMaxSize())
             EditorPanel.Textures -> app.absentmotion.ui.editor.panels.TexturesPanel(state, layer, Modifier.fillMaxSize())
             EditorPanel.Pose -> app.absentmotion.ui.editor.panels.PosePanel(state, layer, Modifier.fillMaxSize())
-            EditorPanel.Tools, EditorPanel.EditText, EditorPanel.Effects, EditorPanel.Crop -> {}
+            EditorPanel.Tools, EditorPanel.EditText, EditorPanel.Effects, EditorPanel.Crop, EditorPanel.TextAnimator -> {}
         }
         Box(Modifier.width(2.px).fillMaxHeight().background(PanelDark))
         if (move) Box(Modifier.align(Alignment.CenterEnd).width(2.px).fillMaxHeight().background(PanelDark))

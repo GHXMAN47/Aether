@@ -110,6 +110,27 @@ struct LayerEffect {
     const Property* prop(const char* name) const;
 };
 
+struct TextAnimatorRange {
+    Anim start, end, offset, easeHigh, easeLow;
+    int basedOn = 0, shape = 0, randomSeed = 1;
+    bool randomizeOrder = false;
+};
+
+struct TextAnimator {
+    std::string name;
+    TextAnimatorRange range;
+    std::vector<Property> props;
+
+    const Property* prop(const char* name) const {
+        for (const auto& p : props) if (p.name == name) return &p;
+        return nullptr;
+    }
+    float value(const char* name, int i, float t, float fallback) const {
+        const Property* p = prop(name);
+        return p ? p->anim.get(i, t, fallback) : fallback;
+    }
+};
+
 struct FreehandStroke {
     int tool = 0;
     float width = 5, color[4] = {1, 1, 1, 1}, hardness = 1;
@@ -173,11 +194,12 @@ struct Layer {
     std::string mediaUri, mediaFillMode;
     MediaCrop mediaCrop;
     int startTime = 0, endTime = 0;
-    bool hidden = false, video = false, force3d = false, mixPieces = true, alight = false;
+    bool hidden = false, video = false, force3d = false, mixPieces = true, alight = false, perChar3d = false;
     Anim location, pivot, scale, rotation, skew, opacity, fillColor, tilt;
     std::vector<Property> props;
     std::shared_ptr<const LiveBoneDynamics> liveBones;
     std::vector<LayerEffect> effects;
+    std::vector<TextAnimator> textAnimators;
     Stroke stroke;
     std::shared_ptr<TextLayout> text;
     SkPath outline;
