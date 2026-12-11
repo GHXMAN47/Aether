@@ -246,7 +246,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         scope.launch {
             val raw = state.engine.auditShaders()
             val report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                buildNonRenderingEffectsReport(state.project.root, catalog, raw)
+                buildNonRenderingEffectsReport(state.project.node, catalog, raw)
             }
             copyText(report, R.string.effectbrowser_non_rendering_copied)
         }
