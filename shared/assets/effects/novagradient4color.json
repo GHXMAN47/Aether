@@ -1,0 +1,87 @@
+{
+ "id": "novagradient4color",
+ "name": "4-Color Gradient",
+ "category": "procedural",
+ "description": "Blends four colour points across the frame.",
+ "params": [
+  {
+   "id": "point1",
+   "label": "Ponto 1",
+   "type": "point",
+   "default": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "color1",
+   "label": "Cor 1",
+   "type": "color",
+   "default": "#FF6B6B"
+  },
+  {
+   "id": "point2",
+   "label": "Ponto 2",
+   "type": "point",
+   "default": [
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "color2",
+   "label": "Cor 2",
+   "type": "color",
+   "default": "#4ECDC4"
+  },
+  {
+   "id": "point3",
+   "label": "Ponto 3",
+   "type": "point",
+   "default": [
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "id": "color3",
+   "label": "Cor 3",
+   "type": "color",
+   "default": "#FFD93D"
+  },
+  {
+   "id": "point4",
+   "label": "Ponto 4",
+   "type": "point",
+   "default": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "color4",
+   "label": "Cor 4",
+   "type": "color",
+   "default": "#6C5CE7"
+  },
+  {
+   "id": "sharpness",
+   "label": "Nitidez da mistura",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "scatter",
+   "label": "Espalhamento",
+   "type": "float",
+   "default": 0.02,
+   "min": 0.0,
+   "max": 0.3,
+   "step": 0.005
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 point1;\nlayout(color) uniform half4 color1;\nuniform float2 point2;\nlayout(color) uniform half4 color2;\nuniform float2 point3;\nlayout(color) uniform half4 color3;\nuniform float2 point4;\nlayout(color) uniform half4 color4;\nuniform float sharpness;\nuniform float scatter;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash21(float2 p) {\n    p = fract(p * float2(127.1, 311.7));\n    p += dot(p, p + 34.23);\n    return fract(p.x * p.y);\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n    float2 uv = (coord / max(size, float2(1.0))) * float2((size.x / max(size.y, 1.0)), 1.0);\n\n    float2 p1 = point1 * float2((size.x / max(size.y, 1.0)), 1.0);\n    float2 p2 = point2 * float2((size.x / max(size.y, 1.0)), 1.0);\n    float2 p3 = point3 * float2((size.x / max(size.y, 1.0)), 1.0);\n    float2 p4 = point4 * float2((size.x / max(size.y, 1.0)), 1.0);\n\n    // A faixa 1..8 \u00e9 onde a transi\u00e7\u00e3o continua macia (n\u00e3o vira um recorte\n    // duro cedo demais), mas ainda d\u00e1 pra sentir cada ponto dominando perto\n    // de si quando `sharpness` sobe.\n    float power = mix(1.0, 8.0, sharpness);\n\n    float w1 = 1.0 / pow(max(distance(uv, p1), 0.0001), power);\n    float w2 = 1.0 / pow(max(distance(uv, p2), 0.0001), power);\n    float w3 = 1.0 / pow(max(distance(uv, p3), 0.0001), power);\n    float w4 = 1.0 / pow(max(distance(uv, p4), 0.0001), power);\n    float total = w1 + w2 + w3 + w4;\n\n    float3 mixed = (float3(color1.rgb) * w1 + float3(color2.rgb) * w2 + float3(color3.rgb) * w3 + float3(color4.rgb) * w4) / total;\n\n    // Mesmo espalhamento de `gradient-ramp.xml`: um ru\u00eddo min\u00fasculo antes de\n    // arredondar quebra o banding de 8 bits num degrad\u00ea suave.\n    if (scatter > 0.0) {\n        mixed += (hash21((coord / max(size, float2(1.0))) * size) - 0.5) * scatter;\n    }\n    mixed = clamp(mixed, 0.0, 1.0);\n\n    return _premul(float4(mixed, original.a));\n}"
+}

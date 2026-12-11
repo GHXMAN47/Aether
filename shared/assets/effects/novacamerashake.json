@@ -1,0 +1,63 @@
+{
+ "id": "novacamerashake",
+ "name": "Camera Shake",
+ "category": "distort",
+ "description": "Shakes the whole image in X, Y and rotation at chosen frequency.",
+ "params": [
+  {
+   "id": "amountX",
+   "label": "Amplitude X",
+   "type": "float",
+   "default": 0.01,
+   "min": 0.0,
+   "max": 0.15,
+   "step": 0.002
+  },
+  {
+   "id": "amountY",
+   "label": "Amplitude Y",
+   "type": "float",
+   "default": 0.01,
+   "min": 0.0,
+   "max": 0.15,
+   "step": 0.002
+  },
+  {
+   "id": "rotateAmount",
+   "label": "Amplitude de giro (\u00b0)",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 15.0,
+   "step": 0.2
+  },
+  {
+   "id": "frequency",
+   "label": "Frequ\u00eancia (Hz)",
+   "type": "float",
+   "default": 4.0,
+   "min": 0.5,
+   "max": 20.0,
+   "step": 0.1
+  },
+  {
+   "id": "roughness",
+   "label": "Aspereza",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.02
+  },
+  {
+   "id": "seed",
+   "label": "Semente",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 99.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amountX;\nuniform float amountY;\nuniform float rotateAmount;\nuniform float frequency;\nuniform float roughness;\nuniform float seed;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/**\n * Tremor em 1D: soma de 3 senos de frequ\u00eancias irracionalmente relacionadas,\n * mais uma componente r\u00e1pida pra aspereza. M\u00e9dia zero, amplitude ~1.\n */\nfloat tremor1D(float t, float faseInicial) {\n    float s = float(seed) * 0.37 + faseInicial;\n    float a = sin(t * 1.0 + s * 1.7);\n    float b = sin(t * 1.618 + s * 3.1) * 0.6;\n    float c = sin(t * 2.414 + s * 5.9) * 0.4;\n    float aspero = sin(t * 7.0 + s * 11.3) * roughness * 0.3;\n    return (a + b + c + aspero) / 2.3;   // normaliza aproximadamente a [-1, 1]\n}\n\nhalf4 main(float2 coord) {\n    float t = time * frequency;\n\n    // Transla\u00e7\u00e3o: X e Y com fases diferentes pra n\u00e3o casarem.\n    float2 translacao = float2(\n        tremor1D(t, 0.0) * amountX,\n        tremor1D(t, 13.7) * amountY\n    );\n\n    // Giro: \u00e2ngulo tremendo em volta do centro da tela.\n    float ang = radians(tremor1D(t, 7.3) * rotateAmount);\n    float cosA = cos(ang);\n    float sinA = sin(ang);\n\n    float2 centro = float2(0.5, 0.5);\n    float2 relativo = (coord / max(size, float2(1.0))) - centro;\n    float2 girado = float2(relativo.x * cosA - relativo.y * sinA,\n                       relativo.x * sinA + relativo.y * cosA);\n    float2 uv = girado + centro + translacao;\n\n    return _premul(_sample( uv));\n}"
+}

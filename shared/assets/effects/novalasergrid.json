@@ -1,0 +1,66 @@
+{
+ "id": "novalasergrid",
+ "name": "Laser Grid",
+ "category": "procedural",
+ "description": "Neon perspective grid running toward the horizon.",
+ "params": [
+  {
+   "id": "lineColor",
+   "label": "Cor da linha",
+   "type": "color",
+   "default": "#FF00FFFF"
+  },
+  {
+   "id": "skyColor",
+   "label": "Cor do c\u00e9u",
+   "type": "color",
+   "default": "#110022FF"
+  },
+  {
+   "id": "horizon",
+   "label": "Altura do horizonte",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.1,
+   "max": 0.9,
+   "step": 0.01
+  },
+  {
+   "id": "cameraHeight",
+   "label": "Altura da c\u00e2mera",
+   "type": "float",
+   "default": 0.4,
+   "min": 0.05,
+   "max": 2.0,
+   "step": 0.01
+  },
+  {
+   "id": "speed",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 8.0,
+   "step": 0.05
+  },
+  {
+   "id": "lineWidth",
+   "label": "Espessura da linha",
+   "type": "float",
+   "default": 0.06,
+   "min": 0.005,
+   "max": 0.3,
+   "step": 0.005
+  },
+  {
+   "id": "glow",
+   "label": "Halo",
+   "type": "float",
+   "default": 1.5,
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.05
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 lineColor;\nlayout(color) uniform half4 skyColor;\nuniform float horizon;\nuniform float cameraHeight;\nuniform float speed;\nuniform float lineWidth;\nuniform float glow;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/** Desenha uma linha fina em `t = fract(x)`: 1 na linha, 0 fora dela. */\nfloat linha(float x, float largura) {\n    float f = abs(fract(x) - 0.5) * 2.0;    // 0 no meio da c\u00e9lula, 1 na borda\n    return smoothstep(1.0 - largura, 1.0, f);\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n\n    // C\u00e9u: pintado uniformemente acima do horizonte.\n    if (uv.y < horizon) {\n        return _premul(float4(float3(skyColor.rgb), float(skyColor.a)));\n        return;\n    }\n\n    // Proje\u00e7\u00e3o: y sob o horizonte \u2192 z metros de dist\u00e2ncia.\n    float alturaNoChao = uv.y - horizon;\n    float z = cameraHeight / max(alturaNoChao, 1e-4);\n\n    // X escala com z (ponto de fuga no centro). O centro do ch\u00e3o fica em x=0.5.\n    float xDoChao = (uv.x - 0.5) * (size.x / max(size.y, 1.0)) * z;\n\n    // Linhas perpendiculares correndo pra c\u00e2mera.\n    float profundidade = z + time * speed;\n    float linhaPerp = linha(profundidade, lineWidth * 2.0);\n\n    // Linhas paralelas (x fixo no mundo).\n    float linhaPar = linha(xDoChao, lineWidth * 2.0);\n\n    float grade = max(linhaPerp, linhaPar);\n\n    // Halo: queda com a dist\u00e2ncia ao centro da linha (grosseiro mas vend\u00e1vel).\n    float halo = 0.0;\n    halo += exp(-abs(fract(profundidade) - 0.5) * 2.0 / max(lineWidth, 1e-4)) * glow * 0.5;\n    halo += exp(-abs(fract(xDoChao) - 0.5) * 2.0 / max(lineWidth, 1e-4)) * glow * 0.5;\n\n    // As linhas somem com a dist\u00e2ncia (fog).\n    float neblina = exp(-z * 0.08);\n    grade *= neblina;\n    halo *= neblina;\n\n    float3 cor = float3(skyColor.rgb) + float3(lineColor.rgb) * (grade + halo);\n    cor = clamp(cor, 0.0, 1.0);\n\n    return _premul(float4(cor, 1.0));\n}"
+}

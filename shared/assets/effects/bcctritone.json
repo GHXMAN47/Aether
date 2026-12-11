@@ -1,0 +1,45 @@
+{
+ "id": "bcctritone",
+ "name": "Tritone (BCC style)",
+ "category": "color",
+ "description": "Three colours for darks, mids and brights, with a movable midpoint.",
+ "params": [
+  {
+   "id": "darkColor",
+   "label": "Dark Color",
+   "type": "color",
+   "default": "#140A24"
+  },
+  {
+   "id": "midColor",
+   "label": "Midtone Color",
+   "type": "color",
+   "default": "#A85A3C"
+  },
+  {
+   "id": "brightColor",
+   "label": "Bright Color",
+   "type": "color",
+   "default": "#FFF1D8"
+  },
+  {
+   "id": "midPoint",
+   "label": "Midtone Point",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.05,
+   "max": 0.95,
+   "step": 0.01
+  },
+  {
+   "id": "lumaContrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 darkColor;\nlayout(color) uniform half4 midColor;\nlayout(color) uniform half4 brightColor;\nuniform float midPoint;\nuniform float lumaContrast;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 c = _sample( (coord / max(size, float2(1.0))));\n    // Como nos outros efeitos de cor do app, a cor chega reta (sem multiplicar pelo alfa).\n    float y = dot(c.rgb, float3(0.2126, 0.7152, 0.0722));\n    float k = 1.0 + clamp(lumaContrast, -100.0, 100.0) / 100.0;\n    y = clamp((y - 0.5) * k + 0.5, 0.0, 1.0);\n\n    float m = clamp(midPoint, 0.05, 0.95);\n    float3 pintada = y < m\n        ? mix(float3(darkColor.rgb), float3(midColor.rgb), y / m)\n        : mix(float3(midColor.rgb), float3(brightColor.rgb), (y - m) / (1.0 - m));\n\n    return _premul(float4(pintada, c.a));\n}"
+}

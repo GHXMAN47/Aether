@@ -1,0 +1,45 @@
+{
+ "id": "nvblurrrpulse",
+ "name": "Pulse (Blurrr)",
+ "category": "blur",
+ "description": "Zoom pulsing on the layer's time \u2014 steady beat.",
+ "params": [
+  {
+   "id": "amount",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 0.04,
+   "min": 0.0,
+   "max": 0.3,
+   "step": 0.01
+  },
+  {
+   "id": "rate",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.1,
+   "max": 12.0,
+   "step": 0.01
+  },
+  {
+   "id": "samples",
+   "label": "Amostras",
+   "type": "float",
+   "default": 14.0,
+   "min": 4.0,
+   "max": 32.0,
+   "step": 1.0
+  },
+  {
+   "id": "center",
+   "label": "Centro",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amount;\nuniform float rate;\nuniform float samples;\nuniform float2 center;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    int n = clamp(int(samples), 4, 32);\n    float pulso = 0.5 + 0.5 * sin(time * rate * 6.2831853);\n    float s = amount * pulso;\n    if (s <= 0.0) { return _premul(_sample( (coord / max(size, float2(1.0))))); return; }\n\n    float2 p = (coord / max(size, float2(1.0))) - center;\n    float4 soma = float4(0.0);\n    for (int i = 0; i <= 32; i++) {\n        if (i > n) break;\n        float t = float(i) / float(n);\n        float2 u = center + p * (1.0 - s * t);\n        soma += _sample( u);\n    }\n    return _premul(soma / float(n + 1));\n}"
+}

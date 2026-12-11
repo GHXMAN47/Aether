@@ -1,0 +1,45 @@
+{
+ "id": "bccbrightnesscontrast",
+ "name": "Brightness-Contrast (BCC style)",
+ "category": "color",
+ "description": "Brightness, contrast around an adjustable centre and gamma, on -100 to 100 scales.",
+ "params": [
+  {
+   "id": "bccBrightness",
+   "label": "Brightness",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "bccContrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 1.0
+  },
+  {
+   "id": "bccGamma",
+   "label": "Gamma",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "contrastCenter",
+   "label": "Contrast Center",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float bccBrightness;\nuniform float bccContrast;\nuniform float bccGamma;\nuniform float contrastCenter;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 c = _sample( (coord / max(size, float2(1.0))));\n    float3 rgb = c.rgb;\n\n    // Contraste: escala em torno do centro escolhido. -100 achata tudo no centro; +100 dobra.\n    float k = 1.0 + clamp(bccContrast, -100.0, 100.0) / 100.0;\n    rgb = (rgb - contrastCenter) * k + contrastCenter;\n\n    // Brilho: desloca por inteiro. \u00b1100 = \u00b1metade da escala.\n    rgb += clamp(bccBrightness, -100.0, 100.0) / 200.0;\n\n    // Gamma depois: 1 n\u00e3o muda nada; acima de 1 clareia os meios-tons.\n    rgb = pow(clamp(rgb, 0.0, 1.0), float3(1.0 / max(bccGamma, 0.1)));\n\n    return _premul(float4(clamp(rgb, 0.0, 1.0), c.a));\n}"
+}

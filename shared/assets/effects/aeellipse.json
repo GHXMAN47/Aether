@@ -1,0 +1,69 @@
+{
+ "id": "aeellipse",
+ "name": "Ellipse",
+ "category": "procedural",
+ "description": "AE's Ellipse: Rx x Ry ellipse with feather, Circle's sibling. EXACT.",
+ "params": [
+  {
+   "id": "ellipseColor",
+   "label": "ellipseColor",
+   "type": "color",
+   "default": "#ffffff"
+  },
+  {
+   "id": "radiusX",
+   "label": "Radius X (px)",
+   "type": "float",
+   "default": 120.0,
+   "min": 1.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "radiusY",
+   "label": "Radius Y (px)",
+   "type": "float",
+   "default": 80.0,
+   "min": 1.0,
+   "max": 500.0,
+   "step": 1.0
+  },
+  {
+   "id": "thickness",
+   "label": "Thickness (0=disc)",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 1.0
+  },
+  {
+   "id": "feather",
+   "label": "Feather (px)",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.0,
+   "max": 50.0,
+   "step": 1.0
+  },
+  {
+   "id": "centerX",
+   "label": "Center X",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "centerY",
+   "label": "Center Y",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 ellipseColor;\nuniform float radiusX;\nuniform float radiusY;\nuniform float thickness;\nuniform float feather;\nuniform float centerX;\nuniform float centerY;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float2 pxPos = (coord / max(size, float2(1.0))) * size;\n    float2 centroPx = float2(centerX, centerY) * size;\n    float2 d = pxPos - centroPx;\n    float2 R = float2(max(radiusX, 1.0), max(radiusY, 1.0));\n    float dist = length(d / R);\n    float f = max(feather, 0.0) / min(R.x, R.y);\n    float alfa;\n    if (thickness < 0.5) {\n        alfa = (f > 0.0) ? smoothstep(1.0 + f, 1.0 - f, dist) : step(dist, 1.0);\n    } else {\n        float rI = 1.0 - thickness / min(R.x, R.y);\n        float outer = (f > 0.0) ? smoothstep(1.0 + f, 1.0 - f, dist) : step(dist, 1.0);\n        float inner = (f > 0.0) ? smoothstep(rI + f, rI - f, dist) : step(dist, rI);\n        alfa = outer - inner;\n    }\n    return _premul(float4(mix(src.rgb, float3(ellipseColor.rgb), alfa), max(src.a, alfa)));\n}"
+}

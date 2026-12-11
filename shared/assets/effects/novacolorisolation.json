@@ -1,0 +1,51 @@
+{
+ "id": "novacolorisolation",
+ "name": "Color Isolation",
+ "category": "color",
+ "description": "Keeps the chosen hue vivid and desaturates the rest.",
+ "params": [
+  {
+   "id": "targetColor",
+   "label": "Cor a manter",
+   "type": "color",
+   "default": "#CC2222FF"
+  },
+  {
+   "id": "tolerance",
+   "label": "Toler\u00e2ncia (\u00b0)",
+   "type": "float",
+   "default": 30.0,
+   "min": 1.0,
+   "max": 180.0,
+   "step": 1.0
+  },
+  {
+   "id": "softness",
+   "label": "Suavidade (\u00b0)",
+   "type": "float",
+   "default": 20.0,
+   "min": 0.0,
+   "max": 90.0,
+   "step": 1.0
+  },
+  {
+   "id": "minSat",
+   "label": "M\u00ednimo de satura\u00e7\u00e3o",
+   "type": "float",
+   "default": 0.15,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "strength",
+   "label": "For\u00e7a",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 targetColor;\nuniform float tolerance;\nuniform float softness;\nuniform float minSat;\nuniform float strength;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n/** RGB \u2192 H em [0, 360). Retorna 0 para cinza (n\u00e3o aparece). */\nfloat matiz(float3 c) {\n    float mx = max(c.r, max(c.g, c.b));\n    float mn = min(c.r, min(c.g, c.b));\n    float delta = mx - mn;\n    if (delta < 1e-5) return 0.0;\n    float h;\n    if (mx == c.r)      h = mod((c.g - c.b) / delta, 6.0);\n    else if (mx == c.g) h = (c.b - c.r) / delta + 2.0;\n    else                h = (c.r - c.g) / delta + 4.0;\n    return h * 60.0;\n}\n\n/** RGB \u2192 S (do HSV): 0 = cinza, 1 = saturado. */\nfloat saturacao(float3 c) {\n    float mx = max(c.r, max(c.g, c.b));\n    float mn = min(c.r, min(c.g, c.b));\n    return mx < 1e-5 ? 0.0 : (mx - mn) / mx;\n}\n\n/** Lumin\u00e2ncia ITU-R BT.709 \u2014 o cinza perceptual. */\nfloat luma(float3 c) {\n    return dot(c, float3(0.2126, 0.7152, 0.0722));\n}\n\n/** Dist\u00e2ncia angular na roda de matiz: 170\u00b0\u2192190\u00b0 \u00e9 20\u00b0, n\u00e3o 340\u00b0. */\nfloat distanciaDeMatiz(float a, float b) {\n    float d = abs(a - b);\n    return min(d, 360.0 - d);\n}\n\nhalf4 main(float2 coord) {\n    float4 original = _sample( (coord / max(size, float2(1.0))));\n\n    float hDoPixel = matiz(original.rgb);\n    float hAlvo = matiz(float3(targetColor.rgb));\n    float d = distanciaDeMatiz(hDoPixel, hAlvo);\n\n    // Pixel dentro da toler\u00e2ncia = 1 (mant\u00e9m); fora = 0 (dessatura); zona = smoothstep.\n    float dentro = 1.0 - smoothstep(tolerance, tolerance + max(softness, 1e-4), d);\n\n    // Pixel pouco saturado (cinza quase) n\u00e3o se \"isola\" \u2014 vira cinza direto.\n    float temCor = smoothstep(minSat, minSat + 0.1, saturacao(original.rgb));\n    dentro *= temCor;\n\n    float3 cinza = float3(luma(original.rgb));\n    float3 pintado = mix(cinza, original.rgb, dentro);\n\n    float3 cor = mix(original.rgb, pintado, strength);\n\n    return _premul(float4(cor, original.a));\n}"
+}

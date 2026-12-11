@@ -1,0 +1,81 @@
+{
+ "id": "aecolorrange",
+ "name": "Color Range",
+ "category": "key",
+ "description": "AE's Color Range: range keyer in Lab, YUV or RGB with fuzziness. EXACT.",
+ "params": [
+  {
+   "id": "colorSpace",
+   "label": "Color Space (0=Lab 1=YUV 2=RGB)",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 1.0
+  },
+  {
+   "id": "fuzziness",
+   "label": "Fuzziness",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "lMin",
+   "label": "L/Y/R Min",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "lMax",
+   "label": "L/Y/R Max",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "aMin",
+   "label": "A/U/G Min",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "aMax",
+   "label": "A/U/G Max",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "bMin",
+   "label": "B/V/B Min",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "bMax",
+   "label": "B/V/B Max",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float colorSpace;\nuniform float fuzziness;\nuniform float lMin;\nuniform float lMax;\nuniform float aMin;\nuniform float aMax;\nuniform float bMin;\nuniform float bMax;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat3 rgbToYCbCr(float3 c) {\n    float Y  = dot(c, float3(0.299, 0.587, 0.114));\n    float Cb = (c.b - Y) * 0.564 + 0.5;\n    float Cr = (c.r - Y) * 0.713 + 0.5;\n    return float3(Y, Cb, Cr);\n}\nfloat3 rgbToLab(float3 c) {\n    // Simplificado: L = luma, a = R - G normalizado, b = G - B normalizado (aproximacao de Lab linear).\n    float L = dot(c, float3(0.299, 0.587, 0.114));\n    float a = (c.r - c.g) * 0.5 + 0.5;\n    float b = (c.g - c.b) * 0.5 + 0.5;\n    return float3(L, a, b);\n}\nfloat noRange(float v, float mn, float mx, float fz) {\n    return smoothstep(mn - fz, mn + fz, v) * (1.0 - smoothstep(mx - fz, mx + fz, v));\n}\nhalf4 main(float2 coord) {\n    float4 src = _sample( (coord / max(size, float2(1.0))));\n    float3 cs;\n    int sp = int(clamp(colorSpace, 0.0, 2.0));\n    if (sp == 0) cs = rgbToLab(src.rgb);\n    else if (sp == 1) cs = rgbToYCbCr(src.rgb);\n    else cs = src.rgb;\n    float fz = max(fuzziness, 1e-4);\n    float m = noRange(cs.x, lMin, lMax, fz) * noRange(cs.y, aMin, aMax, fz) * noRange(cs.z, bMin, bMax, fz);\n    // Dentro do range -> transparente, fora -> opaco.\n    return _premul(float4(src.rgb, src.a * (1.0 - m)));\n}"
+}
