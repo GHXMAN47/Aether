@@ -264,9 +264,6 @@ private fun EffectHeader(state: EditorState, index: Int, effect: XmlNode, defini
             Presence(presets) {
                 MenuPopup(DropOrRise, { presets = false }) {
                     val catalog by state.engine.effects.collectAsState()
-    val noOpIds by produceState(emptySet<String>(), layer.id, layer.effects.size) {
-        value = state.engine.getNoOpEffects().mapNotNull { it.substringBefore('|').takeIf(String::isNotEmpty) }.toSet()
-    }
                     val context = LocalContext.current
                     val presetFavourites = remember { PresetFavouriteStore.get(context) }
                     Column(Modifier.heightIn(max = 360.dp).deskVerticalScroll()) {
