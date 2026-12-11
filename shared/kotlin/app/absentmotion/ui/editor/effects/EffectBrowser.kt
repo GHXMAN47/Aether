@@ -1192,6 +1192,7 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
     val byId = catalog.definitions.associateBy { it.id }
     val layerIssues = mutableListOf<String>()
     val noOpLayerIssues = mutableListOf<String>()
+    val seenNoOp = mutableSetOf<String>()
     fun walkLayers(node: app.absentmotion.model.XmlNode) {
         val layerName = node["name"]?.ifBlank { node.name } ?: node.name
         for (child in node.children) {
@@ -1202,7 +1203,7 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
                 if (def == null || !def.available || err != null) {
                     val reason = err ?: def?.status?.ifBlank { "Shader compile failed" } ?: "Effect unavailable"
                     layerIssues += "${def?.name ?: id} ($id) | Layer: $layerName | Reason: $reason"
-                } else if (id in noOpById && child["hidden"] != "true" && seenNoOp.add(id to layerName)) {
+                } else if (id in noOpById && child["hidden"] != "true" && seenNoOp.add("$id\u0000$layerName")) {
                     noOpLayerIssues += "${def.name} ($id) | Layer: $layerName | Reason: ${noOpById[id]}"
                 }
             } else {
@@ -1210,7 +1211,6 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
             }
         }
     }
-    val seenNoOp = HashSet<Pair<String, String>>()
     walkLayers(root)
     return buildString {
         appendLine("=== NON-RENDERING EFFECTS REPORT ===")
