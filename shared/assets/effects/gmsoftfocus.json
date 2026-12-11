@@ -1,0 +1,8 @@
+{
+ "id": "gmsoftfocus",
+ "name": "Soft Focus",
+ "category": "blur",
+ "description": "A blurred copy screened back over the original. The dreamy, glowing portrait finish.",
+ "params": [],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float4 blur = float4(0.0);\n  for (int i = 0; i < 8; i++){\n    float ang = float(i) * 6.2831853 / float(8);\n    blur += _sample( uv + float2(cos(ang), sin(ang)) * radius);\n  }\n  blur /= float(8);\n  float ba = max(blur.a, 1e-4);\n  float3 bc = mix(blur.rgb / ba, float3(gmLum(blur.rgb / ba)), desat);\n  float sa = max(src.a, 1e-4);\n  float3 sc = src.rgb / sa;\n  float3 glow = float3(1.0) - (float3(1.0) - sc) * (float3(1.0) - bc * screenAmt * mixAmt);\n  float a = src.a;\n  return _premul(float4(clamp(glow, 0.0, 1.0) * a, a));\n}"
+}

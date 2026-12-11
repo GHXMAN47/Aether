@@ -1,0 +1,21 @@
+{
+ "id": "gmvaporwave",
+ "name": "Vaporwave",
+ "category": "distort",
+ "description": "Pink and cyan grade with a subtle horizon grid. The whole aesthetic in one effect.",
+ "params": [
+  {
+   "id": "colorA",
+   "label": "Pink",
+   "type": "color",
+   "default": "#FFFF4FD8"
+  },
+  {
+   "id": "colorB",
+   "label": "Cyan",
+   "type": "color",
+   "default": "#FF35E8FF"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 colorA;\nlayout(color) uniform half4 colorB;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n  float2 uv = (coord / max(size, float2(1.0)));\n  float4 src = _sample( uv);\n  float a = max(src.a, 1e-4);\n  float3 c = src.rgb / a;\n  float l = gmLum(c);\n  float3 grade = mix(float3(colorA.rgb), float3(colorB.rgb), l);\n  float3 col = mix(c, c * 0.4 + grade * 0.75, amount * mixAmt);\n  float g = abs(fract(uv.y * gridRows - time * 0.3) - 0.5);\n  float line = smoothstep(0.5, 0.46, g);\n  col += float3(colorB.rgb) * line * gridAmt * smoothstep(0.4, 1.0, uv.y);\n  return _premul(float4(clamp(col, 0.0, 1.0) * a, a));\n}"
+}
