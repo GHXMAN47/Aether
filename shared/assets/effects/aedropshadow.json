@@ -1,51 +1,51 @@
 {
- "id": "aedropshadow",
- "name": "Drop Shadow (AE)",
- "category": "drawing",
- "description": "Adds a soft offset drop shadow behind the layer alpha.",
- "params": [
-  {
-   "id": "shadowColor",
-   "label": "Shadow Color",
-   "type": "color",
-   "default": "#ff000000"
-  },
-  {
-   "id": "opacity",
-   "label": "Opacity",
-   "type": "float",
-   "default": 0.75,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 0.01
-  },
-  {
-   "id": "direction",
-   "label": "Direction",
-   "type": "angle",
-   "default": 135.0,
-   "min": -360.0,
-   "max": 360.0,
-   "step": 1.0
-  },
-  {
-   "id": "distance",
-   "label": "Distance",
-   "type": "float",
-   "default": 18.0,
-   "min": 0.0,
-   "max": 100.0,
-   "step": 0.5
-  },
-  {
-   "id": "softness",
-   "label": "Softness",
-   "type": "float",
-   "default": 12.0,
-   "min": 0.0,
-   "max": 60.0,
-   "step": 0.5
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 shadowColor;\nuniform float opacity;\nuniform float direction;\nuniform float distance;\nuniform float softness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float4 src = _sample(uv);\n    float rad = radians(direction);\n    float2 off = float2(cos(rad), sin(rad)) * distance / max(size, float2(1.0));\n    float2 px = (1.0 / max(size, float2(1.0))) * max(softness, 1.0) * 0.25;\n    float sh = 0.0;\n    float wsum = 0.0;\n    for (int y = -2; y <= 2; y++) {\n        for (int x = -2; x <= 2; x++) {\n            float w = exp(-0.35 * float(x * x + y * y));\n            sh += _sample(uv - off + float2(float(x), float(y)) * px).a * w;\n            wsum += w;\n        }\n    }\n    float sa = clamp((sh / max(wsum, 0.001)) * opacity, 0.0, 1.0);\n    float3 rgb = src.rgb * src.a + float3(shadowColor.rgb) * sa * (1.0 - src.a);\n    float a = src.a + sa * (1.0 - src.a);\n    return _premul(float4(a > 0.0001 ? rgb / a : float3(0.0), a));\n}\n"
+  "id": "aedropshadow",
+  "name": "Drop Shadow (AE)",
+  "category": "drawing",
+  "description": "Adds a soft offset drop shadow behind the layer alpha.",
+  "params": [
+    {
+      "id": "shadowColor",
+      "label": "Shadow Color",
+      "type": "color",
+      "default": "#ff000000"
+    },
+    {
+      "id": "opacity",
+      "label": "Opacity",
+      "type": "float",
+      "default": 0.75,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "direction",
+      "label": "Direction",
+      "type": "angle",
+      "default": 135.0,
+      "min": -360.0,
+      "max": 360.0,
+      "step": 1.0
+    },
+    {
+      "id": "shadowDistance",
+      "label": "Distance",
+      "type": "float",
+      "default": 18.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 0.5
+    },
+    {
+      "id": "softness",
+      "label": "Softness",
+      "type": "float",
+      "default": 12.0,
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.5
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 shadowColor;\nuniform float opacity;\nuniform float direction;\nuniform float shadowDistance;\nuniform float softness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float4 src = _sample(uv);\n    float rad = radians(direction);\n    float2 off = float2(cos(rad), sin(rad)) * shadowDistance / max(size, float2(1.0));\n    float2 px = (1.0 / max(size, float2(1.0))) * max(softness, 1.0) * 0.25;\n    float sh = 0.0;\n    float wsum = 0.0;\n    for (int y = -2; y <= 2; y++) {\n        for (int x = -2; x <= 2; x++) {\n            float w = exp(-0.35 * float(x * x + y * y));\n            sh += _sample(uv - off + float2(float(x), float(y)) * px).a * w;\n            wsum += w;\n        }\n    }\n    float sa = clamp((sh / max(wsum, 0.001)) * opacity, 0.0, 1.0);\n    float3 rgb = src.rgb * src.a + float3(shadowColor.rgb) * sa * (1.0 - src.a);\n    float a = src.a + sa * (1.0 - src.a);\n    return _premul(float4(a > 0.0001 ? rgb / a : float3(0.0), a));\n}\n"
 }

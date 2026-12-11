@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal val HomeProjectFileTypes = arrayOf("text/xml", "application/xml", "application/zip", "application/octet-stream")
+internal val HomeProjectFileTypes = arrayOf("text/xml", "application/xml", "application/zip", "application/octet-stream", "*/*")
 
 @Composable
 internal fun HomeImportRow(assets: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, onLink: (() -> Unit)? = null) {

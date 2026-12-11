@@ -3,6 +3,8 @@ package app.absentmotion.ui.home
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -13,6 +15,7 @@ import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.absentmotion.R
 import app.absentmotion.desk.DeskFiles
 import app.absentmotion.library.ProjectQrMaxSide
@@ -25,11 +28,28 @@ import java.util.Locale
 private val qrPictureExtensions = setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")
 
 @Composable
-internal fun ProjectQrPictureButtons(enabled: Boolean, onPicture: (Uri) -> Unit, onDevice: (() -> Unit)? = null) {
+internal fun ProjectQrPictureButtons(
+    enabled: Boolean,
+    onPicture: (Uri) -> Unit,
+    onDevice: (() -> Unit)? = null,
+    onNovaFile: ((Uri) -> Unit)? = null,
+) {
     val title = stringResource(R.string.project_link_qr_picture)
-    ProjectQrPictureButton(R.string.project_link_qr_picture, enabled) {
-        DeskFiles.chooseFiles(true, false, imageOnly = true, title = title, pictureExtensions = qrPictureExtensions)
-            .firstOrNull()?.let { onPicture(Uri.fromFile(it)) }
+    val novaTitle = stringResource(R.string.import_nova_file)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ProjectQrPictureButton(R.string.project_link_qr_picture, enabled) {
+            DeskFiles.chooseFiles(true, false, imageOnly = true, title = title, pictureExtensions = qrPictureExtensions)
+                .firstOrNull()?.let { onPicture(Uri.fromFile(it)) }
+        }
+        if (onDevice != null) {
+            ProjectQrPictureButton(R.string.send_from_device, enabled, onDevice)
+        }
+        if (onNovaFile != null) {
+            ProjectQrPictureButton(R.string.import_nova_file, enabled) {
+                DeskFiles.chooseFiles(false, false, title = novaTitle)
+                    .firstOrNull()?.let { onNovaFile(Uri.fromFile(it)) }
+            }
+        }
     }
 }
 

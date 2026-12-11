@@ -51,7 +51,7 @@ class DeskHomeImportTest {
         }
         val broken = temp.newFile("broken.xml").apply { writeText("<scene") }
 
-        onNodeWithText("Import project (XML, .absproj)").assertIsDisplayed()
+        onNodeWithText("Import project (XML, .absproj, .nova)").assertIsDisplayed()
         drop(listOf(element, broken, bundle))
         waitForPills(2)
         onNodeWithText("2 of 3 imported").assertIsDisplayed()

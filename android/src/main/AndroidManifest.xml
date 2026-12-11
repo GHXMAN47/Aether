@@ -130,6 +130,8 @@
                 <data android:pathPattern=".*\\..*\\.amproj" />
                 <data android:pathPattern=".*\\.fla" />
                 <data android:pathPattern=".*\\..*\\.fla" />
+                <data android:pathPattern=".*\\.nova" />
+                <data android:pathPattern=".*\\..*\\.nova" />
                 <data android:pathPattern=".*\\.xml" />
                 <data android:pathPattern=".*\\..*\\.xml" />
                 <data android:pathPattern=".*\\.abmfx" />

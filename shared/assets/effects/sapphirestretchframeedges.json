@@ -1,63 +1,63 @@
 {
- "id": "sapphirestretchframeedges",
- "name": "S_StretchFrameEdges",
- "category": "distort",
- "description": "Sapphire's Stretch Frame Edges: squeezes the middle and stretches the frame edges horizontally, as in After Effects.",
- "params": [
-  {
-   "id": "centerSqueeze",
-   "label": "Center Squeeze",
-   "type": "float",
-   "default": 1.333,
-   "min": 0.0,
-   "max": 2.0,
-   "step": 0.001
-  },
-  {
-   "id": "centerWidth",
-   "label": "Center Width",
-   "type": "float",
-   "default": 0.4,
-   "min": 0.0,
-   "max": 0.99,
-   "step": 0.01
-  },
-  {
-   "id": "borderWidth",
-   "label": "Border Width",
-   "type": "float",
-   "default": 0.0,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 0.01
-  },
-  {
-   "id": "shiftX",
-   "label": "Shift X",
-   "type": "float",
-   "default": 0.0,
-   "min": -1.0,
-   "max": 1.0,
-   "step": 0.01
-  },
-  {
-   "id": "smoothAmount",
-   "label": "Smooth",
-   "type": "float",
-   "default": 0.5,
-   "min": 0.0,
-   "max": 1.0,
-   "step": 0.01
-  },
-  {
-   "id": "wrap",
-   "label": "Wrap",
-   "type": "choice",
-   "default": 0,
-   "options": [
-    "Default"
-   ]
-  }
- ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float centerSqueeze;\nuniform float centerWidth;\nuniform float borderWidth;\nuniform float shiftX;\nuniform float smoothAmount;\nuniform float wrap;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\n// ---- a camada do AE no buffer --------------------------------------------------------------\nint2 gT;          // o buffer\nint2 gN;          // a camada do AE dentro dele, em px\nint2 gInicio;     // o canto da camada no buffer\n\nvoid preparar() {\n    gT = int2(size);\n    gN = gT;\n    gInicio = (gT - gN) / 2;\n}\n\n/** A coluna i da linha (px do buffer), com a folga do motor do Sapphire: No = transparente, Tile = a outra ponta,\n *  Reflect = a pr\u00f3pria borda. A cor \u00e9 a RETA (medido). */\nfloat4 coluna(int i, int linha) {\n    int n = gN.x;\n    if (i < 0 || i >= n) {\n        if (wrap == 0) return float4(0.0);\n        i = wrap == 1 ? (i < 0 ? n - 1 : 0) : (i < 0 ? 0 : n - 1);\n    }\n    return _sample((float2(int2(gInicio.x + i, linha)) + 0.5) / max(size, float2(1.0)));\n}\n\n/** envolve do motor: Tile leva a [0, n), Reflect a (0, n] espelhando; No deixa (e prende em \u22121..n). */\nfloat envolve(float f) {\n    float n = float(gN.x);\n    if (wrap == 0) return clamp(f, -1.0, n);\n    float m = mod(f, n);\n    if (wrap == 1) return m;\n    float per = _trunc(_trunc(f) / n);\n    bool impar = mod(abs(per), 2.0) == 1.0;\n    bool refl = f < 0.0 ? !impar : impar;\n    return refl ? n - m : m;\n}\n\n// PARAB_A/B/C da DLL: a par\u00e1bola por (x0, y0) e (x1, y1) com inclina\u00e7\u00e3o m em x1.\nfloat3 parabola(float x0, float y0, float x1, float y1, float m) {\n    float d2 = (x1 - x0) * (x1 - x0);\n    float a = (m * (x1 - x0) - (y1 - y0)) / d2;\n    float b = (m * (x0 * x0 - x1 * x1) + 2.0 * (x1 * (y1 - y0))) / d2;\n    float c = (m * (x0 * (x1 * x1) - x1 * (x0 * x0)) + ((x0 * x0) * y1 + (-2.0 * (x0 * (x1 * y1)) + (x1 * x1) * y0))) / d2;\n    return float3(a, b, c);\n}\n\nfloat origemX(float x) {\n    float d0 = borderWidth - 1.0, d1 = -centerWidth, d2 = centerWidth, d3 = 1.0 - borderWidth;\n    float s0 = -1.0 - shiftX;\n    float s1 = max(d1 * centerSqueeze, -0.99) - shiftX;\n    float s2 = min(d2 * centerSqueeze, 0.99) - shiftX;\n    float s3 = 1.0 - shiftX;\n    float m = (s2 - s1) / (d2 - d1);\n    if (x > d2) {\n        float lin = s2 + (s3 - s2) / (d3 - d2) * (x - d2);\n        float3 p = parabola(d3, s3, d2, s2, m);\n        return lin + (x * x * p.x + (x * p.y + p.z) - lin) * smoothAmount;\n    }\n    if (x > d1) return s1 + m * (x - d1);\n    float lin = s0 + (s1 - s0) / (d1 - d0) * (x - d0);\n    float3 p = parabola(d0, s0, d1, s1, m);\n    return lin + (x * x * p.x + (x * p.y + p.z) - lin) * smoothAmount;\n}\n\nfloat _trunc(float x) { return sign(x) * floor(abs(x)); }\nfloat3 _trunc(float3 x) { return sign(x) * floor(abs(x)); }\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    preparar();\n    int2 t = int2(min(floor((coord / max(size, float2(1.0))) * float2(gT)), float2(gT - int2(1))));\n    int2 q = t - gInicio;\n    bool fora = any(lessThan(q, int2(0))) || any(greaterThanEqual(q, gN));\n    if (fora) { _fragColor = _sample((float2(t) + 0.5) / max(size, float2(1.0))); return _premul(_fragColor); }\n\n    float W = float(gN.x);\n    float x = (float(q.x) + 0.5) * 2.0 / W - 1.0;\n    float fx = envolve((origemX(x) + 1.0) * 0.5 * W - 0.5);\n    // a bilinear do motor (s\u00f3 em x: o y n\u00e3o muda)\n    float i0 = floor(fx);\n    float tx = fx - i0;\n    float4 c = coluna(int(i0), t.y) * (1.0 - tx) + coluna(int(i0) + 1, t.y) * tx;\n    _fragColor = floor(clamp(c, 0.0, 1.0) * 255.0 + 0.5) / 255.0;\n    return _premul(_fragColor);\n}"
+  "id": "sapphirestretchframeedges",
+  "name": "S_StretchFrameEdges",
+  "category": "distort",
+  "description": "Sapphire's Stretch Frame Edges: squeezes the middle and stretches the frame edges horizontally, as in After Effects.",
+  "params": [
+    {
+      "id": "centerSqueeze",
+      "label": "Center Squeeze",
+      "type": "float",
+      "default": 1.333,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.001
+    },
+    {
+      "id": "centerWidth",
+      "label": "Center Width",
+      "type": "float",
+      "default": 0.4,
+      "min": 0.0,
+      "max": 0.99,
+      "step": 0.01
+    },
+    {
+      "id": "borderWidth",
+      "label": "Border Width",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "shiftX",
+      "label": "Shift X",
+      "type": "float",
+      "default": 0.0,
+      "min": -1.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "smoothAmount",
+      "label": "Smooth",
+      "type": "float",
+      "default": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "wrap",
+      "label": "Wrap",
+      "type": "choice",
+      "default": 0,
+      "options": [
+        "Default"
+      ]
+    }
+  ],
+  "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float centerSqueeze;\nuniform float centerWidth;\nuniform float borderWidth;\nuniform float shiftX;\nuniform float smoothAmount;\nuniform float wrap;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat _trunc(float x) { return x < 0.0 ? ceil(x) : floor(x); }\nfloat3 _trunc(float3 x) { return sign(x) * floor(abs(x)); }\n\n// ---- a camada do AE no buffer --------------------------------------------------------------\nint2 gT;          // o buffer\nint2 gN;          // a camada do AE dentro dele, em px\nint2 gInicio;     // o canto da camada no buffer\n\nvoid preparar() {\n    gT = int2(size);\n    gN = gT;\n    gInicio = (gT - gN) / 2;\n}\n\n/** A coluna i da linha (px do buffer), com a folga do motor do Sapphire: No = transparente, Tile = a outra ponta,\n *  Reflect = a própria borda. A cor é a RETA (medido). */\nfloat4 coluna(int i, int linha) {\n    int n = gN.x;\n    if (i < 0 || i >= n) {\n        if (wrap == 0) return float4(0.0);\n        i = wrap == 1 ? (i < 0 ? n - 1 : 0) : (i < 0 ? 0 : n - 1);\n    }\n    return _sample((float2(int2(gInicio.x + i, linha)) + 0.5) / max(size, float2(1.0)));\n}\n\n/** envolve do motor: Tile leva a [0, n), Reflect a (0, n] espelhando; No deixa (e prende em −1..n). */\nfloat envolve(float f) {\n    float n = float(gN.x);\n    if (wrap == 0) return clamp(f, -1.0, n);\n    float m = mod(f, n);\n    if (wrap == 1) return m;\n    float per = _trunc(_trunc(f) / n);\n    bool impar = mod(abs(per), 2.0) == 1.0;\n    bool refl = f < 0.0 ? !impar : impar;\n    return refl ? n - m : m;\n}\n\n// PARAB_A/B/C da DLL: a parábola por (x0, y0) e (x1, y1) com inclinação m em x1.\nfloat3 parabola(float x0, float y0, float x1, float y1, float m) {\n    float d2 = (x1 - x0) * (x1 - x0);\n    float a = (m * (x1 - x0) - (y1 - y0)) / d2;\n    float b = (m * (x0 * x0 - x1 * x1) + 2.0 * (x1 * (y1 - y0))) / d2;\n    float c = (m * (x0 * (x1 * x1) - x1 * (x0 * x0)) + ((x0 * x0) * y1 + (-2.0 * (x0 * (x1 * y1)) + (x1 * x1) * y0))) / d2;\n    return float3(a, b, c);\n}\n\nfloat origemX(float x) {\n    float d0 = borderWidth - 1.0, d1 = -centerWidth, d2 = centerWidth, d3 = 1.0 - borderWidth;\n    float s0 = -1.0 - shiftX;\n    float s1 = max(d1 * centerSqueeze, -0.99) - shiftX;\n    float s2 = min(d2 * centerSqueeze, 0.99) - shiftX;\n    float s3 = 1.0 - shiftX;\n    float m = (s2 - s1) / (d2 - d1);\n    if (x > d2) {\n        float lin = s2 + (s3 - s2) / (d3 - d2) * (x - d2);\n        float3 p = parabola(d3, s3, d2, s2, m);\n        return lin + (x * x * p.x + (x * p.y + p.z) - lin) * smoothAmount;\n    }\n    if (x > d1) return s1 + m * (x - d1);\n    float lin = s0 + (s1 - s0) / (d1 - d0) * (x - d0);\n    float3 p = parabola(d0, s0, d1, s1, m);\n    return lin + (x * x * p.x + (x * p.y + p.z) - lin) * smoothAmount;\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    preparar();\n    int2 t = int2(min(floor((coord / max(size, float2(1.0))) * float2(gT)), float2(gT - int2(1))));\n    int2 q = t - gInicio;\n    bool fora = any(lessThan(q, int2(0))) || any(greaterThanEqual(q, gN));\n    if (fora) { _fragColor = _sample((float2(t) + 0.5) / max(size, float2(1.0))); return _premul(_fragColor); }\n\n    float W = float(gN.x);\n    float x = (float(q.x) + 0.5) * 2.0 / W - 1.0;\n    float fx = envolve((origemX(x) + 1.0) * 0.5 * W - 0.5);\n    // a bilinear do motor (só em x: o y não muda)\n    float i0 = floor(fx);\n    float tx = fx - i0;\n    float4 c = coluna(int(i0), t.y) * (1.0 - tx) + coluna(int(i0) + 1, t.y) * tx;\n    _fragColor = floor(clamp(c, 0.0, 1.0) * 255.0 + 0.5) / 255.0;\n    return _premul(_fragColor);\n}"
 }

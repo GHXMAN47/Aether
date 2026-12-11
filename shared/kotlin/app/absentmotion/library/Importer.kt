@@ -119,6 +119,15 @@ class Importer(
         else {
             if (isModel(head)) throw ImportFailed(txt(R.string.library_err_is_model))
             val start = head.toString(Charsets.UTF_8).removePrefix("\uFEFF").trimStart()
+            if (start.startsWith("{")) {
+                val text = stream().use { readText(it, MaxXml) }.removePrefix("\uFEFF")
+                if (!isNovaJson(text)) throw ImportFailed(txt(R.string.library_err_unsupported_type))
+                val node = try { parseNovaJson(text, canRun) } catch (e: Exception) {
+                    throw ImportFailed(txt(R.string.library_err_malformed_package, e.message.toString()))
+                }
+                checkScene(node)?.let { throw ImportFailed(it) }
+                return listOf(add(store.newId(), node, emptyMap()))
+            }
             if (start.isNotEmpty() && !start.startsWith("<") && !start.startsWith("PROXY-CS5")) throw ImportFailed(txt(R.string.library_err_unsupported_type))
             val own = OwnMark in start
             val text = stream().use { readText(it, if (own) OwnXml else MaxXml) }.removePrefix("\uFEFF")
@@ -173,7 +182,15 @@ class Importer(
             }
             if (sigs == null && links == null) {
                 if (files.any { leaf(it) == "DOMDocument.xml" }) return fromFla(open, files)
-                if (files.none { it.endsWith(".xml", ignoreCase = true) }) throw ImportFailed(txt(R.string.library_err_missing_manifest))
+                if (files.none { it.endsWith(".xml", ignoreCase = true) }) {
+                    val novaCandidates = files.filter {
+                        val name = leaf(it)?.lowercase(Locale.ROOT) ?: ""
+                        name in setOf("projeto.json", "project.json", "projeto.nova", "project.nova") ||
+                            name.endsWith(".json") || name.endsWith(".novatemplate")
+                    }
+                    if (novaCandidates.isNotEmpty()) return fromNovaPackage(open, novaCandidates.toSet())
+                    throw ImportFailed(txt(R.string.library_err_missing_manifest))
+                }
                 bare = true
             }
             val declaredProject = projectEntry?.let { find(it, files) ?: throw ImportFailed(txt(R.string.library_err_package_project_missing)) }
@@ -315,10 +332,57 @@ class Importer(
         }
     }
 
+    private fun fromNovaPackage(open: () -> InputStream, projectCandidates: Set<String>): List<ImportReport> {
+        val id = store.newId()
+        val dir = store.mediaDir(id)
+        val marker = File(dir, ImportMarker)
+        val unpacked = HashMap<String, String>()
+        val byLeaf = HashMap<String, String>()
+        var projectJson: String? = null
+        var left = limits.unpacked
+        val names = hashSetOf(ImportMarker)
+        fun unique(name: String) = (sequenceOf(name) + generateSequence(2) { it + 1 }.map { "${it}_$name" }).first { names.add(it.lowercase(Locale.ROOT)) }
+        try {
+            marker.parentFile?.mkdirs()
+            marker.createNewFile()
+            eachEntry(open, limits) { name, input ->
+                if (name in projectCandidates && projectJson == null) {
+                    val text = readText(input, MaxXml)
+                    if (isNovaJson(text)) {
+                        projectJson = text
+                        return@eachEntry
+                    }
+                }
+                val fileName = leaf(name) ?: return@eachEntry
+                val target = File(dir, unique(portable(fileName)))
+                left -= copy(input, target, left)
+                val uri = target.toURI().toString()
+                unpacked[name] = uri
+                byLeaf.putIfAbsent(fileName, uri)
+            }
+            val json = projectJson ?: throw ImportFailed(txt(R.string.library_err_no_project))
+            val node = parseNovaJson(json, canRun) { ref ->
+                val norm = entryPath(ref)
+                unpacked[norm] ?: leaf(norm)?.let { byLeaf[it] }
+            }
+            checkScene(node)?.let { throw ImportFailed(it) }
+            val report = add(id, node, emptyMap())
+            marker.delete()
+            dir.delete()
+            return listOf(report)
+        } catch (t: Throwable) {
+            dir.deleteRecursively()
+            store.delete(id)
+            if (t is IOException || t is org.json.JSONException) throw ImportFailed(txt(R.string.library_err_malformed_package, t.message.toString()))
+            throw t
+        }
+    }
+
     private fun check(text: String, own: Boolean = false): XmlNode {
         val root = try { XmlNode.parse(text.removePrefix("\uFEFF"), if (own) XmlNode.PROJECT_NODES else XmlNode.IMPORT_NODES) } catch (e: Exception) { throw ImportFailed(txt(R.string.library_err_malformed_xml, e.message.toString())) }
-        checkScene(root)?.let { throw ImportFailed(it) }
-        return root
+        val mapped = if (own) root else mapNovaEffectsInScene(root, canRun)
+        checkScene(mapped)?.let { throw ImportFailed(it) }
+        return mapped
     }
 
     private fun add(id: String, root: XmlNode, moved: Map<String, String>, sections: List<Pair<UiText, List<UiText>>> = emptyList()): ImportReport {

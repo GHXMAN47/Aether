@@ -1,0 +1,36 @@
+{
+ "id": "novatextexplosion",
+ "name": "Text Explosion (Nova)",
+ "category": "text",
+ "description": "Breaks text or layer content into cells that explode outward from the center over time.",
+ "params": [
+  {
+   "id": "cellSize",
+   "label": "Particle Size",
+   "type": "float",
+   "default": 40.0,
+   "min": 8.0,
+   "max": 160.0,
+   "step": 1.0
+  },
+  {
+   "id": "progress",
+   "label": "Progress",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.005
+  },
+  {
+   "id": "center",
+   "label": "Center",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float cellSize;\nuniform float progress;\nuniform float2 center;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat h12(float2 p) {\n    return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float2 cell = floor(uv * cellSize);\n    float2 cellUv = (cell + 0.5) / cellSize;\n    float2 dir = normalize(cellUv - center + float2(1e-5));\n    float seed = h12(cell);\n    float speed = mix(0.2, 1.0, seed);\n    float2 drift = -dir * progress * speed;\n    float2 sampleCenter = cellUv + drift;\n    float2 cellOff = (fract(uv * cellSize) - 0.5) / cellSize;\n    float2 sampleUv = sampleCenter + cellOff;\n    if (sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0) {\n        return half4(0.0);\n    }\n    float4 c = _sample(sampleUv);\n    float alpha = c.a * (1.0 - smoothstep(0.7, 1.0, progress));\n    return _premul(float4(c.rgb * alpha, alpha));\n}\n"
+}

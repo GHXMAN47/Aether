@@ -230,7 +230,34 @@ internal fun ProjectLinkDialog(onDismiss: () -> Unit, initialValue: String = "",
                 if (busy || lookingUp) {
                     LinearProgressIndicator(Modifier.fillMaxWidth(), color = Am.Navy, trackColor = Am.HomeBg)
                 }
-                ProjectQrPictureButtons(!busy, scan, onDevice = { close(); DeviceSend.scan(context, null) })
+                ProjectQrPictureButtons(
+                    !busy,
+                    scan,
+                    onDevice = { close(); DeviceSend.scan(context, null) },
+                    onNovaFile = { uri ->
+                        if (!scanning && importJob == null) {
+                            failure = null
+                            failures = emptyList()
+                            importJob = scope.launch {
+                                try {
+                                    onImport(uri, false)
+                                    onDismiss()
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    failure = when (e) {
+                                        is ImportFailed -> e.text.resolve(context)
+                                        is ProjectLinkImportFailure -> e.detail
+                                        is MobileDataRefused -> context.getString(R.string.mobile_data_refused)
+                                        else -> context.getString(R.string.community_download_failed)
+                                    }
+                                } finally {
+                                    importJob = null
+                                }
+                            }
+                        }
+                    },
+                )
                 if (failures.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.project_link_qr_failed), color = Am.Navy, fontWeight = FontWeight.SemiBold)

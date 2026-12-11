@@ -17,15 +17,28 @@ import app.absentmotion.platform.Context
 import app.absentmotion.platform.rememberLauncherForActivityResult
 
 @Composable
-internal fun ProjectQrPictureButtons(enabled: Boolean, onPicture: (Uri) -> Unit, onDevice: (() -> Unit)? = null) {
+internal fun ProjectQrPictureButtons(
+    enabled: Boolean,
+    onPicture: (Uri) -> Unit,
+    onDevice: (() -> Unit)? = null,
+    onNovaFile: ((Uri) -> Unit)? = null,
+) {
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(onPicture) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onPicture) }
+    val novaFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onNovaFile?.invoke(uri)
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ProjectQrPictureButton(R.string.project_link_qr_gallery, enabled) {
             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         ProjectQrPictureButton(R.string.project_link_qr_files, enabled) { files.launch(arrayOf("image/*")) }
         if (onDevice != null) ProjectQrPictureButton(R.string.send_from_device, enabled, onDevice)
+        if (onNovaFile != null) {
+            ProjectQrPictureButton(R.string.import_nova_file, enabled) {
+                novaFiles.launch(arrayOf("application/octet-stream", "application/zip", "text/xml", "application/xml", "*/*"))
+            }
+        }
     }
 }
 

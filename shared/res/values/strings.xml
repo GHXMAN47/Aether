@@ -527,7 +527,7 @@
     <string name="library_font_black">Black</string>
     <string name="home_create_project_failed">Could not create the project. Free some storage space.</string>
     <string name="home_import_failed">Import Failed\n%1$s</string>
-    <string name="home_import_project_row">Import project (XML, .absproj)</string>
+    <string name="home_import_project_row">Import project (XML, .absproj, .nova)</string>
     <string name="home_import_link_row">Import link or QR code</string>
     <string name="home_import_asset_row">Import asset (XML, .absproj)</string>
     <string name="home_import_pill_one">Imported %1$s</string>
@@ -3150,6 +3150,7 @@
     <string name="send_to_phone">Send to phone</string>
     <string name="send_receive_from_phone">Receive from phone</string>
     <string name="send_from_device">From another device</string>
+    <string name="import_nova_file">Import .nova file</string>
     <string name="send_receive">Receive</string>
     <string name="send_send">Send</string>
     <string name="send_scan_title">Scan the code</string>

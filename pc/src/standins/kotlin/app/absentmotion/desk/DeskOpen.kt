@@ -9,7 +9,7 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentLinkedQueue
 
 object DeskOpen {
-    val projectExtensions = setOf("absproj", "amproj", "xml", "fla", "xfl")
+    val projectExtensions = setOf("absproj", "amproj", "nova", "xml", "fla", "xfl")
     val arrived = globalState { mutableIntStateOf(0) }
     val raised = globalState { mutableIntStateOf(0) }
     private val queue = ConcurrentLinkedQueue<File>()
