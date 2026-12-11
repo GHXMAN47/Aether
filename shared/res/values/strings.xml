@@ -3388,6 +3388,12 @@
     <string name="effectbrowser_more_options">More options</string>
     <string name="effectbrowser_copy_shader_audit">Copy Shader Audit</string>
     <string name="effectbrowser_copy_missing_thumbs">Copy Missing Thumbnails List</string>
+    <string name="effectbrowser_copy_non_rendering">Copy Non-Rendering Effects</string>
     <string name="effectbrowser_shader_audit_copied">Copied shader &amp; thumbnail audit</string>
     <string name="effectbrowser_missing_thumbs_copied">Copied missing thumbnails list</string>
+    <string name="effectbrowser_non_rendering_copied">Non-rendering effects report copied</string>
+    <string name="effect_status_compile_failed">Shader compile failed</string>
+    <string name="effect_status_unavailable">Effect unavailable</string>
+    <string name="import_copy_missing">Copy Missing</string>
+    <string name="import_missing_copied">Missing effects copied</string>
 </resources>

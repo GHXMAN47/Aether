@@ -603,6 +603,26 @@ private fun ProjectsPane(
 
 @Composable
 internal fun ImportDialog(reports: List<ImportReport>, onDismiss: () -> Unit, onOpen: () -> Unit) {
+    val hasIssues = reports.any { it.sections.isNotEmpty() }
+    val copyText = if (hasIssues) buildString {
+        for (report in reports) {
+            if (reports.size > 1) appendLine("=== ${report.title} ===")
+            for ((heading, lines) in report.sections) {
+                appendLine(heading.text())
+                for (line in lines) appendLine("• ${line.text()}")
+                appendLine()
+            }
+        }
+    }.trim() else ""
+    @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val context = LocalContext.current
+    val copiedToast = stringResource(R.string.import_missing_copied)
+    val onCopy: (() -> Unit)? = if (hasIssues) {
+        {
+            clipboard.setText(androidx.compose.ui.text.AnnotatedString(copyText))
+            app.absentmotion.platform.Toast.makeText(context, copiedToast, app.absentmotion.platform.Toast.LENGTH_SHORT).show()
+        }
+    } else null
     if (adaptiveWindowIsWide()) {
         Dialog(onDismiss, sheetDialogProperties()) {
             AdaptiveWindow(1000.dp, 620.dp) {
@@ -611,7 +631,7 @@ internal fun ImportDialog(reports: List<ImportReport>, onDismiss: () -> Unit, on
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
                         ImportReports(reports)
                     }
-                    ImportButtons(onDismiss, onOpen)
+                    ImportButtons(onDismiss, onOpen, onCopy)
                 }
             }
         }
@@ -625,7 +645,7 @@ internal fun ImportDialog(reports: List<ImportReport>, onDismiss: () -> Unit, on
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     ImportReports(reports)
                 }
-                ImportButtons(onDismiss, onOpen)
+                ImportButtons(onDismiss, onOpen, onCopy)
             }
         },
         confirmButton = {},
@@ -634,8 +654,9 @@ internal fun ImportDialog(reports: List<ImportReport>, onDismiss: () -> Unit, on
 }
 
 @Composable
-private fun ImportButtons(onDismiss: () -> Unit, onOpen: () -> Unit) {
+private fun ImportButtons(onDismiss: () -> Unit, onOpen: () -> Unit, onCopy: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (onCopy != null) BigButton(stringResource(R.string.import_copy_missing), Modifier.weight(1f).fillMaxHeight(), primary = false, onClick = onCopy)
         BigButton(stringResource(R.string.ok), Modifier.weight(1f).fillMaxHeight(), primary = false, onClick = onDismiss)
         BigButton(stringResource(R.string.open), Modifier.weight(1f).fillMaxHeight(), onClick = onOpen)
     }

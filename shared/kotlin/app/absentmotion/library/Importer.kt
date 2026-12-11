@@ -360,6 +360,11 @@ class Importer(
                 unpacked[name] = uri
                 byLeaf.putIfAbsent(fileName, uri)
                 byLeaf.putIfAbsent(fileName.lowercase(Locale.ROOT), uri)
+                val stripped = fileName.replaceFirst(Regex("^\\d+-"), "")
+                if (stripped != fileName) {
+                    byLeaf.putIfAbsent(stripped, uri)
+                    byLeaf.putIfAbsent(stripped.lowercase(Locale.ROOT), uri)
+                }
             }
             val json = projectJson ?: throw ImportFailed(txt(R.string.library_err_no_project))
             val node = parseNovaJson(json, canRun) { ref ->
@@ -416,11 +421,24 @@ class Importer(
         val unknown = sortedSetOf<String>()
         scene.node.children.filter { it.name !in Scene.LAYER_TAGS && it.name != "media" && it.name != "bookmark" }.forEach { unknown += "<${it.name}>" }
         for (layer in layers) for (attr in layer.attrs.keys - KnownAttributes) unknown += "${layer.name} $attr"
-        val effects = layers.flatMap { l -> l.children.filter { it.name == "effect" }.mapNotNull { it["id"] }.distinct() }
-            .groupingBy { it }.eachCount().filterKeys { id ->
-                !canRun(id) && !(id.startsWith(AddedEffectPrefix) && addedEffectKey.matches(id.removePrefix(AddedEffectPrefix)))
+        val effectsById = linkedMapOf<String, MutableList<String>>()
+        for (layer in layers) {
+            val layerName = layer["label"]?.ifBlank { layer.name } ?: layer.name
+            for (eff in layer.children) {
+                if (eff.name != "effect") continue
+                val id = eff["id"] ?: continue
+                if (!canRun(id) && !(id.startsWith(AddedEffectPrefix) && addedEffectKey.matches(id.removePrefix(AddedEffectPrefix)))) {
+                    effectsById.getOrPut(id) { mutableListOf() }.add(layerName)
+                }
             }
-            .map { (id, n) -> UiText.plural(R.plurals.library_report_effect_layers, n, id.substringAfterLast('.'), n.toString()) }
+        }
+        val effects = effectsById.map { (id, layerNames) ->
+            val distinctLayers = layerNames.distinct()
+            val preview = distinctLayers.take(3).joinToString(", ") + if (distinctLayers.size > 3) ", ..." else ""
+            val shortId = id.substringAfterLast('.')
+            val readable = resolveNovaEffectName(id)
+            reportText("$readable [$shortId] — ${distinctLayers.size} layer${if (distinctLayers.size == 1) "" else "s"} ($preview)")
+        }
         val fonts = layers.filter { it.name == "text" }.mapNotNull { it["font"] }.filter { it.startsWith("imported") && !hasFont(it) }
             .map { FontName.parse(it).family }.distinct()
         val names = missing.map { uri -> scene.media(uri)?.filename?.takeIf { it.isNotEmpty() } ?: uri.substringAfterLast('/') }

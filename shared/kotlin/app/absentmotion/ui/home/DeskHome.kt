@@ -551,6 +551,20 @@ internal fun DeskConfirm(title: String, name: String?, body: String?, confirm: S
 
 @Composable
 private fun DeskImportReport(reports: List<ImportReport>, onDismiss: () -> Unit, onOpen: () -> Unit) {
+    val hasIssues = reports.any { it.sections.isNotEmpty() }
+    val copyText = if (hasIssues) buildString {
+        for (report in reports) {
+            if (reports.size > 1) appendLine("=== ${report.title} ===")
+            for ((heading, lines) in report.sections) {
+                appendLine(heading.text())
+                for (line in lines) appendLine("• ${line.text()}")
+                appendLine()
+            }
+        }
+    }.trim() else ""
+    @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val copiedToast = stringResource(R.string.import_missing_copied)
     DeskModal(onDismiss, onEnter = onOpen) {
         DeskDialogHeader(stringResource(R.string.import_complete), onDismiss)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -565,6 +579,12 @@ private fun DeskImportReport(reports: List<ImportReport>, onDismiss: () -> Unit,
         }
         DeskDivider()
         Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp, Alignment.End)) {
+            if (hasIssues) {
+                DeskButton(stringResource(R.string.import_copy_missing), {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(copyText))
+                    app.absentmotion.platform.Toast.makeText(context, copiedToast, app.absentmotion.platform.Toast.LENGTH_SHORT).show()
+                }, minWidth = 110.dp)
+            }
             DeskButton(stringResource(R.string.ok), onDismiss, minWidth = 92.dp)
             DeskButton(stringResource(R.string.open), onOpen, primary = true, minWidth = 92.dp)
         }

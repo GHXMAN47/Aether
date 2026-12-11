@@ -216,6 +216,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val copyAuditLabel = stringResource(R.string.effectbrowser_copy_shader_audit)
     val copyMissingThumbsLabel = stringResource(R.string.effectbrowser_copy_missing_thumbs)
+    val copyNonRenderingLabel = stringResource(R.string.effectbrowser_copy_non_rendering)
     val moreOptionsLabel = stringResource(R.string.effectbrowser_more_options)
     fun copyText(text: String, toastRes: Int) {
         clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
@@ -238,6 +239,16 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                 buildMissingThumbnailsReport(catalog)
             }
             copyText(report, R.string.effectbrowser_missing_thumbs_copied)
+        }
+    }
+    fun copyNonRenderingEffects() {
+        moreMenu = false
+        scope.launch {
+            val raw = state.engine.auditShaders()
+            val report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                buildNonRenderingEffectsReport(state.project.root, catalog, raw)
+            }
+            copyText(report, R.string.effectbrowser_non_rendering_copied)
         }
     }
     val definitions = catalog.definitions
@@ -453,6 +464,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                         MenuPopup(DropOrRise, { moreMenu = false }, TransformOrigin(1f, 0f), fit = true) {
                             MenuRow(copyAuditLabel) { copyShaderAudit() }
                             MenuRow(copyMissingThumbsLabel) { copyMissingThumbnails() }
+                            MenuRow(copyNonRenderingLabel) { copyNonRenderingEffects() }
                         }
                     }
                 }
@@ -496,6 +508,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                         MenuPopup(DropOrRise, { moreMenu = false }, TransformOrigin(1f, 0f), fit = true) {
                             MenuRow(copyAuditLabel) { copyShaderAudit() }
                             MenuRow(copyMissingThumbsLabel) { copyMissingThumbnails() }
+                            MenuRow(copyNonRenderingLabel) { copyNonRenderingEffects() }
                         }
                     }
                 }
@@ -1149,6 +1162,58 @@ private fun buildShaderAuditReport(catalog: EffectCatalog, rawJson: String): Str
         } else {
             for (effect in missingThumbs) {
                 appendLine("[${effect.suite().label}] ${effect.name} (${effect.id}) -> ${effect.thumbnail}")
+            }
+        }
+    }
+}
+
+private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode, catalog: EffectCatalog, rawJson: String): String {
+    val json = runCatching { org.json.JSONObject(rawJson) }.getOrElse { org.json.JSONObject() }
+    val failuresById = linkedMapOf<String, String>()
+    val jsonFailures = json.optJSONArray("failures")
+    if (jsonFailures != null) {
+        for (i in 0 until jsonFailures.length()) {
+            val item = jsonFailures.optJSONObject(i) ?: continue
+            val id = item.optString("id")
+            if (id.isNotEmpty()) failuresById[id] = item.optString("error")
+        }
+    }
+    for (effect in catalog.definitions) {
+        if (!effect.available && effect.id !in failuresById) {
+            failuresById[effect.id] = effect.status.ifBlank { "Unavailable" }
+        }
+    }
+    val byId = catalog.definitions.associateBy { it.id }
+    val layerIssues = mutableListOf<String>()
+    fun walkLayers(node: app.absentmotion.model.XmlNode) {
+        val layerName = node["name"]?.ifBlank { node.name } ?: node.name
+        for (child in node.children) {
+            if (child.name == "effect") {
+                val id = child["id"] ?: continue
+                val def = byId[id]
+                val err = failuresById[id]
+                if (def == null || !def.available || err != null) {
+                    val reason = err ?: def?.status?.ifBlank { "Shader compile failed" } ?: "Effect unavailable"
+                    layerIssues += "${def?.name ?: id} ($id) | Layer: $layerName | Reason: $reason"
+                }
+            } else {
+                walkLayers(child)
+            }
+        }
+    }
+    walkLayers(root)
+    return buildString {
+        appendLine("=== NON-RENDERING EFFECTS REPORT ===")
+        appendLine("--- Open Project Layers (${layerIssues.size}) ---")
+        if (layerIssues.isEmpty()) appendLine("None") else layerIssues.forEach(::appendLine)
+        appendLine()
+        appendLine("--- Catalog Failures (${failuresById.size}) ---")
+        if (failuresById.isEmpty()) {
+            appendLine("None")
+        } else {
+            for ((id, error) in failuresById) {
+                val name = byId[id]?.name ?: id
+                appendLine("$name ($id) | Layer: <Catalog> | Reason: ${error.ifBlank { "Unknown shader error" }}")
             }
         }
     }

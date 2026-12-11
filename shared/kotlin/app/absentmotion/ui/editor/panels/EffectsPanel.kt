@@ -370,6 +370,14 @@ private fun EffectListRow(state: EditorState, reorder: Reorder, index: Int, coun
                 Icon(EffectIcons.Expand, null, Modifier.size(18.dp).alpha(0.3f), tint = Am.OnDark)
                 if (effect["id"]?.startsWith(AddedEffectPrefix) == true) AddedEffectBadge(Modifier.padding(start = 6.dp))
                 Text(definition?.name ?: effect["id"]?.substringAfterLast('.') ?: "", Modifier.padding(start = 6.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
+                if (definition?.available != true) {
+                    val statusLabel = stringResource(if (definition != null) R.string.effect_status_compile_failed else R.string.effect_status_unavailable)
+                    Row(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x33FF5252)).padding(horizontal = 5.dp, vertical = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("!", color = Color(0xFFFF6B6B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(statusLabel, Modifier.padding(start = 3.dp), color = Color(0xFFFF8A8A), fontSize = 10.sp, maxLines = 1)
+                    }
+                }
             }
             DeskTip(stringResource(R.string.effects_visibility)) {
                 Box(Modifier.width(36.dp).clickable { state.editSelected { it.withEffect(index) { node -> node.with("hidden", if (visible) "true" else null) } } }) {

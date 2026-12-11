@@ -68,6 +68,75 @@ private val NovaExplicitEffectMap = mapOf(
     "amcopybackground" to "absent.backdrop",
 )
 
+private val NovaEffectDisplayNames = mapOf(
+    "pedg" to "Deep Glow (AE)",
+    "aeelement" to "Element 3D",
+    "aelumetri" to "Lumetri Color",
+    "aeopticalflares" to "Optical Flares",
+    "aeliquify" to "Liquify (AE)",
+    "aemeshwarp" to "Mesh Warp (AE)",
+    "aebevelalpha" to "Bevel Alpha (AE)",
+    "aefractalnoise" to "Fractal Noise (AE)",
+    "aehuesat" to "Hue/Saturation (AE)",
+    "aedropshadow" to "Drop Shadow (AE)",
+    "ae4colorgradient" to "4-Color Gradient (AE)",
+    "aetint" to "Tint (AE)",
+    "aetritone" to "Tritone (AE)",
+    "aeinvert" to "Invert (AE)",
+    "smathops" to "S_MathOps",
+    "sshake" to "S_Shake",
+    "stextureloops" to "S_TextureLoops",
+    "stextureflux" to "S_TextureFlux",
+    "stextureplasma" to "S_TexturePlasma",
+    "sglow" to "S_Glow",
+    "ssharpen" to "S_Sharpen",
+    "sscanlines" to "S_Scanlines",
+    "mblookschromab" to "Looks: Chromatic Aberration",
+    "mblookstwostrip" to "Looks: 2-Strip Process",
+    "mblooksmojo2" to "Looks: Mojo II",
+    "mblookslut" to "Looks: LUT",
+    "mblookscurves" to "Looks: Curves",
+    "mblooksexposure" to "Looks: Exposure",
+    "mblookshuesaturation" to "Looks: Hue/Saturation",
+    "mblookscolorista" to "Looks: Colorista",
+    "mblooksdiffusion" to "Looks: Diffusion",
+    "mblooksspotexposure" to "Looks: Spot Exposure",
+    "mblookslensvignette" to "Looks: Lens Vignette",
+    "mblooksedgesoftness" to "Looks: Edge Softness",
+    "mblooksgradient" to "Looks: Gradient",
+    "mblookswarmcool" to "Looks: Warm/Cool",
+    "unsharpmask" to "Unsharp Mask",
+    "brightcontrast" to "Brightness & Contrast",
+    "amcopybackground" to "Copy Background",
+    "nodevideoassetstoreflicker" to "Flicker (NodeVideo)",
+    "ultramotionpixelexplosion" to "Text Explosion",
+    "textexplosion" to "Text Explosion",
+)
+
+internal fun resolveNovaEffectName(rawId: String, explicitLabel: String? = null): String {
+    val label = explicitLabel?.trim().orEmpty()
+    if (label.isNotEmpty() && !label.startsWith("nova.") && !label.startsWith("absent.")) return label
+    val norm = rawId.trim().lowercase(Locale.ROOT)
+        .removePrefix("nova.effect.")
+        .removePrefix("nv.effect.")
+        .removePrefix("absent.")
+        .replace(Regex("[^a-z0-9]"), "")
+    NovaEffectDisplayNames[norm]?.let { return it }
+    val cleaned = rawId.trim()
+        .removePrefix("nova.effect.")
+        .removePrefix("nv.effect.")
+        .removePrefix("nodevideo-assetstore-")
+        .removePrefix("absent.")
+        .replace('_', ' ')
+        .replace('-', ' ')
+        .replace('.', ' ')
+        .trim()
+    if (cleaned.isEmpty()) return rawId
+    return cleaned.split(Regex("\\s+")).joinToString(" ") { word ->
+        word.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+    }
+}
+
 private val NovaParamRenameMap = mapOf(
     "nova.effect.ae.drop_shadow:distance" to "shadowDistance",
     "nova.effect.drop_shadow:distance" to "shadowDistance",
