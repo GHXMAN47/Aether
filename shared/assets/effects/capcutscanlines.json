@@ -1,0 +1,36 @@
+{
+ "id": "capcutscanlines",
+ "name": "Scan Lines (CapCut)",
+ "category": "distort",
+ "description": "Horizontal dark CRT-style scan lines.",
+ "params": [
+  {
+   "id": "density",
+   "label": "Densidade",
+   "type": "float",
+   "default": 240.0,
+   "min": 40.0,
+   "max": 900.0,
+   "step": 2.0
+  },
+  {
+   "id": "intensity",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 0.35,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "thickness",
+   "label": "Espessura",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.05,
+   "max": 0.95,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float density;\nuniform float intensity;\nuniform float thickness;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 c = _sample( uv);\n    float line = fract(uv.y * density);\n    float band = step(thickness, line);\n    float dark = 1.0 - intensity * (1.0 - band);\n    return _premul(float4(c.rgb * dark, c.a));\n}"
+}

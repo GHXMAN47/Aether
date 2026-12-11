@@ -1,0 +1,27 @@
+{
+ "id": "capcutpop",
+ "name": "Pop (CapCut)",
+ "category": "distort",
+ "description": "Zoom pulse on the beat.",
+ "params": [
+  {
+   "id": "rate",
+   "label": "BPM/60",
+   "type": "float",
+   "default": 2.0,
+   "min": 0.2,
+   "max": 10.0,
+   "step": 0.05
+  },
+  {
+   "id": "amount",
+   "label": "Zoom",
+   "type": "float",
+   "default": 0.1,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float rate;\nuniform float amount;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float t = fract(time * rate);\n    float pulse = pow(1.0 - t, 3.0);\n    float scale = 1.0 + amount * pulse;\n    float2 uv = ((coord / max(size, float2(1.0))) - 0.5) / scale + 0.5;\n    return _premul(_sample( uv));\n}"
+}

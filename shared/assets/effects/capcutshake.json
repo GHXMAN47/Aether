@@ -1,0 +1,36 @@
+{
+ "id": "capcutshake",
+ "name": "Shake (CapCut)",
+ "category": "distort",
+ "description": "Rhythmic shake with RGB split on peaks.",
+ "params": [
+  {
+   "id": "amplitude",
+   "label": "For\u00e7a",
+   "type": "float",
+   "default": 0.012,
+   "min": 0.0,
+   "max": 0.08,
+   "step": 0.001
+  },
+  {
+   "id": "frequency",
+   "label": "Velocidade",
+   "type": "float",
+   "default": 6.5,
+   "min": 0.5,
+   "max": 30.0,
+   "step": 0.1
+  },
+  {
+   "id": "chroma",
+   "label": "Separa\u00e7\u00e3o RGB",
+   "type": "float",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float amplitude;\nuniform float frequency;\nuniform float chroma;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }\n\nhalf4 main(float2 coord) {\n    float t = time * frequency;\n    float phase = floor(t);\n    float frac = t - phase;\n\n    float2 dir = float2(\n        hash(phase * 1.731) - 0.5,\n        hash(phase * 2.953) - 0.5\n    ) * 2.0;\n    float envelope = pow(1.0 - frac, 1.5);\n    float2 offset = dir * amplitude * envelope;\n\n    float2 uv = (coord / max(size, float2(1.0))) + offset;\n    float split = chroma * 0.008 * envelope;\n\n    float4 col;\n    col.r = _sample( uv + float2(split, 0.0)).r;\n    col.g = _sample( uv).g;\n    col.b = _sample( uv - float2(split, 0.0)).b;\n    col.a = _sample( uv).a;\n\n    return _premul(col);\n}"
+}

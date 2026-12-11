@@ -1,0 +1,42 @@
+{
+ "id": "capcutpulsewave",
+ "name": "Pulse Wave (CapCut)",
+ "category": "distort",
+ "description": "Expanding white pulse ring.",
+ "params": [
+  {
+   "id": "origin",
+   "label": "Origem",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "rate",
+   "label": "Frequ\u00eancia",
+   "type": "float",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 4.0,
+   "step": 0.05
+  },
+  {
+   "id": "thickness",
+   "label": "Espessura",
+   "type": "float",
+   "default": 0.04,
+   "min": 0.005,
+   "max": 0.2,
+   "step": 0.005
+  },
+  {
+   "id": "color",
+   "label": "Cor",
+   "type": "color",
+   "default": "#FFFFFF"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 origin;\nuniform float rate;\nuniform float thickness;\nlayout(color) uniform half4 color;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float4 src = _sample( uv);\n    float r = length((uv - origin) * float2((size.x / max(size.y, 1.0)), 1.0));\n    float t = fract(time * rate);\n    float ring = smoothstep(thickness, 0.0, abs(r - t));\n    float fade = 1.0 - t;\n    float3 col = src.rgb + float3(color.rgb) * ring * fade;\n    return _premul(float4(col, src.a));\n}"
+}

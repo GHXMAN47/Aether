@@ -1,0 +1,36 @@
+{
+ "id": "capcutrotatespin",
+ "name": "Rotate Spin (CapCut)",
+ "category": "distort",
+ "description": "Angular spin blur around a point.",
+ "params": [
+  {
+   "id": "center",
+   "label": "Centro",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "amount",
+   "label": "Intensidade",
+   "type": "float",
+   "default": 0.2,
+   "min": 0.0,
+   "max": 1.5,
+   "step": 0.01
+  },
+  {
+   "id": "samples",
+   "label": "Qualidade",
+   "type": "float",
+   "default": 16.0,
+   "min": 4.0,
+   "max": 48.0,
+   "step": 1.0
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float amount;\nuniform float samples;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    int n = int(samples);\n    float4 acc = float4(0.0);\n    for (int i = 0; i < 48; i++) {\n        if (i >= n) break;\n        float t = (float(i) / float(n) - 0.5) * amount;\n        float c = cos(t);\n        float s = sin(t);\n        float2 p = uv - center;\n        p *= float2((size.x / max(size.y, 1.0)), 1.0);\n        float2 r = float2(p.x * c - p.y * s, p.x * s + p.y * c);\n        r /= float2((size.x / max(size.y, 1.0)), 1.0);\n        acc += _sample( clamp(r + center, 0.0, 1.0));\n    }\n    return _premul(acc / float(n));\n}"
+}

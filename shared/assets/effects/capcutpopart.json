@@ -1,0 +1,8 @@
+{
+ "id": "capcutpopart",
+ "name": "Pop Art (CapCut)",
+ "category": "distort",
+ "description": "Four-quadrant Warhol-style pop art.",
+ "params": [],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nfloat3 duotone(float y, float3 low, float3 high) {\n    return mix(low, high, y);\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = (coord / max(size, float2(1.0)));\n    float2 q = fract(uv * 2.0);\n    float2 which = step(0.5, uv);\n    float4 src = _sample( q);\n    float y = dot(src.rgb, float3(0.299, 0.587, 0.114));\n\n    float3 col;\n    if (which.x < 0.5 && which.y < 0.5) col = duotone(y, float3(0.9, 0.1, 0.4), float3(1.0, 0.95, 0.7));\n    else if (which.x >= 0.5 && which.y < 0.5) col = duotone(y, float3(0.0, 0.3, 0.7), float3(1.0, 0.9, 0.1));\n    else if (which.x < 0.5 && which.y >= 0.5) col = duotone(y, float3(0.1, 0.5, 0.2), float3(1.0, 0.8, 0.9));\n    else col = duotone(y, float3(0.5, 0.0, 0.5), float3(1.0, 0.7, 0.3));\n\n    return _premul(float4(col, src.a));\n}"
+}
