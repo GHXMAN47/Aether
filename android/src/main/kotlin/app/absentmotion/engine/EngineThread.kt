@@ -51,6 +51,7 @@ import app.absentmotion.model.font
 import app.absentmotion.model.Scene
 import app.absentmotion.model.walkForEngine
 import app.absentmotion.model.effectIds
+import app.absentmotion.model.imageUris
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.CountDownLatch
