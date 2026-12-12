@@ -81,6 +81,14 @@ fun XmlNode.modelUris(): Set<String> = buildSet {
     walk(this@modelUris)
 }
 
+fun XmlNode.effectIds(): Set<String> = buildSet {
+    fun walk(n: XmlNode) {
+        if (n.name == "effect") n["id"]?.takeIf { it.isNotBlank() }?.let(::add)
+        n.children.forEach(::walk)
+    }
+    walk(this@effectIds)
+}
+
 fun XmlNode.modelKey(): String? = this["src"]?.let { src ->
     app.absentmotion.media.modelKey(src, this["pose"], children.mapNotNull { m -> if (m.name == "material") m["index"]?.let { i -> m["picture"]?.let { i to it } } else null })
 }

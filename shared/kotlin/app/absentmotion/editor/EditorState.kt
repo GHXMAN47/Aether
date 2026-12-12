@@ -297,6 +297,9 @@ class EditorState(
     var pixelMode by mutableStateOf(false)
     var gridMode by mutableStateOf(false)
 
+    /** Auto preview quality step, raised while playback renders slower than its target. */
+    var previewAutoLevel by mutableIntStateOf(0)
+
     val gridSpacing = 40
 
     var soloMode by mutableIntStateOf(0)

@@ -61,7 +61,7 @@ fun appVersion(): String {
     return androidx.compose.runtime.remember { versionName(context) }
 }
 @androidx.compose.runtime.Composable
-fun SceneSurface(engine: app.absentmotion.engine.EngineThread, divisor: Int, size: androidx.compose.ui.unit.IntSize, modifier: androidx.compose.ui.Modifier, stillKey: Any? = null, onView: (Any) -> Unit = {}) {
+fun SceneSurface(engine: app.absentmotion.engine.EngineThread, quality: Float, size: androidx.compose.ui.unit.IntSize, modifier: androidx.compose.ui.Modifier, stillKey: Any? = null, onView: (Any) -> Unit = {}) {
     var surfaceView by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<android.view.SurfaceView?>(null) }
     val createdAt = androidx.compose.runtime.remember { engine.requested.value.first }
     androidx.compose.foundation.layout.Box(modifier) {
@@ -77,7 +77,8 @@ fun SceneSurface(engine: app.absentmotion.engine.EngineThread, divisor: Int, siz
                 })
             }
         }, onRelease = { engine.forget(it) }, update = { view ->
-            if (divisor > 1 && size.width > 0) view.holder.setFixedSize((size.width / divisor).coerceAtLeast(1), (size.height / divisor).coerceAtLeast(1))
+            if (quality in 0.01f..0.999f && size.width > 0) view.holder.setFixedSize(
+                (size.width * quality).roundToInt().coerceAtLeast(1), (size.height * quality).roundToInt().coerceAtLeast(1))
             else view.holder.setSizeFromLayout()
         })
         val presented by engine.presented.collectAsState()
@@ -105,7 +106,7 @@ fun SceneSurface(engine: app.absentmotion.engine.EngineThread, divisor: Int, siz
             val background = app.absentmotion.ui.theme.Am.PreviewBg
             androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
                 val k = next.scale / still.view.scale
-                val f = if (divisor > 1) divisor.toFloat() else 1f
+                val f = if (quality in 0.01f..0.999f) 1f / quality else 1f
                 drawRect(background)
                 drawImage(image,
                     dstOffset = androidx.compose.ui.unit.IntOffset(((next.dx - still.view.dx * k) * f).roundToInt(), ((next.dy - still.view.dy * k) * f).roundToInt()),

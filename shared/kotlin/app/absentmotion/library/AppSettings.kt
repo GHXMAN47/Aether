@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.math.roundToInt
 
 class AppSettings(private val context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -488,9 +489,25 @@ class AppSettings(private val context: Context) {
 }
 
 enum class PreviewQuality(val divisor: Int, @StringRes val label: Int) {
-    Full(1, R.string.settings_preview_full), Half(2, R.string.settings_preview_half), Quarter(4, R.string.settings_preview_quarter);
+    Full(1, R.string.settings_preview_full), Half(2, R.string.settings_preview_half), Quarter(4, R.string.settings_preview_quarter),
+    Auto(1, R.string.settings_preview_auto);
+
+    val adaptive: Boolean get() = this == Auto
+
+    /** How much of the full preview resolution to draw right now; Auto drops while playing and returns to full when paused. */
+    fun fraction(playing: Boolean, autoLevel: Int): Float = when (this) {
+        Full -> 1f
+        Half -> 0.5f
+        Quarter -> 0.25f
+        Auto -> if (!playing) 1f else AUTO_FRACTIONS[autoLevel.coerceIn(AUTO_FRACTIONS.indices)]
+    }
+
+    fun percent(playing: Boolean, autoLevel: Int): Int = (fraction(playing, autoLevel) * 100f).roundToInt()
 
     companion object {
+        /** Playback resolutions Auto steps through when frames take too long. */
+        val AUTO_FRACTIONS = floatArrayOf(0.5f, 0.38f, 0.25f)
+
         fun of(stored: String?, draft: Boolean): PreviewQuality = chosen(stored, draft) ?: Full
         fun chosen(stored: String?, draft: Boolean): PreviewQuality? = entries.firstOrNull { it.name == stored } ?: if (draft) Half else null
     }

@@ -39,6 +39,7 @@ import app.absentmotion.model.feedbackStep
 import app.absentmotion.model.feedbackTrail
 import app.absentmotion.model.fontNames
 import app.absentmotion.model.moshPlan
+import app.absentmotion.model.effectIds
 import app.absentmotion.model.imageUris
 import app.absentmotion.model.modelUris
 import app.absentmotion.model.layerTracks
@@ -67,6 +68,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import java.awt.image.BufferedImage
 import java.io.File
 import java.nio.ByteBuffer
@@ -134,7 +136,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
     private var viewSerial = 0L
     private val serials = AtomicLong()
     private var outSize = IntSize.Zero
-    private var outDivisor = 1
+    private var outQuality = 1f
     private val targets = arrayOfNulls<org.jetbrains.skia.Bitmap>(3)
     private var nextTarget = 0
     @Volatile private var shownTarget: org.jetbrains.skia.Bitmap? = null
@@ -149,18 +151,40 @@ class EngineThread(private val background: Int, private val context: Context? = 
 
     private val effectJob = context?.let { app -> mediaScope.launch {
         val catalog = EffectCatalog.read(app)
-        effectCatalog.value = withContext(dispatcher) {
-            if (closed) catalog else catalog.loadInto { runCatching { engine().loadEffect(it) }.getOrElse { e -> "shader error: ${e.message}" } }
-        }
-        withContext(dispatcher) { renderNow() }
+        if (!closed) effectCatalog.value = catalog
+        withContext(dispatcher) { if (!closed) renderNow() }
     } }
+
+    private var loadedEngine: NativeEngine? = null
+    private val loadedEffects = HashMap<String, String>()
+    private var installedEffects: Set<String> = emptySet()
+
+    /** Compiles only the effect definitions the scene actually uses, once per engine instance. */
+    private fun ensureEffects(ids: Collection<String>) {
+        val native = engine()
+        if (loadedEngine !== native) {
+            loadedEngine = native
+            loadedEffects.clear()
+        }
+        val todo = ids.filterNot { loadedEffects.containsKey(it) }
+        if (todo.isEmpty()) return
+        val definitions = effectCatalog.value.definitions.associateBy { it.id }
+        for (id in todo) {
+            val definition = definitions[id] ?: continue
+            loadedEffects[id] = runCatching { native.loadEffect(definition.runtimeXml()) }
+                .getOrElse { e -> "shader error: ${e.message}" }
+        }
+    }
 
     internal suspend fun awaitEffects() { effectJob?.join() }
 
     internal suspend fun auditShaders(): String {
         awaitEffects()
         return withContext(dispatcher) {
-            if (closed) "{}" else runCatching { engine().auditShaders() }.getOrDefault("{}")
+            if (closed) "{}" else runCatching {
+                ensureEffects(effectCatalog.value.definitions.map { it.id })
+                engine().auditShaders()
+            }.getOrDefault("{}")
         }
     }
 
@@ -241,7 +265,8 @@ class EngineThread(private val background: Int, private val context: Context? = 
         }
         return engine ?: NativeEngine(processor = processor).also { next ->
             engine = next
-            effects.value.loadInto(next::loadEffect)
+            installedEffects = shownScene?.node?.effectIds() ?: installedEffects
+            ensureEffects(installedEffects)
         }
     }
 
@@ -249,19 +274,19 @@ class EngineThread(private val background: Int, private val context: Context? = 
 
     fun attach(surface: Surface, retry: Boolean = true): Boolean = false
 
-    private val surfaces = ArrayList<Triple<Any, Int, IntSize>>()
+    private val surfaces = ArrayList<Triple<Any, Float, IntSize>>()
 
     private val viewsBySurface = HashMap<Any?, PreviewView>()
 
     private fun applySurface() {
         val top = surfaces.lastOrNull()
-        outDivisor = top?.second ?: outDivisor
+        outQuality = top?.second ?: outQuality
         outSize = top?.third ?: outSize
         requestRender()
     }
 
-    fun attachDesktop(token: Any, divisor: Int, size: IntSize) = synchronized(surfaces) {
-        val entry = Triple(token, divisor.coerceAtLeast(1), size)
+    fun attachDesktop(token: Any, quality: Float, size: IntSize) = synchronized(surfaces) {
+        val entry = Triple(token, quality.coerceIn(0.01f, 1f), size)
         val at = surfaces.indexOfFirst { it.first === token }
         if (at >= 0) surfaces[at] = entry else surfaces += entry
         applySurface()
@@ -472,7 +497,11 @@ class EngineThread(private val background: Int, private val context: Context? = 
     private fun applyPending(timeMs: Int) {
         if (closed || capturing) return
         val (pending, again) = synchronized(this) { pendingScene.also { pendingScene = null } to fontsDirty.also { fontsDirty = false } }
-        val next = pending ?: shownScene.takeIf { again || timedText && preparedAt != timeMs } ?: return
+        val next = pending ?: shownScene.takeIf { again || timedText && preparedAt != timeMs }
+        if (next == null) {
+            ensureEffects(installedEffects)
+            return
+        }
         try {
             installScene(next, timeMs, keepHeld = pending == null && !again)
             if (next.node !== shownScene?.node) timedText = animatesTextSpacing(next.node)
@@ -573,8 +602,8 @@ class EngineThread(private val background: Int, private val context: Context? = 
         try {
             applyPending(v?.timeMs ?: 0)
             if (v == null || outSize.width <= 0 || outSize.height <= 0) return
-            val w = (outSize.width / outDivisor).coerceAtLeast(1)
-            val h = (outSize.height / outDivisor).coerceAtLeast(1)
+            val w = (outSize.width * outQuality).roundToInt().coerceAtLeast(1)
+            val h = (outSize.height * outQuality).roundToInt().coerceAtLeast(1)
             val now = System.nanoTime()
             if (v.timeMs != liveTime) { liveTime = v.timeMs; movedAt = now }
             val sharp = proxies.isNotEmpty() && !playing && now - movedAt >= SHARP_AFTER_MS * 1_000_000L
@@ -643,8 +672,12 @@ class EngineThread(private val background: Int, private val context: Context? = 
 
     internal suspend fun previewForTest(width: Int, height: Int): ByteArray? = withContext(dispatcher) { applyPending(0); engine().still(0.0, width, height) }
 
-    private fun installScene(document: Scene, timeMs: Int, keepHeld: Boolean = false) =
-        engine().setScene(fonts?.prepareText(document, timeMs) ?: document.node, context?.cacheDir, keepHeld)
+    private fun installScene(document: Scene, timeMs: Int, keepHeld: Boolean = false) {
+        val prepared = fonts?.prepareText(document, timeMs) ?: document.node
+        installedEffects = prepared.effectIds()
+        ensureEffects(installedEffects)
+        engine().setScene(prepared, context?.cacheDir, keepHeld)
+    }
 
     private suspend fun <T> withDocument(document: Scene, timeMs: Int, block: suspend () -> T): T = captureLock.withLock {
         awaitMedia()

@@ -178,13 +178,35 @@ internal fun mapNovaEffectId(rawId: String, canRun: (String) -> Boolean): String
     return ""
 }
 
-internal fun mapNovaEffectsInScene(root: XmlNode, canRun: (String) -> Boolean): XmlNode {
-    fun rewrite(node: XmlNode): XmlNode? {
-        val nextChildren = node.children.mapNotNull(::rewrite)
+/** Collects effects dropped during .nova import so the report can list them. */
+internal class NovaMissingEffects {
+    private val byId = linkedMapOf<String, MutableList<String>>()
+
+    fun add(id: String, layer: String) {
+        if (id.isBlank()) return
+        byId.getOrPut(id) { mutableListOf() }.add(layer.ifBlank { "layer" })
+    }
+
+    val entries: Map<String, List<String>> get() = byId
+}
+
+internal fun mapNovaEffectsInScene(
+    root: XmlNode,
+    canRun: (String) -> Boolean,
+    missing: NovaMissingEffects? = null,
+): XmlNode {
+    fun rewrite(node: XmlNode, layer: String): XmlNode? {
+        val label = if (node.name in app.absentmotion.model.Scene.LAYER_TAGS) {
+            node["label"]?.ifBlank { node.name } ?: node.name
+        } else layer
+        val nextChildren = node.children.mapNotNull { rewrite(it, label) }
         if (node.name != "effect") return node.copy(children = nextChildren)
         val rawId = node["id"] ?: return null
         val mapped = mapNovaEffectId(rawId, canRun)
-        if (mapped.isEmpty() || !canRun(mapped)) return null
+        if (mapped.isEmpty() || !canRun(mapped)) {
+            missing?.add(rawId, label)
+            return null
+        }
         val mappedChildren = nextChildren.map { child ->
             if (child.name == "property") {
                 val pName = child["name"]
@@ -195,13 +217,14 @@ internal fun mapNovaEffectsInScene(root: XmlNode, canRun: (String) -> Boolean): 
         return if (mapped == rawId && mappedChildren == nextChildren) node
         else node.with("id", mapped).copy(children = mappedChildren)
     }
-    return rewrite(root) ?: root
+    return rewrite(root, "") ?: root
 }
 
 internal fun parseNovaJson(
     jsonText: String,
     canRun: (String) -> Boolean,
     resolveMedia: (String) -> String? = { null },
+    missing: NovaMissingEffects? = null,
 ): XmlNode {
     val root = JSONObject(jsonText.removePrefix("\uFEFF"))
     val comp = root.optJSONObject("composicao") ?: root.optJSONObject("composition") ?: root
@@ -224,7 +247,7 @@ internal fun parseNovaJson(
     val children = ArrayList<XmlNode>()
     for (i in 0 until rawLayers.length()) {
         val layerObj = rawLayers.optJSONObject(i) ?: continue
-        buildNovaLayer(layerObj, i, idMap, durationMs, canRun, resolveMedia)?.let { children += it }
+        buildNovaLayer(layerObj, i, idMap, durationMs, canRun, resolveMedia, missing)?.let { children += it }
     }
 
     val sceneAttrs = linkedMapOf(
@@ -263,6 +286,7 @@ private fun buildNovaLayer(
     compDurationMs: Int,
     canRun: (String) -> Boolean,
     resolveMedia: (String) -> String?,
+    missing: NovaMissingEffects?,
 ): XmlNode? {
     val rawId = obj.optString("id").ifBlank { "layer_$index" }
     val id = idMap[rawId] ?: (index + 1).toLong()
@@ -350,7 +374,7 @@ private fun buildNovaLayer(
         for (eIdx in 0 until effects.length()) {
             val eff = effects.optJSONObject(eIdx) ?: continue
             if (eff.has("enabled") && !eff.optBoolean("enabled", true)) continue
-            buildNovaEffect(eff, startMs, spanMs, canRun)?.let { layerChildren += it }
+            buildNovaEffect(eff, startMs, spanMs, canRun, label, missing)?.let { layerChildren += it }
         }
     }
 
@@ -368,11 +392,21 @@ private fun buildNovaTransform(tr: JSONObject, layerStartMs: Int, layerSpanMs: I
     return if (children.isEmpty()) null else XmlNode("transform", emptyMap(), children)
 }
 
-private fun buildNovaEffect(eff: JSONObject, layerStartMs: Int, layerSpanMs: Int, canRun: (String) -> Boolean): XmlNode? {
+private fun buildNovaEffect(
+    eff: JSONObject,
+    layerStartMs: Int,
+    layerSpanMs: Int,
+    canRun: (String) -> Boolean,
+    layerLabel: String,
+    missing: NovaMissingEffects?,
+): XmlNode? {
     val rawId = eff.optString("manifestId").ifBlank { eff.optString("id") }
     if (rawId.isBlank()) return null
     val mappedId = mapNovaEffectId(rawId, canRun)
-    if (mappedId.isEmpty()) return null
+    if (mappedId.isEmpty()) {
+        missing?.add(rawId, layerLabel)
+        return null
+    }
     val values = eff.optJSONObject("values") ?: eff.optJSONObject("params")
     val props = ArrayList<XmlNode>()
     if (values != null) {

@@ -153,8 +153,31 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
     val viewPan = if (fixedView) Offset.Zero else state.canvasPan
     val (scale, dx, dy) = previewFrame(size.width.toFloat(), size.height.toFloat(), with(LocalDensity.current) { reserveEnd.toPx() }, scene.width.toFloat(), scene.height.toFloat(), viewZoom, viewPan)
     var gesture by remember { mutableIntStateOf(IDLE) }
-    val divisor = if (state.settings.quickerWhileMoving && (state.playing || gesture != IDLE)) PreviewQuality.Quarter.divisor else state.settings.previewQuality.divisor
-    val quality = 1f / divisor
+    val preferred = state.settings.previewQuality
+    val moving = state.playing || gesture != IDLE
+    val quality = when {
+        preferred.adaptive -> preferred.fraction(state.playing, state.previewAutoLevel)
+        state.settings.quickerWhileMoving && moving -> PreviewQuality.Quarter.fraction(false, 0)
+        else -> preferred.fraction(false, 0)
+    }
+    val divisor = (1f / quality).roundToInt().coerceAtLeast(1)
+    LaunchedEffect(preferred, state.playing) {
+        if (!preferred.adaptive || !state.playing) {
+            state.previewAutoLevel = 0
+            return@LaunchedEffect
+        }
+        while (true) {
+            delay(350)
+            val level = state.previewAutoLevel
+            val tookMs = state.engine.lastRenderMs
+            val next = when {
+                tookMs > 33.0 -> (level + 1).coerceAtMost(PreviewQuality.AUTO_FRACTIONS.lastIndex)
+                tookMs < 15.0 -> (level - 1).coerceAtLeast(0)
+                else -> level
+            }
+            if (next != level) state.previewAutoLevel = next
+        }
+    }
     val selection = if (MultiSelect.ids.isNotEmpty()) MultiSelect.ids.toList() else listOfNotNull(state.selectedId)
     val refPx = if (LocalWide.current) LocalDensity.current.density * PhoneWidth.value / 1080f else 0f
 
@@ -319,7 +342,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
         awaitPointerEventScope { while (true) touching = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed } }
     }
     Box(modifier.background(Am.PreviewBg).onSizeChanged { size = it }.onGloballyPositioned { origin = it.positionInRoot() }.then(wheelView).then(middlePan).then(touchWatch)) {
-        app.absentmotion.platform.SceneSurface(state.engine, divisor, size, Modifier.fillMaxSize(), stillKey = state) { state.previewSurface = it }
+        app.absentmotion.platform.SceneSurface(state.engine, quality, size, Modifier.fillMaxSize(), stillKey = state) { state.previewSurface = it }
         CachedFrame(state, cacheUsable, live, dx, dy, scene.width * scale, scene.height * scale)
         if (state.countInRemaining > 0) Text(
             state.countInRemaining.toString(), Modifier.align(Alignment.Center), color = Color.White,

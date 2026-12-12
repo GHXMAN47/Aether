@@ -12,7 +12,61 @@
    "min": 0.0,
    "max": 100.0,
    "step": 1.0
+  },
+  {
+   "id": "exposure",
+   "label": "Exposure",
+   "type": "float",
+   "default": 0.0,
+   "min": -5.0,
+   "max": 5.0,
+   "step": 0.01
+  },
+  {
+   "id": "contrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 0.0,
+   "min": -1.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  {
+   "id": "saturation",
+   "label": "Saturation",
+   "type": "float",
+   "default": 100.0,
+   "min": 0.0,
+   "max": 200.0,
+   "step": 0.1
+  },
+  {
+   "id": "temperature",
+   "label": "Temperature",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "tint",
+   "label": "Tint",
+   "type": "float",
+   "default": 0.0,
+   "min": -100.0,
+   "max": 100.0,
+   "step": 0.1
+  },
+  {
+   "id": "vignette",
+   "label": "Vignette",
+   "type": "float",
+   "default": 0.0,
+   "min": 0.0,
+   "max": 100.0,
+   "step": 0.1
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strength;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float4 _fragColor = float4(0.0);\n    _fragColor = _sample( (coord / max(size, float2(1.0))));\n    return _premul(_fragColor);\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float strength;\nuniform float exposure;\nuniform float contrast;\nuniform float saturation;\nuniform float temperature;\nuniform float tint;\nuniform float vignette;\n\nfloat4 _sample(float2 uv) {\n    half4 c = image.eval(clamp(uv * size, float2(0.5), max(size - 0.5, float2(0.5))));\n    float a = float(c.a);\n    return a > 0.0001 ? float4(float3(c.rgb) / a, a) : float4(0.0);\n}\n\nhalf4 _premul(float4 c) {\n    float4 clamped = clamp(c, 0.0, 1.0);\n    return half4(half3(clamped.rgb) * half(clamped.a), half(clamped.a));\n}\n\nhalf4 main(float2 coord) {\n    float2 uv = coord / max(size, float2(1.0));\n    float4 src = _sample(uv);\n    float3 rgb = src.rgb * exp2(exposure);\n    rgb = (rgb - 0.5) * (1.0 + contrast) + 0.5;\n    float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));\n    rgb = mix(float3(luma), rgb, saturation * 0.01);\n    float t = temperature * 0.001;\n    rgb += float3(t, 0.0, -t);\n    rgb += float3(0.0, tint * 0.001, 0.0);\n    float2 vd = uv - 0.5;\n    float vig = 1.0 - clamp(vignette * 0.01, 0.0, 1.0) * smoothstep(0.2, 0.75, length(vd) * 1.41421356);\n    rgb *= vig;\n    float3 outRgb = mix(src.rgb, rgb, clamp(strength * 0.01, 0.0, 1.0));\n    return _premul(float4(outRgb, src.a));\n}\n"
 }

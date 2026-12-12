@@ -83,6 +83,8 @@ class EngineThread(private val background: Int, context: Context? = null, privat
     private var capturing = false
     @Volatile var lastStillMs = 0.0
         private set
+    @Volatile var lastRenderMs = 0.0
+        private set
     @Volatile private var requestedView: PreviewView? = null
     @Volatile private var playing = false
     private val effectCatalog = MutableStateFlow(EffectCatalog(message = AppText.get(R.string.engine_loading_effects)))
@@ -93,7 +95,10 @@ class EngineThread(private val background: Int, context: Context? = null, privat
     internal suspend fun auditShaders(): String {
         awaitEffects()
         return withContext(dispatcher) {
-            if (closed) "{}" else runCatching { engine().auditShaders() }.getOrDefault("{}")
+            if (closed) "{}" else runCatching {
+                ensureEffects(effectCatalog.value.definitions.map { it.id })
+                engine().auditShaders()
+            }.getOrDefault("{}")
         }
     }
 
@@ -239,24 +244,31 @@ class EngineThread(private val background: Int, context: Context? = null, privat
     }
     private val effectJob = context?.let { app -> mediaScope.launch {
         val catalog = EffectCatalog.read(app)
-        val sources = catalog.definitions.map { it.runtimeXml() }
-        val status = HashMap<String, String>()
-        var made = -1
-        var at = 0
-        while (at < sources.size && !closed) withContext(dispatcher) {
-            if (closed) return@withContext
-            val result = runCatching {
-                val native = engine()
-                if (made != generation) { made = generation; at = 0 }
-                if (mediaJob?.isActive == true) pauseWatch() else gpuCheck?.keep(native.openGl)
-                native.loadEffect(sources[at])
-            }.getOrElse { e -> "shader error: ${e.message}" }
-            status[sources[at]] = result
-            at++
-        }
-        effectCatalog.value = if (closed) catalog else catalog.loadInto { status[it] ?: "" }
-        withContext(dispatcher) { surviveLater(); renderNow() }
+        if (!closed) effectCatalog.value = catalog
+        withContext(dispatcher) { if (!closed) { surviveLater(); renderNow() } }
     } }
+
+    private var loadedEngine: NativeEngine? = null
+    private val loadedEffects = HashMap<String, String>()
+    private var installedEffects: Set<String> = emptySet()
+
+    /** Compiles only the effect definitions the scene actually uses, once per engine instance. */
+    private fun ensureEffects(ids: Collection<String>) {
+        val native = engine()
+        if (loadedEngine !== native) {
+            loadedEngine = native
+            loadedEffects.clear()
+        }
+        val todo = ids.filterNot { loadedEffects.containsKey(it) }
+        if (todo.isEmpty()) return
+        val definitions = effectCatalog.value.definitions.associateBy { it.id }
+        for (id in todo) {
+            val definition = definitions[id] ?: continue
+            if (mediaJob?.isActive == true) pauseWatch() else gpuCheck?.keep(native.openGl)
+            loadedEffects[id] = runCatching { native.loadEffect(definition.runtimeXml()) }
+                .getOrElse { e -> "shader error: ${e.message}" }
+        }
+    }
 
     private fun engine(): NativeEngine {
         check(!closed) { "engine closed" }
@@ -280,10 +292,11 @@ class EngineThread(private val background: Int, context: Context? = null, privat
             }
             scene?.let { document ->
                 val prepared = fonts?.prepareText(document, textTime) ?: document.node
+                installedEffects = prepared.effectIds()
+                ensureEffects(installedEffects)
                 next.setScene(prepared, gpuCache)
                 installed = prepared
             }
-            effects.value.loadInto(next::loadEffect)
         }
     }
 
@@ -626,7 +639,7 @@ class EngineThread(private val background: Int, context: Context? = null, privat
         pendingView.getAndSet(null)?.let { (next, serial) -> view = next; shownSerial = serial }
         try {
             view?.let { engine().setCameraView(it.camera); engine().setAccurateBlur(it.accurateBlur) }
-            pendingScene.take(scene)?.let { setEngineScene(it) }
+            pendingScene.take(scene)?.let { setEngineScene(it) } ?: ensureEffects(installedEffects)
             prepareTextTime(view?.timeMs ?: 0)
         } catch (e: IllegalArgumentException) {
             Log.e("AMEngine", "scene rejected", e)
@@ -641,6 +654,8 @@ class EngineThread(private val background: Int, context: Context? = null, privat
     private fun setEngineScene(document: Scene, timeMs: Int = view?.timeMs ?: 0, keepHeld: Boolean = false) {
         val native = engine()
         val prepared = fonts?.prepareText(document, timeMs) ?: document.node
+        installedEffects = prepared.effectIds()
+        ensureEffects(installedEffects)
         if (prepared !== installed) {
             native.setScene(prepared, gpuCache, keepHeld)
             installed = prepared

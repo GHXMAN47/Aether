@@ -122,18 +122,20 @@ class Importer(
             if (start.startsWith("{")) {
                 val text = stream().use { readText(it, MaxXml) }.removePrefix("\uFEFF")
                 if (!isNovaJson(text)) throw ImportFailed(txt(R.string.library_err_unsupported_type))
-                val node = try { parseNovaJson(text, canRun) } catch (e: Exception) {
+                val missing = NovaMissingEffects()
+                val node = try { parseNovaJson(text, canRun, missing = missing) } catch (e: Exception) {
                     throw ImportFailed(txt(R.string.library_err_malformed_package, e.message.toString()))
                 }
                 checkScene(node)?.let { throw ImportFailed(it) }
-                return listOf(add(store.newId(), node, emptyMap()))
+                return listOf(add(store.newId(), node, emptyMap(), novaMissing = missing))
             }
             if (start.isNotEmpty() && !start.startsWith("<") && !start.startsWith("PROXY-CS5")) throw ImportFailed(txt(R.string.library_err_unsupported_type))
             val own = OwnMark in start
             val text = stream().use { readText(it, if (own) OwnXml else MaxXml) }.removePrefix("\uFEFF")
             if (text.startsWith("PROXY-CS5")) throw ImportFailed(txt(R.string.fla_err_xfl_alone))
             if (!text.trimStart().startsWith("<")) throw ImportFailed(txt(R.string.library_err_unsupported_type))
-            listOf(add(store.newId(), check(text, own), emptyMap()))
+            val missing = NovaMissingEffects()
+            return listOf(add(store.newId(), check(text, own, missing), emptyMap(), novaMissing = missing))
         }
     } catch (e: OutOfMemoryError) {
         throw ImportFailed(txt(R.string.crash_reason_memory))
@@ -255,7 +257,10 @@ class Importer(
                 }
             }
             val renamedFonts = localFonts.filter { (old, new) -> old != new }
-            scenes.indices.mapTo(saved) { add(ids[it], check(scenes[it], ours).let { root -> if (renamedFonts.isEmpty()) root else root.mapFonts(renamedFonts) }, moved[it]) }
+            scenes.indices.mapTo(saved) { i ->
+                val missing = NovaMissingEffects()
+                add(ids[i], check(scenes[i], ours, missing).let { root -> if (renamedFonts.isEmpty()) root else root.mapFonts(renamedFonts) }, moved[i], novaMissing = missing)
+            }
             ids.forEach { File(store.mediaDir(it), ImportMarker).delete(); store.mediaDir(it).delete() }
             val shared = community?.takeIf { saved.size == 1 }?.let { CommunityInfo.read(it, communityFiles) }
             return if (!ours) saved.map { if (asElement != null || it.element || bare) it else it.copy(template = true) }
@@ -367,7 +372,8 @@ class Importer(
                 }
             }
             val json = projectJson ?: throw ImportFailed(txt(R.string.library_err_no_project))
-            val node = parseNovaJson(json, canRun) { ref ->
+            val missing = NovaMissingEffects()
+            val node = parseNovaJson(json, canRun, resolveMedia = { ref ->
                 val norm = entryPath(ref)
                 unpacked[norm] ?: leaf(norm)?.let { name ->
                     val stripped = name.replaceFirst(Regex("^\\d+-"), "")
@@ -376,9 +382,9 @@ class Importer(
                         ?: byLeaf[stripped]
                         ?: byLeaf[stripped.lowercase(Locale.ROOT)]
                 }
-            }
+            }, missing = missing)
             checkScene(node)?.let { throw ImportFailed(it) }
-            val report = add(id, node, emptyMap())
+            val report = add(id, node, emptyMap(), novaMissing = missing)
             marker.delete()
             dir.delete()
             return listOf(report)
@@ -390,14 +396,14 @@ class Importer(
         }
     }
 
-    private fun check(text: String, own: Boolean = false): XmlNode {
+    private fun check(text: String, own: Boolean = false, missing: NovaMissingEffects? = null): XmlNode {
         val root = try { XmlNode.parse(text.removePrefix("\uFEFF"), if (own) XmlNode.PROJECT_NODES else XmlNode.IMPORT_NODES) } catch (e: Exception) { throw ImportFailed(txt(R.string.library_err_malformed_xml, e.message.toString())) }
-        val mapped = if (own) root else mapNovaEffectsInScene(root, canRun)
+        val mapped = if (own) root else mapNovaEffectsInScene(root, canRun, missing)
         checkScene(mapped)?.let { throw ImportFailed(it) }
         return mapped
     }
 
-    private fun add(id: String, root: XmlNode, moved: Map<String, String>, sections: List<Pair<UiText, List<UiText>>> = emptyList()): ImportReport {
+    private fun add(id: String, root: XmlNode, moved: Map<String, String>, sections: List<Pair<UiText, List<UiText>>> = emptyList(), novaMissing: NovaMissingEffects? = null): ImportReport {
         try {
             val target = when {
                 asElement == true -> root.with("type", "element")
@@ -413,7 +419,7 @@ class Importer(
             val missing = scene.node.mediaUris().filterNot { access.allows(it) && exists(it) }
             for (uri in missing) scene = scene.withMedia(MediaDeclaration(XmlNode("media", mapOf("uri" to uri))))
             scene = Scene(scene.node.copy(children = scene.node.children.map { if (it.name == "media" && it["uri"] in missing) it.with("missing", "true") else it }))
-            val result = ImportReport(id, scene.title, scene.node["type"] == "element", sections + report(id, scene, missing, migrated))
+            val result = ImportReport(id, scene.title, scene.node["type"] == "element", sections + report(id, scene, missing, migrated, novaMissing))
             store.save(id, scene)
             return result
         } catch (t: Throwable) {
@@ -422,7 +428,7 @@ class Importer(
         }
     }
 
-    private fun report(projectId: String, scene: Scene, missing: List<String>, migrated: EffectMigration.Result?): List<Pair<UiText, List<UiText>>> {
+    private fun report(projectId: String, scene: Scene, missing: List<String>, migrated: EffectMigration.Result?, novaMissing: NovaMissingEffects? = null): List<Pair<UiText, List<UiText>>> {
         val layers = allLayers(scene.node).toList()
         val unknown = sortedSetOf<String>()
         scene.node.children.filter { it.name !in Scene.LAYER_TAGS && it.name != "media" && it.name != "bookmark" }.forEach { unknown += "<${it.name}>" }
@@ -437,6 +443,10 @@ class Importer(
                     effectsById.getOrPut(id) { mutableListOf() }.add(layerName)
                 }
             }
+        }
+        novaMissing?.entries?.forEach { (id, layerNames) ->
+            if (canRun(id) || id.startsWith(AddedEffectPrefix) && addedEffectKey.matches(id.removePrefix(AddedEffectPrefix))) return@forEach
+            effectsById.getOrPut(id) { mutableListOf() } += layerNames
         }
         val diagnosticEntries = effectsById.map { (id, layerNames) ->
             val distinctLayers = layerNames.distinct()
