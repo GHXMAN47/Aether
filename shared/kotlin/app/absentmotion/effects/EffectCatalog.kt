@@ -107,7 +107,7 @@ data class EffectMeta(
 
 data class EffectCatalog(
     internal val meta: List<EffectMeta> = emptyList(),
-    private val definitions: List<EffectDefinition> = emptyList(),
+    private val baseDefinitions: List<EffectDefinition> = emptyList(),
     val message: String? = null,
     private val open: ((String) -> InputStream)? = null,
     val newest: Set<String> = emptySet(),
@@ -133,7 +133,7 @@ data class EffectCatalog(
                     since = m.since,
                     status = "shader error: not found",
                 )
-            } ?: definitions.firstOrNull { it.id == id }
+            } ?: baseDefinitions.firstOrNull { it.id == id }
         }
     }
 
@@ -162,7 +162,7 @@ data class EffectCatalog(
     }
 
     /** Returns all fully-loaded definitions (loads them if needed). */
-    val allDefinitions: List<EffectDefinition> get() = meta.map { find(it.id)!! } + definitions
+    val allDefinitions: List<EffectDefinition> get() = meta.map { find(it.id)!! } + baseDefinitions
 
     /** Public accessor for backwards compatibility with EngineThread, AddedEffects, etc. */
     val definitions: List<EffectDefinition> get() = allDefinitions
@@ -256,7 +256,7 @@ data class EffectCatalog(
 
     fun loadInto(load: (String) -> String): EffectCatalog {
         val status = allDefinitions.associate { it.id to load(it.runtimeXml()) }
-        var result = copy(definitions = allDefinitions.map { it.copy(status = status.getValue(it.id)) })
+        var result = copy(baseDefinitions = allDefinitions.map { it.copy(status = status.getValue(it.id)) })
         for ((id, s) in status) {
             result = result.updateStatus(id, s)
         }
@@ -268,7 +268,7 @@ data class EffectCatalog(
         val status = previous.allDefinitions.associate { it.id to it.status }
         val newMeta = meta.map { m -> m.copy(status = status[m.id] ?: m.status) }
         val newDefs = definitions.map { it.copy(status = status[it.id] ?: it.status) }
-        var result = copy(meta = newMeta, definitions = newDefs, addedPictures = previous.addedPictures,
+        var result = copy(meta = newMeta, baseDefinitions = newDefs, addedPictures = previous.addedPictures,
             shownAddedEffects = previous.shownAddedEffects, shownAddedCreators = previous.shownAddedCreators)
         for ((id, s) in status) {
             result = result.updateStatus(id, s)
