@@ -38,6 +38,7 @@ import kotlinx.coroutines.ensureActive
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.Serializable
+import java.nio.charset.Charsets
 import java.util.Locale
 import java.util.zip.ZipInputStream
 
@@ -186,10 +187,10 @@ class Importer(
                 if (files.any { leaf(it) == "DOMDocument.xml" }) return fromFla(open, files)
                 val novaCandidates = files.filter {
                     val name = leaf(it)?.lowercase(Locale.ROOT) ?: ""
-                    name.endsWith(".nova") || name in setOf("projeto.json", "project.json", "projeto.nova", "project.nova") ||
+                    name.endsWith(".nova") || name in setOf("projeto.json", "project.json", "projeto-reserva.json", "project-reserva.json", "projeto.nova", "project.nova") ||
                         name.endsWith(".novatemplate")
                 }
-                if (novaCandidates.isNotEmpty()) return fromNovaPackage(open, novaCandidates.toSet())
+                if (novaCandidates.isNotEmpty()) return fromNovaPackage(open)
                 if (files.none { it.endsWith(".xml", ignoreCase = true) }) {
                     throw ImportFailed(txt(R.string.library_err_missing_manifest))
                 }
@@ -337,7 +338,7 @@ class Importer(
         }
     }
 
-    private fun fromNovaPackage(open: () -> InputStream, projectCandidates: Set<String>): List<ImportReport> {
+    private fun fromNovaPackage(open: () -> InputStream): List<ImportReport> {
         val id = store.newId()
         val dir = store.mediaDir(id)
         val marker = File(dir, ImportMarker)
@@ -347,21 +348,68 @@ class Importer(
         var left = limits.unpacked
         val names = hashSetOf(ImportMarker)
         fun unique(name: String) = (sequenceOf(name) + generateSequence(2) { it + 1 }.map { "${it}_$name" }).first { names.add(it.lowercase(Locale.ROOT)) }
+
+        val manifestoMap = HashMap<String, String>()
+
+        fun detectExtension(file: File): String? {
+            val bytes = file.inputStream().use { it.readAtMost(16) }
+            if (bytes.size < 4) return null
+            return when {
+                bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte() -> ".jpg"
+                bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() && bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte() -> ".png"
+                bytes[0] == 0x52.toByte() && bytes[1] == 0x49.toByte() && bytes[2] == 0x46.toByte() && bytes[3] == 0x46.toByte() &&
+                        bytes.size >= 12 && bytes[8] == 0x57.toByte() && bytes[9] == 0x45.toByte() && bytes[10] == 0x42.toByte() && bytes[11] == 0x50.toByte() -> ".webp"
+                bytes.size >= 8 && bytes[4] == 0x66.toByte() && bytes[5] == 0x74.toByte() && bytes[6] == 0x79.toByte() && bytes[7] == 0x70.toByte() -> ".mp4"
+                bytes[0] == 0x49.toByte() && bytes[1] == 0x44.toByte() && bytes[2] == 0x33.toByte() -> ".mp3"
+                bytes.size >= 2 && bytes[0] == 0xFF.toByte() && (bytes[1] == 0xFB.toByte() || bytes[1] == 0xF3.toByte() || bytes[1] == 0xF2.toByte()) -> ".mp3"
+                bytes[0] == 0x52.toByte() && bytes[1] == 0x49.toByte() && bytes[2] == 0x46.toByte() && bytes[3] == 0x46.toByte() &&
+                        bytes.size >= 12 && bytes[8] == 0x57.toByte() && bytes[9] == 0x41.toByte() && bytes[10] == 0x56.toByte() && bytes[11] == 0x45.toByte() -> ".wav"
+                bytes[0] == 0x4F.toByte() && bytes[1] == 0x67.toByte() && bytes[2] == 0x67.toByte() && bytes[3] == 0x53.toByte() -> ".ogg"
+                else -> null
+            }
+        }
+
+        fun isJsonCandidate(name: String): Boolean {
+            val leafName = name.lowercase(Locale.ROOT)
+            return leafName == "projeto.json" || leafName == "project.json" ||
+                   leafName == "projeto-reserva.json" || leafName == "project-reserva.json" ||
+                   leafName == "manifesto.json" || leafName == "manifesto-reserva.json" ||
+                   leafName.endsWith(".nova") || leafName.endsWith(".novatemplate")
+        }
+
         try {
             marker.parentFile?.mkdirs()
             marker.createNewFile()
+
+            var primaryJson: String? = null
+            var reserveJson: String? = null
+            var manifestoText: String? = null
+
             eachEntry(open, limits) { name, input ->
-                if (name in projectCandidates && projectJson == null) {
-                    val text = readText(input, MaxXml)
-                    if (isNovaJson(text)) {
-                        projectJson = text
-                        return@eachEntry
+                val leafName = leaf(name)?.lowercase(Locale.ROOT) ?: ""
+                if (isJsonCandidate(name)) {
+                    val text = readText(input, OwnXml)
+                    when {
+                        leafName == "projeto.json" || leafName == "project.json" -> primaryJson = text
+                        leafName == "projeto-reserva.json" || leafName == "project-reserva.json" -> reserveJson = text
+                        leafName == "manifesto.json" || leafName == "manifesto-reserva.json" -> manifestoText = text
+                    }
+                    return@eachEntry
+                }
+
+                val fileName = leaf(name) ?: return@eachEntry
+                var target = File(dir, unique(portable(fileName)))
+                val allowed = left
+                left -= copy(input, target, allowed)
+                var finalTarget = target
+                val ext = detectExtension(target)
+                if (ext != null && !fileName.contains(".")) {
+                    val newTarget = File(target.parentFile, target.name + ext)
+                    if (target.renameTo(newTarget)) {
+                        finalTarget = newTarget
                     }
                 }
-                val fileName = leaf(name) ?: return@eachEntry
-                val target = File(dir, unique(portable(fileName)))
-                left -= copy(input, target, left)
-                val uri = target.toURI().toString()
+                val uri = finalTarget.toURI().toString()
                 unpacked[name] = uri
                 byLeaf.putIfAbsent(fileName, uri)
                 byLeaf.putIfAbsent(fileName.lowercase(Locale.ROOT), uri)
@@ -371,11 +419,38 @@ class Importer(
                     byLeaf.putIfAbsent(stripped.lowercase(Locale.ROOT), uri)
                 }
             }
-            val json = projectJson ?: throw ImportFailed(txt(R.string.library_err_no_project))
+
+            projectJson = primaryJson?.takeIf { isNovaJson(it) } ?: reserveJson?.takeIf { isNovaJson(it) }
+                ?: throw ImportFailed(txt(R.string.library_err_no_project))
+
+            manifestoText?.let {
+                try {
+                    val manifesto = JSONObject(it)
+                    val midias = manifesto.optJSONArray("midias")
+                    if (midias != null) {
+                        for (i in 0 until midias.length()) {
+                            val m = midias.getJSONObject(i)
+                            val uriOriginal = m.optString("uriOriginal", "")
+                            val caminho = m.optString("caminho", "")
+                            if (uriOriginal.isNotEmpty() && caminho.isNotEmpty()) {
+                                val norm = entryPath(uriOriginal)
+                                manifestoMap[norm] = caminho
+                                manifestoMap[norm.lowercase(Locale.ROOT)] = caminho
+                            }
+                        }
+                    }
+                } catch (_: Exception) { }
+            }
+
+            val json = projectJson
             val missing = NovaMissingEffects()
             val node = parseNovaJson(json, canRun, resolveMedia = { ref ->
                 val norm = entryPath(ref)
-                unpacked[norm] ?: leaf(norm)?.let { name ->
+                unpacked[norm] ?: manifestoMap[norm]?.let { caminho ->
+                    unpacked[caminho] ?: leaf(caminho)?.let { byLeaf[it] }
+                } ?: manifestoMap[norm.lowercase(Locale.ROOT)]?.let { caminho ->
+                    unpacked[caminho] ?: leaf(caminho)?.let { byLeaf[it] }
+                } ?: leaf(norm)?.let { name ->
                     val stripped = name.replaceFirst(Regex("^\\d+-"), "")
                     byLeaf[name]
                         ?: byLeaf[name.lowercase(Locale.ROOT)]

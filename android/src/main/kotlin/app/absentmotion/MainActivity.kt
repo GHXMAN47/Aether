@@ -102,7 +102,6 @@ import app.absentmotion.ui.onboarding.Onboarding
 import app.absentmotion.ui.home.OpenFailedDialog
 import app.absentmotion.ui.home.OpeningOverlay
 import app.absentmotion.ui.home.ClosedDialog
-import app.absentmotion.ui.home.OutdatedHint
 import app.absentmotion.ui.home.outdatedNow
 import app.absentmotion.library.CrashEntry
 import app.absentmotion.library.CrashLogs
