@@ -106,7 +106,7 @@ data class EffectMeta(
 }
 
 data class EffectCatalog(
-    private val meta: List<EffectMeta> = emptyList(),
+    internal val meta: List<EffectMeta> = emptyList(),
     private val definitions: List<EffectDefinition> = emptyList(),
     val message: String? = null,
     private val open: ((String) -> InputStream)? = null,
@@ -121,8 +121,18 @@ data class EffectCatalog(
     fun find(id: String): EffectDefinition? {
         return loadedCache.getOrPut(id) {
             meta.firstOrNull { it.id == id }?.let { m ->
-                loadDefinition(m) ?: EffectDefinition("absent.$m.key", m.key, m.name, m.category, m.description,
-                    emptyList(), null, m.native, m.since, status = "shader error: not found")
+                loadDefinition(m) ?: EffectDefinition(
+                    id = "absent.$m.key",
+                    key = m.key,
+                    name = m.name,
+                    category = m.category,
+                    description = m.description,
+                    params = emptyList(),
+                    sksl = null,
+                    native = m.native,
+                    since = m.since,
+                    status = "shader error: not found",
+                )
             } ?: definitions.firstOrNull { it.id == id }
         }
     }
@@ -154,6 +164,9 @@ data class EffectCatalog(
     /** Returns all fully-loaded definitions (loads them if needed). */
     val allDefinitions: List<EffectDefinition> get() = meta.map { find(it.id)!! } + definitions
 
+    /** Public accessor for backwards compatibility with EngineThread, AddedEffects, etc. */
+    val definitions: List<EffectDefinition> get() = allDefinitions
+
     fun isNew(effect: EffectDefinition): Boolean = effect.since in newest
 
     private val tiles: List<EffectMeta> get() = meta + meta.flatMap { it.shortcutTiles() }
@@ -168,6 +181,8 @@ data class EffectCatalog(
     }.map { find(it.id)!! }
 
     internal fun isShownInCategory(effect: EffectMeta) = effect.category != null && effect.id in shownAddedEffects
+
+    internal fun isShownInCategory(effect: EffectDefinition) = effect.category != null && effect.id in shownAddedEffects
 
     internal fun placeAddedEffect(store: AddedEffectStore, id: String, show: Boolean): EffectCatalog {
         if (show && find(id)?.let { it.isAdded && it.category in Categories } != true) return this

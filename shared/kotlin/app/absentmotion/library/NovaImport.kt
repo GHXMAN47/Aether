@@ -374,7 +374,7 @@ private fun buildNovaLayer(
             val rawSrc = content.optString("uri").ifBlank { content.optString("path") }
                 .ifBlank { content.optString("src") }.ifBlank { content.optString("file") }
             val resolved = resolveMediaWithFallback(rawSrc, resolveMedia)
-            val isVideo = kind == "video" || resolved?.substringAfterLast('.', "").lowercase(Locale.ROOT) in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")
+            val isVideo = kind == "video" || resolved?.substringAfterLast('.', "")?.lowercase(Locale.ROOT) in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")
             attrs["s"] = ".rect"
             attrs["fillType"] = "media"
             attrs["mediaFillMode"] = "fill"
