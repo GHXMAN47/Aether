@@ -211,6 +211,8 @@ class EngineThread(private val background: Int, context: Context? = null, privat
     private var engine: NativeEngine? = null
     private var target = 0L
     private var surface: Surface? = null
+    private var bufferW = -1
+    private var bufferH = -1
     private var lost = false
     @Volatile var generation = 0
         private set
@@ -439,6 +441,8 @@ class EngineThread(private val background: Int, context: Context? = null, privat
             mediaScene?.let { videos?.update(it, requestedView?.timeMs ?: 0, playing) }
             val own = synchronized(shown) { shown.lastOrNull { it.surface === surface }?.view } ?: return
             if (own !== view) pendingView.set(own to viewSerial.incrementAndGet())
+            bufferW = -1
+            bufferH = -1
             renderNow()
         } catch (e: Exception) {
             Log.e("AMEngine", "preview attachment failed", e)
@@ -701,6 +705,17 @@ class EngineThread(private val background: Int, context: Context? = null, privat
             if (!exact && mediaScene?.let { videos?.previewShown(it, v.timeMs, playing) } == false) return pauseWatch()
             if (target != 0L) {
                 val native = engine()
+                // Track buffer dimensions to avoid rendering with stale transform after quality change
+                val curW = native.targetWidth(target)
+                val curH = native.targetHeight(target)
+                val sizeChanged = bufferW != -1 && bufferH != -1 && (curW != bufferW || curH != bufferH)
+                bufferW = curW
+                bufferH = curH
+                if (sizeChanged) {
+                    // Buffer resized (quality changed) but new view/transform not applied yet; skip render
+                    requestRender()
+                    return
+                }
                 if (watchPaused) {
                     watchPaused = false
                     if (watchedFrames >= 0) { gpuCheck?.trying(native.openGl); closeWatchLater() }

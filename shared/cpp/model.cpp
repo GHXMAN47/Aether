@@ -485,7 +485,7 @@ void DrawModel(SkCanvas* canvas, const Layer& l, double timeMs, float alpha, con
         }
         SkPaint paint;
         paint.setColor4f({1, 1, 1, std::clamp(alpha, 0.0f, 1.0f)});
-        if (image) paint.setShader(image->makeShader(SkTileMode::kRepeat, SkTileMode::kRepeat, SkSamplingOptions(SkFilterMode::kLinear)));
+        if (image) paint.setShader(image->makeShader(SkTileMode::kClamp, SkTileMode::kClamp, SkSamplingOptions(SkFilterMode::kLinear)));
         if (pass) {
             auto [at, fresh] = sources.try_emplace(image);
             if (fresh) at->second = pass->add(SkMatrix::I(), pass->styled(paint));

@@ -100,6 +100,14 @@ JNIEXPORT jstring JNICALL JNI_FN(nativeTiming)(JNIEnv* env, jclass, jlong engine
     return env->NewStringUTF(engineOf(engine)->timing(targetOf(target)).c_str());
 }
 
+JNIEXPORT jint JNICALL JNI_FN(nativeTargetWidth)(JNIEnv*, jclass, jlong engine, jlong target) {
+    return engineOf(engine)->targetWidth(targetOf(target));
+}
+
+JNIEXPORT jint JNICALL JNI_FN(nativeTargetHeight)(JNIEnv*, jclass, jlong engine, jlong target) {
+    return engineOf(engine)->targetHeight(targetOf(target));
+}
+
 JNIEXPORT jstring JNICALL JNI_FN(nativeSetScene)(JNIEnv* env, jclass, jlong engine, jbyteArray xml, jboolean keepHeld) {
     std::string text((size_t)env->GetArrayLength(xml), '\0');
     env->GetByteArrayRegion(xml, 0, (jsize)text.size(), reinterpret_cast<jbyte*>(text.data()));

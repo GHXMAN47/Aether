@@ -1035,7 +1035,7 @@ sk_sp<SkImage> EngineImpl::copyFrame(AHardwareBuffer* buffer, bool opaque, int c
     }
     if (fit < 1) {
         surface->getCanvas()->drawImageRect(imported, SkRect::Make(bounds), SkRect::MakeIWH(info.width(), info.height()),
-                                            SkSamplingOptions(SkFilterMode::kLinear), &paint, SkCanvas::kFast_SrcRectConstraint);
+                                            SkSamplingOptions(SkFilterMode::kLinear), &paint, SkCanvas::kStrict_SrcRectConstraint);
     } else {
         surface->getCanvas()->drawImage(imported, -bounds.left(), -bounds.top(), SkSamplingOptions(), &paint);
     }
@@ -1908,6 +1908,14 @@ std::string EngineImpl::timing(Target* target) {
 void SetPipelineDir(const std::string& dir) {
     std::lock_guard<std::mutex> lock(gPipelineMutex);
     gPipelineDir = dir;
+}
+
+int EngineImpl::targetWidth(Target* target) {
+    return target ? target->width : 0;
+}
+
+int EngineImpl::targetHeight(Target* target) {
+    return target ? target->height : 0;
 }
 
 std::unique_ptr<Engine> Engine::Make(Backend backend, std::string* error) {

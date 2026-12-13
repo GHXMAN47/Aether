@@ -85,6 +85,10 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
 
     fun renderBuffer(buffer: HardwareBuffer, timeMs: Double, background: Int): Int = nativeRenderBuffer(handle, buffer, timeMs, background)
 
+    fun targetWidth(target: Long): Int = nativeTargetWidth(handle, target)
+
+    fun targetHeight(target: Long): Int = nativeTargetHeight(handle, target)
+
     fun releaseBuffers() = nativeReleaseBuffers(handle)
 
     fun trim() = nativeTrim(handle)
@@ -163,6 +167,8 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
         @JvmStatic private external fun nativeAttach(engine: Long, surface: Surface, forEncoder: Boolean): Long
         @JvmStatic private external fun nativeDetach(engine: Long, target: Long)
         @JvmStatic private external fun nativeTiming(engine: Long, target: Long): String
+        @JvmStatic private external fun nativeTargetWidth(engine: Long, target: Long): Int
+        @JvmStatic private external fun nativeTargetHeight(engine: Long, target: Long): Int
         @JvmStatic private external fun nativeSetScene(engine: Long, xml: ByteArray, keepHeld: Boolean): String?
         @JvmStatic private external fun nativeSetSceneFile(engine: Long, path: ByteArray, keepHeld: Boolean): String?
         @JvmStatic private external fun nativeLoadEffect(engine: Long, xml: ByteArray): String
