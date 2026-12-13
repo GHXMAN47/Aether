@@ -75,6 +75,8 @@ public:
     virtual void detach(Target* target) = 0;
 
     virtual std::string timing(Target* target) = 0;
+    virtual int targetWidth(Target* target) = 0;
+    virtual int targetHeight(Target* target) = 0;
 
     virtual bool setScene(const std::string& xml, std::string* error, bool keepHeld = false) = 0;
     virtual bool setScene(std::istream& source, std::string* error, bool keepHeld = false) = 0;

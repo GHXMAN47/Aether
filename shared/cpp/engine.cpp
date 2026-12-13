@@ -202,6 +202,8 @@ public:
     Target* attach(ANativeWindow* window, bool forEncoder) override;
     void detach(Target* target) override;
     std::string timing(Target* target) override;
+    int targetWidth(Target* target) override;
+    int targetHeight(Target* target) override;
     bool setScene(const std::string& xml, std::string* error, bool keepHeld) override {
         if (!keepHeld) fEffects.forgetHeld();
         return ParseScene(xml, &fScene, error);
