@@ -112,30 +112,39 @@ class Importer(
 ) {
     fun import(open: () -> InputStream?): List<ImportReport> = try {
         CrashLogs.note("import")
-        fun stream() = open() ?: throw ImportFailed(txt(R.string.library_err_no_data))
-        val head = stream().use { it.readAtMost(4096) }
-        if (head.size >= 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte() && head[2] == 0x03.toByte() && head[3] == 0x04.toByte()) fromPackage(::stream)
-        else if (head.size >= 4 && head.copyOf(4).contentEquals(byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte()))) throw ImportFailed(txt(R.string.fla_err_old))
-        else {
-            if (isModel(head)) throw ImportFailed(txt(R.string.library_err_is_model))
-            val start = head.toString(Charsets.UTF_8).removePrefix("\uFEFF").trimStart()
-            if (start.startsWith("{")) {
-                val text = stream().use { readText(it, MaxXml) }.removePrefix("\uFEFF")
-                if (!isNovaJson(text)) throw ImportFailed(txt(R.string.library_err_unsupported_type))
-                val missing = NovaMissingEffects()
-                val node = try { parseNovaJson(text, canRun, missing = missing) } catch (e: Exception) {
-                    throw ImportFailed(txt(R.string.library_err_malformed_package, e.message.toString()))
-                }
-                checkScene(node)?.let { throw ImportFailed(it) }
-                return listOf(add(store.newId(), node, emptyMap(), novaMissing = missing))
+        val first = open() ?: throw ImportFailed(txt(R.string.library_err_no_data))
+        val tempFile = File.createTempFile("am_import_", ".bin")
+        try {
+            first.use { input ->
+                tempFile.outputStream().use { out -> input.copyTo(out) }
             }
-            if (start.isNotEmpty() && !start.startsWith("<") && !start.startsWith("PROXY-CS5")) throw ImportFailed(txt(R.string.library_err_unsupported_type))
-            val own = OwnMark in start
-            val text = stream().use { readText(it, if (own) OwnXml else MaxXml) }.removePrefix("\uFEFF")
-            if (text.startsWith("PROXY-CS5")) throw ImportFailed(txt(R.string.fla_err_xfl_alone))
-            if (!text.trimStart().startsWith("<")) throw ImportFailed(txt(R.string.library_err_unsupported_type))
-            val missing = NovaMissingEffects()
-            return listOf(add(store.newId(), check(text, own, missing), emptyMap(), novaMissing = missing))
+            fun stream(): InputStream = tempFile.inputStream()
+            val head = stream().use { it.readAtMost(4096) }
+            if (head.size >= 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte() && head[2] == 0x03.toByte() && head[3] == 0x04.toByte()) fromPackage(::stream)
+            else if (head.size >= 4 && head.copyOf(4).contentEquals(byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte()))) throw ImportFailed(txt(R.string.fla_err_old))
+            else {
+                if (isModel(head)) throw ImportFailed(txt(R.string.library_err_is_model))
+                val start = head.toString(Charsets.UTF_8).removePrefix("\uFEFF").trimStart()
+                if (start.startsWith("{")) {
+                    val text = stream().use { readText(it, MaxXml) }.removePrefix("\uFEFF")
+                    if (!isNovaJson(text)) throw ImportFailed(txt(R.string.library_err_unsupported_type))
+                    val missing = NovaMissingEffects()
+                    val node = try { parseNovaJson(text, canRun, missing = missing) } catch (e: Exception) {
+                        throw ImportFailed(txt(R.string.library_err_malformed_package, e.message.toString()))
+                    }
+                    checkScene(node)?.let { throw ImportFailed(it) }
+                    return listOf(add(store.newId(), node, emptyMap(), novaMissing = missing))
+                }
+                if (start.isNotEmpty() && !start.startsWith("<") && !start.startsWith("PROXY-CS5")) throw ImportFailed(txt(R.string.library_err_unsupported_type))
+                val own = OwnMark in start
+                val text = stream().use { readText(it, if (own) OwnXml else MaxXml) }.removePrefix("\uFEFF")
+                if (text.startsWith("PROXY-CS5")) throw ImportFailed(txt(R.string.fla_err_xfl_alone))
+                if (!text.trimStart().startsWith("<")) throw ImportFailed(txt(R.string.library_err_unsupported_type))
+                val missing = NovaMissingEffects()
+                return listOf(add(store.newId(), check(text, own, missing), emptyMap(), novaMissing = missing))
+            }
+        } finally {
+            tempFile.delete()
         }
     } catch (e: OutOfMemoryError) {
         throw ImportFailed(txt(R.string.crash_reason_memory))
