@@ -276,7 +276,7 @@ internal fun HighlightsSection(
     detail: (EffectDefinition) -> Unit,
 ) {
     val highlights = remember(catalog) {
-        HighlightKeys.mapNotNull { k -> catalog.allDefinitions.firstOrNull { it.key == k } }.take(8)
+        HighlightKeys.mapNotNull { k -> catalog.definitions.firstOrNull { it.key == k } }.take(8)
     }
     if (highlights.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp)) {
@@ -458,7 +458,7 @@ internal fun RecentOrFavoritesStrip(
 ) {
     val shown: List<Pair<EffectDefinition, EffectPreset?>> = remember(catalog, recent, favourites, presetFavourites, favPage) {
         if (favPage) {
-            presetFavourites.resolve(catalog.allDefinitions).map { it.first to it.second } +
+            presetFavourites.resolve(catalog.definitions).map { it.first to it.second } +
                 favourites.mapNotNull(catalog::find).map { it to null }
         } else {
             recent.mapNotNull(catalog::find).distinct().take(12).map { it to null }

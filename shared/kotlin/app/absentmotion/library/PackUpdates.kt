@@ -32,7 +32,7 @@ internal object PackUpdates {
         http: (UpdateSource) -> TrustedHttp = { TrustedHttp(it) },
     ): PackUpdate? {
         val prefs = prefs(context)
-        val known = catalog.allDefinitions.mapNotNull { it.addedPack }.toSet()
+        val known = catalog.definitions.mapNotNull { it.addedPack }.toSet()
             .mapNotNull { name -> prefs.getString("sha_$name", null)?.let { name to it } }.toMap()
         if (known.isEmpty() || now - prefs.getLong("checked_at", 0L) < DAY_MS) return null
         val source = CommunityFeed.source

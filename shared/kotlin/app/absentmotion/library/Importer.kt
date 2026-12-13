@@ -187,7 +187,7 @@ class Importer(
                 if (files.none { it.endsWith(".xml", ignoreCase = true) }) {
                     val novaCandidates = files.filter {
                         val name = leaf(it)?.lowercase(Locale.ROOT) ?: ""
-                        name in setOf("projeto.json", "project.json", "projeto.nova", "project.nova") ||
+                        name.endsWith(".nova") || name in setOf("projeto.json", "project.json", "projeto.nova", "project.nova") ||
                             name.endsWith(".json") || name.endsWith(".novatemplate")
                     }
                     if (novaCandidates.isNotEmpty()) return fromNovaPackage(open, novaCandidates.toSet())
