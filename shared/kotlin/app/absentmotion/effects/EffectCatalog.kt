@@ -343,11 +343,11 @@ fun EffectCatalog.translated(json: JSONObject): EffectCatalog {
             )
         } ?: m
     }
-    val translatedDefs = definitions.map { d -> effects.optJSONObject(d.key)?.let(d::translated) ?: d }
+    val translatedDefs = baseDefinitions.map { d -> effects.optJSONObject(d.key)?.let(d::translated) ?: d }
     return copy(
         categoryNames = names?.keys()?.asSequence()?.associateWith { names.getString(it) }.orEmpty(),
         meta = translatedMeta,
-        definitions = translatedDefs,
+        baseDefinitions = translatedDefs,
     )
 }
 
