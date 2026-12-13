@@ -423,10 +423,7 @@ class MainActivity : ComponentActivity() {
                     AlertDialog(
                         onDismissRequest = { importFailed = null },
                         text = {
-                            Column {
-                                Text(stringResource(R.string.home_import_failed, reason), color = Am.Navy)
-                                OutdatedHint(outdated, Modifier.padding(top = 8.dp))
-                            }
+                            Text(stringResource(R.string.home_import_failed, reason), color = Am.Navy)
                         },
                         confirmButton = { DialogPill(stringResource(R.string.ok)) { importFailed = null } },
                         containerColor = Am.Card,

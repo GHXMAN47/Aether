@@ -114,7 +114,7 @@ class Importer(
         CrashLogs.note("import")
         fun stream() = open() ?: throw ImportFailed(txt(R.string.library_err_no_data))
         val head = stream().use { it.readAtMost(4096) }
-        if (head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) fromPackage(::stream)
+        if (head.size >= 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte() && head[2] == 0x03.toByte() && head[3] == 0x04.toByte()) fromPackage(::stream)
         else if (head.size >= 4 && head.copyOf(4).contentEquals(byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte()))) throw ImportFailed(txt(R.string.fla_err_old))
         else {
             if (isModel(head)) throw ImportFailed(txt(R.string.library_err_is_model))
@@ -184,13 +184,13 @@ class Importer(
             }
             if (sigs == null && links == null) {
                 if (files.any { leaf(it) == "DOMDocument.xml" }) return fromFla(open, files)
+                val novaCandidates = files.filter {
+                    val name = leaf(it)?.lowercase(Locale.ROOT) ?: ""
+                    name.endsWith(".nova") || name in setOf("projeto.json", "project.json", "projeto.nova", "project.nova") ||
+                        name.endsWith(".novatemplate")
+                }
+                if (novaCandidates.isNotEmpty()) return fromNovaPackage(open, novaCandidates.toSet())
                 if (files.none { it.endsWith(".xml", ignoreCase = true) }) {
-                    val novaCandidates = files.filter {
-                        val name = leaf(it)?.lowercase(Locale.ROOT) ?: ""
-                        name.endsWith(".nova") || name in setOf("projeto.json", "project.json", "projeto.nova", "project.nova") ||
-                            name.endsWith(".json") || name.endsWith(".novatemplate")
-                    }
-                    if (novaCandidates.isNotEmpty()) return fromNovaPackage(open, novaCandidates.toSet())
                     throw ImportFailed(txt(R.string.library_err_missing_manifest))
                 }
                 bare = true
