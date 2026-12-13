@@ -223,7 +223,7 @@ internal class TourHands(private val context: Context, private val state: Editor
         if (app.absentmotion.ui.adaptive.deskLayout) state.effectBrowserOpen = false
         val layer = visualOrSample() ?: return
         val catalog = state.engine.effects.value
-        val definition = catalog.find(SAMPLE_EFFECT)?.takeIf { it.available } ?: catalog.definitions.firstOrNull { it.available && it.category != "audio" } ?: return
+        val definition = catalog.find(SAMPLE_EFFECT)?.takeIf { it.available } ?: catalog.allDefinitions.firstOrNull { it.available && it.category != "audio" } ?: return
         state.edit { it.update(layer.id, state.sampleMs) { l -> l.addEffect(definition.instance(null, l.endTime - l.startTime)) } }
         focus(layer, EditorPanel.Effects)
         state.effectIndex = (state.scene.layer(layer.id)?.effects?.size ?: 1) - 1

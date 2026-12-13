@@ -103,7 +103,7 @@ class EffectMigration(
                     if (candidate.onlyWith != null && node.children.none { c -> c.name == "property" && c["name"] == candidate.onlyWith }) {
                         null
                     } else {
-                        catalog.definitions.firstOrNull { d -> d.key == candidate.to }?.let { own -> candidate to own }
+                        catalog.allDefinitions.firstOrNull { d -> d.key == candidate.to }?.let { own -> candidate to own }
                     }
                 }
             }

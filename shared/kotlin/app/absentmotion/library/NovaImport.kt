@@ -279,6 +279,38 @@ private fun readTimeMs(obj: JSONObject, usKey: String, altUsKey: String, msKey: 
     return defaultMs
 }
 
+/** Strips numeric prefix like "0001-" from filename for media matching. */
+private fun stripMediaPrefix(name: String): String {
+    return name.replaceFirst(Regex("^\\d+[-_]"), "")
+}
+
+/** Resolves media URI with prefix stripping fallback. */
+private fun resolveMediaWithFallback(rawSrc: String, resolveMedia: (String) -> String?): String? {
+    if (rawSrc.isBlank()) return null
+    // Try direct resolve first
+    var resolved = resolveMedia(rawSrc)
+    if (resolved != null && resolved.isNotBlank()) return resolved
+    // Try stripping numeric prefix (e.g., "0001-video.mp4" -> "video.mp4")
+    val stripped = stripMediaPrefix(rawSrc)
+    if (stripped != rawSrc) {
+        resolved = resolveMedia(stripped)
+        if (resolved != null && resolved.isNotBlank()) return resolved
+    }
+    // Try basename match
+    val basename = java.io.File(rawSrc).name
+    if (basename != rawSrc) {
+        resolved = resolveMedia(basename)
+        if (resolved != null && resolved.isNotBlank()) return resolved
+    }
+    // Try stripped basename
+    val strippedBasename = stripMediaPrefix(basename)
+    if (strippedBasename != basename) {
+        resolved = resolveMedia(strippedBasename)
+        if (resolved != null && resolved.isNotBlank()) return resolved
+    }
+    return null
+}
+
 private fun buildNovaLayer(
     obj: JSONObject,
     index: Int,
@@ -314,7 +346,7 @@ private fun buildNovaLayer(
         "text", "texto" -> {
             tag = "text"
             val textValue = content.optString("text").ifBlank { content.optString("texto") }
-            val fontSize = readFloatProp(content.opt("fontSize"), 48f).coerceIn(4f, 500f)
+            val fontSize = readFloatProp(content.opt("fontSize"), 48f).coerceIn(4f, 500f) * 0.75f
             val align = when (content.optString("alignment").lowercase(Locale.ROOT)) {
                 "left", "start" -> "left"
                 "right", "end" -> "right"
@@ -334,23 +366,23 @@ private fun buildNovaLayer(
         "audio", "sound" -> {
             tag = "audio"
             val rawSrc = content.optString("uri").ifBlank { content.optString("path") }.ifBlank { content.optString("src") }
-            val resolved = resolveMedia(rawSrc) ?: rawSrc
-            if (resolved.isNotBlank()) attrs["src"] = resolved
+            val resolved = resolveMediaWithFallback(rawSrc, resolveMedia)
+            if (resolved != null) attrs["src"] = resolved
         }
         "image", "video", "media", "foto", "imagem" -> {
             tag = "shape"
             val rawSrc = content.optString("uri").ifBlank { content.optString("path") }
                 .ifBlank { content.optString("src") }.ifBlank { content.optString("file") }
-            val resolved = resolveMedia(rawSrc) ?: rawSrc
-            val isVideo = kind == "video" || resolved.substringAfterLast('.', "").lowercase(Locale.ROOT) in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")
+            val resolved = resolveMediaWithFallback(rawSrc, resolveMedia)
+            val isVideo = kind == "video" || resolved?.substringAfterLast('.', "").lowercase(Locale.ROOT) in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")
             attrs["s"] = ".rect"
             attrs["fillType"] = "media"
             attrs["mediaFillMode"] = "fill"
             if (isVideo) {
-                if (resolved.isNotBlank()) attrs["fillVideo"] = resolved
+                if (resolved != null) attrs["fillVideo"] = resolved
                 attrs["outTime"] = "$spanMs"
             } else {
-                if (resolved.isNotBlank()) attrs["fillImage"] = resolved
+                if (resolved != null) attrs["fillImage"] = resolved
             }
         }
         else -> {
@@ -384,12 +416,61 @@ private fun buildNovaLayer(
 private fun buildNovaTransform(tr: JSONObject, layerStartMs: Int, layerSpanMs: Int): XmlNode? {
     val children = ArrayList<XmlNode>()
     buildPropNode("location", tr.opt("position") ?: tr.opt("location"), "vec3", layerStartMs, layerSpanMs, padVec3 = true)?.let { children += it }
-    buildPropNode("pivot", tr.opt("anchor") ?: tr.opt("pivot"), "vec3", layerStartMs, layerSpanMs, padVec3 = true)?.let { children += it }
+    // Convert pivot/anchor from Nova's [0,1] (top-left origin) to Aether's [-0.5,0.5] (center origin)
+    buildPivotNode(tr.opt("anchor") ?: tr.opt("pivot"), layerStartMs, layerSpanMs)?.let { children += it }
     buildPropNode("scale", tr.opt("scale"), "vec2", layerStartMs, layerSpanMs)?.let { children += it }
     buildPropNode("rotation", tr.opt("rotation"), "float", layerStartMs, layerSpanMs, negate = true)?.let { children += it }
     buildPropNode("opacity", tr.opt("opacity"), "float", layerStartMs, layerSpanMs)?.let { children += it }
     buildPropNode("skew", tr.opt("skew"), "vec2", layerStartMs, layerSpanMs, toRadians = true)?.let { children += it }
     return if (children.isEmpty()) null else XmlNode("transform", emptyMap(), children)
+}
+
+/** Builds pivot node with coordinate conversion from Nova [0,1] to Aether [-0.5,0.5] center-origin. */
+private fun buildPivotNode(raw: Any?, layerStartMs: Int, layerSpanMs: Int): XmlNode? {
+    if (raw == null) return null
+    val attrs = linkedMapOf<String, String>()
+    attrs["name"] = "pivot"
+    attrs["type"] = "vec3"
+
+    fun formatValue(arr: JSONArray?): String? {
+        if (arr == null || arr.length() == 0) return null
+        val nums = FloatArray(3)
+        for (i in 0 until arr.length().coerceAtMost(3)) {
+            var v = arr.optDouble(i, 0.0).toFloat()
+            // Convert from Nova [0,1] to Aether [-0.5, 0.5]
+            v = v - 0.5f
+            nums[i] = v
+        }
+        // Pad remaining with 0 (center)
+        for (i in arr.length() until 3) {
+            nums[i] = 0f
+        }
+        return formatFloats(nums)
+    }
+
+    if (raw is Number) {
+        var v = raw.toFloat() - 0.5f
+        attrs["value"] = formatFloats(floatArrayOf(v, 0f, 0f))
+        return XmlNode("property", attrs)
+    }
+    if (raw !is JSONObject) return null
+
+    val keys = raw.optJSONArray("keys")
+    if (keys != null && keys.length() > 0) {
+        val kfNodes = ArrayList<XmlNode>()
+        for (i in 0 until keys.length()) {
+            val k = keys.optJSONObject(i) ?: continue
+            val t = k.optLong("t", k.optLong("time", 0L))
+            val v = k.optJSONArray("v") ?: k.optJSONArray("value")
+            formatValue(v)?.let { attrs["value"] = it }
+            kfNodes += XmlNode("keyframe", mapOf("time" to "$t"), listOf(XmlNode("value", attrs)))
+        }
+        return XmlNode("property", attrs, kfNodes)
+    }
+
+    val v = raw.optJSONArray("v") ?: raw.optJSONArray("value")
+    formatValue(v)?.let { attrs["value"] = it }
+    return XmlNode("property", attrs)
 }
 
 private fun buildNovaEffect(

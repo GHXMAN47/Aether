@@ -379,7 +379,11 @@ internal fun EffectCatalog.changeAddedEffects(
     }.isSuccess
     val refreshed = withAdded(store)
     val placed = if (remove != null && refreshed.find(remove.id) == null) refreshed.clearAddedPlacement(store, remove) else refreshed
-    return placed.copy(definitions = placed.definitions.map { it.copy(status = statuses[it.id] ?: it.status) }) to (saved.isSuccess && removed)
+    var result = placed
+    for ((id, status) in statuses) {
+        result = result.updateStatus(id, status)
+    }
+    return result to (saved.isSuccess && removed)
 }
 
 private fun removeEffectXml(id: String) = XmlNode("effect", mapOf("id" to id, "remove" to "true")).toXml()

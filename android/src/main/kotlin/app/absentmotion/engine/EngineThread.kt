@@ -217,6 +217,7 @@ class EngineThread(private val background: Int, context: Context? = null, privat
     @Volatile internal var simulateGpuLoss = false
     private var view: PreviewView? = null
     private var scene: Scene? = null
+    private var initialFrameScene: Scene? = null
 
     private val pendingScene = PendingScene<Scene>()
     private var mediaKey: List<Any?>? = null
@@ -697,8 +698,9 @@ class EngineThread(private val background: Int, context: Context? = null, privat
         try {
             applyPending()
             val v = view ?: return
+            val forceInitial = initialFrameScene != scene
             val exact = mediaScene?.let { videos?.previewReady(it, v.timeMs, playing) } != false
-            if (!exact && mediaScene?.let { videos?.previewShown(it, v.timeMs, playing) } == false) return pauseWatch()
+            if (!forceInitial && !exact && mediaScene?.let { videos?.previewShown(it, v.timeMs, playing) } == false) return pauseWatch()
             if (target != 0L) {
                 val native = engine()
                 if (watchPaused) {
@@ -709,6 +711,7 @@ class EngineThread(private val background: Int, context: Context? = null, privat
                 if (target != 0L && native.renderScene(target, v.timeMs.toDouble(), v.scale, v.dx, v.dy, background, v.selectedId, v.handles, v) != 0) {
                     Log.e("AMEngine", "preview rendering failed")
                 } else {
+                    if (forceInitial) initialFrameScene = scene
                     if (watchedFrames >= 0 && ++watchedFrames >= GOOD_FRAMES) {
                         watchedFrames = -1
                         gpuCheck?.survived()

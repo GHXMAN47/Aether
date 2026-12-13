@@ -263,7 +263,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
             copyText(report, R.string.effectbrowser_non_rendering_copied)
         }
     }
-    val definitions = catalog.definitions
+    val definitions = catalog.allDefinitions
     val creators = remember(definitions) {
         definitions.filter { it.isAdded }.groupBy { it.addedCreator }.mapValues { (_, effects) ->
             effects.sortedBy { it.name.lowercase() }
@@ -439,7 +439,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         val targets = selected.map { it.recommendationTarget(it.mediaFill?.let(looks::get) ?: app.absentmotion.effects.MediaLook(), beats, state.scene.totalTime) }
         val blockedCategories = selected.mapNotNull(::blockedCategory).toSet()
         remember(catalog, targets, blockedCategories, recent, favourites, habits) {
-            recommendedEffects(catalog.definitions.filter { e -> !e.isAdded && blockedCategories.all { e.usable(it) } }, targets, recent, favourites, habits, System.currentTimeMillis())
+            recommendedEffects(catalog.allDefinitions.filter { e -> !e.isAdded && blockedCategories.all { e.usable(it) } }, targets, recent, favourites, habits, System.currentTimeMillis())
         }
     } else emptyList()
     if (recommended.isNotEmpty()) shownRecommended[0] = recommended.map { it.id }
@@ -615,7 +615,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         } else if (searching || category != null || activeSuite != EffectSuite.All || activeCollection != null || favoritesOnly) {
             val (byName, byPreset) = remember(catalog, query, audio, searching) {
                 val found = if (audio || !searching) emptyList() else catalog.search(query)
-                found to if (audio || !searching || query.isBlank()) emptyList() else catalog.definitions.filter { d -> d.presets.any { matchesSearch(query, it.name) } && d !in found }
+                found to if (audio || !searching || query.isBlank()) emptyList() else catalog.allDefinitions.filter { d -> d.presets.any { matchesSearch(query, it.name) } && d !in found }
             }
             val addedPage = !searching && category == AddedEffectCategory && activeSuite == EffectSuite.All && activeCollection == null && !favoritesOnly
             val suiteBase = remember(definitions, activeSuite) {
@@ -770,7 +770,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         if (!twoPane) detailPane()
         }
         if (twoPane) Box(Modifier.weight(1f).fillMaxHeight().background(RecommendedBg)) {
-            val starred = presetFavourites.resolve(catalog.definitions).map { it.first to it.second } + favourites.mapNotNull(catalog::find).map { it to null }
+            val starred = presetFavourites.resolve(catalog.allDefinitions).map { it.first to it.second } + favourites.mapNotNull(catalog::find).map { it to null }
             if (starred.isEmpty()) Text(stringResource(R.string.effectbrowser_favorite_empty), Modifier.align(Alignment.Center).padding(horizontal = 24.dp), color = Am.OnDarkDim, fontSize = 15.sp, textAlign = TextAlign.Center)
             else LazyVerticalGrid(GridCells.Adaptive(110.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp)) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.effectbrowser_favorite), Modifier.padding(start = 6.dp, top = 6.dp, bottom = 10.dp), color = Am.OnDark, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
@@ -859,7 +859,7 @@ private fun DeskEffectsHome(
     scroll: androidx.compose.foundation.ScrollState, catalog: EffectCatalog, recommended: List<EffectDefinition>, recent: List<String>, favourites: Set<String>, presetFavourites: app.absentmotion.effects.PresetFavourites, favPage: Boolean, onFavPage: (Boolean) -> Unit,
     listed: List<Pair<String, String>>, creators: Map<String, List<EffectDefinition>>, pick: (EffectDefinition) -> Unit, addPreset: (EffectDefinition, EffectPreset) -> Unit, detail: (EffectDefinition) -> Unit, open: (String) -> Unit,
 ) {
-    val shown: List<Pair<EffectDefinition, EffectPreset?>> = if (favPage) presetFavourites.resolve(catalog.definitions).map { it.first to it.second } + favourites.mapNotNull(catalog::find).map { it to null }
+    val shown: List<Pair<EffectDefinition, EffectPreset?>> = if (favPage) presetFavourites.resolve(catalog.allDefinitions).map { it.first to it.second } + favourites.mapNotNull(catalog::find).map { it to null }
         else recent.mapNotNull(catalog::find).distinct().take(12).map { it to null }
     Column(Modifier.fillMaxSize().deskVerticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         RecommendedEffects(catalog, recommended, favourites, pick, detail)
@@ -918,7 +918,7 @@ private fun EffectsCategoryTile(
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
         val catCount = when {
             slug != null -> creators[slug]?.size ?: 0
-            key == AddedEffectCategory -> catalog.definitions.count { it.isAdded }
+            key == AddedEffectCategory -> catalog.allDefinitions.count { it.isAdded }
             key == "ai" -> app.absentmotion.ai.AiAction.entries.count { it.offered }
             else -> catalog.listed(key).size
         }
@@ -1129,7 +1129,7 @@ internal fun Thumbnail(catalog: EffectCatalog, path: String?, modifier: Modifier
 
 private fun buildShaderAuditReport(catalog: EffectCatalog, rawJson: String): String {
     val json = runCatching { org.json.JSONObject(rawJson) }.getOrElse { org.json.JSONObject() }
-    val byId = catalog.definitions.associateBy { it.id }
+    val byId = catalog.allDefinitions.associateBy { it.id }
     val failuresById = linkedMapOf<String, String>()
     val jsonFailures = json.optJSONArray("failures")
     if (jsonFailures != null) {
@@ -1139,14 +1139,14 @@ private fun buildShaderAuditReport(catalog: EffectCatalog, rawJson: String): Str
             if (id.isNotEmpty()) failuresById[id] = item.optString("error")
         }
     }
-    for (effect in catalog.definitions) {
+    for (effect in catalog.allDefinitions) {
         if (!effect.available && effect.id !in failuresById) {
             failuresById[effect.id] = effect.status
         }
     }
-    val missingThumbs = catalog.definitions.filter { !catalog.hasThumbnail(it.thumbnail) }
-    val total = json.optInt("total", catalog.definitions.size)
-    val ok = json.optInt("ok", catalog.definitions.count { it.available })
+    val missingThumbs = catalog.allDefinitions.filter { !catalog.hasThumbnail(it.thumbnail) }
+    val total = json.optInt("total", catalog.allDefinitions.size)
+    val ok = json.optInt("ok", catalog.allDefinitions.count { it.available })
     val failed = maxOf(json.optInt("failed", failuresById.size), failuresById.size)
     val blank = json.optInt("blank", 0)
     return buildString {
@@ -1197,12 +1197,12 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
             if (id.isNotEmpty()) failuresById[id] = item.optString("error")
         }
     }
-    for (effect in catalog.definitions) {
+    for (effect in catalog.allDefinitions) {
         if (!effect.available && effect.id !in failuresById) {
             failuresById[effect.id] = effect.status.ifBlank { "Unavailable" }
         }
     }
-    val byId = catalog.definitions.associateBy { it.id }
+    val byId = catalog.allDefinitions.associateBy { it.id }
     val layerIssues = mutableListOf<String>()
     val noOpLayerIssues = mutableListOf<String>()
     val seenNoOp = mutableSetOf<String>()
@@ -1246,7 +1246,7 @@ private fun buildNonRenderingEffectsReport(root: app.absentmotion.model.XmlNode,
 }
 
 private fun buildMissingThumbnailsReport(catalog: EffectCatalog): String {
-    val missing = catalog.definitions.filter { !catalog.hasThumbnail(it.thumbnail) }
+    val missing = catalog.allDefinitions.filter { !catalog.hasThumbnail(it.thumbnail) }
     return buildString {
         appendLine("=== MISSING / 0-BYTE EFFECT THUMBNAILS (${missing.size}) ===")
         if (missing.isEmpty()) {
