@@ -107,7 +107,7 @@ data class EffectMeta(
 
 data class EffectCatalog(
     internal val meta: List<EffectMeta> = emptyList(),
-    private val baseDefinitions: List<EffectDefinition> = emptyList(),
+    internal val baseDefinitions: List<EffectDefinition> = emptyList(),
     val message: String? = null,
     private val open: ((String) -> InputStream)? = null,
     val newest: Set<String> = emptySet(),
